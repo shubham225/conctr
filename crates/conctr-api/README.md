@@ -1,0 +1,27 @@
+# `conctr-api`
+
+Defines the management HTTP contracts shared by clients and the server.
+Clients can use the session, system and response types without pulling in Axum.
+
+## Features
+
+- Use the default crate for contract types and `api_path`.
+- Enable `server` to use the Axum router. The web launcher mounts it alongside
+  the Dioxus app.
+
+See the [HTTP reference](../../docs/architecture/api-and-events.md) for routes,
+response envelopes and Problem Details. The [Dioxus API client](../conctr-api-dioxus/README.md)
+documents local server configuration and first sign-in.
+
+## Check the crate
+
+Run from the repository root.
+
+```sh
+cargo test -p conctr-api
+cargo test -p conctr-api --features server
+```
+
+## Contributing
+
+See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.

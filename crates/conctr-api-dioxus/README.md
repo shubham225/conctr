@@ -7,11 +7,12 @@ types from `conctr-api` and convert HTTP problems to `ServerFnError`. With the
 
 ## Start the app
 
-Configure PostgreSQL as described below, then run this command from the repository root. It starts the UI and API together
-and opens the login window in your browser.
+Configure the database as described below, then run this command from the
+repository root. It starts the UI and API together. Open the URL printed by DX
+to sign in.
 
 ```sh
-CARGO_BUILD_JOBS=1 dx serve --package conctr-web-dioxus
+dx serve --package conctr-web-dioxus
 ```
 
 1. On a fresh install the username is **admin**. The server prints the location
@@ -134,3 +135,14 @@ and [JWT best current practices](https://www.rfc-editor.org/rfc/rfc8725).
 
 Local accounts, session revocation, signing keys and rate limits currently serve
 a single server process. Restarting the server requires clients to sign in again.
+
+## Verify changes
+
+Run `cargo check -p conctr-api-dioxus` for the client and
+`cargo check -p conctr-api-dioxus --features server` for the server adapter.
+Use the [web launcher](../../apps/web-dioxus/README.md) to verify the affected
+request in the app.
+
+## Contributing
+
+See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.

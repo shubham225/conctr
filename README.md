@@ -17,15 +17,31 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Rust-1.99.1-orange?style=flat-square&logo=rust" alt="Rust 1.99.1">
-  <img src="https://img.shields.io/badge/Cargo-1.99.1-orange?style=flat-square&logo=rust" alt="Cargo 1.99.1">
-  <img src="https://img.shields.io/badge/Dioxus-0.7.10-purple?style=flat-square" alt="Dioxus 0.7.10">
-  <a href="LICENSE-MIT">
-    <img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue?style=flat-square" alt="MIT / Apache-2.0 License">
-  </a>
-  <a href="https://github.com/shubham225/CONCTR">
-    <img src="https://img.shields.io/github/last-commit/shubham225/CONCTR?style=flat-square" alt="Last Commit">
-  </a>
+  <a href="#technology"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Rust-1.99.1.svg?logo=rust&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=dark">
+      <img src="https://shieldcn.dev/badge/Rust-1.99.1.svg?logo=rust&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=light" height="28" alt="Rust 1.99.1">
+    </picture><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Cargo-1.99.1.svg?logo=ri%3ALuPackage&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=dark">
+      <img src="https://shieldcn.dev/badge/Cargo-1.99.1.svg?logo=ri%3ALuPackage&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=light" height="28" alt="Cargo 1.99.1">
+    </picture><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Dioxus-0.7.10.svg?logo=ri%3ALuDna&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=dark">
+      <img src="https://shieldcn.dev/badge/Dioxus-0.7.10.svg?logo=ri%3ALuDna&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=light" height="28" alt="Dioxus 0.7.10">
+    </picture></a>
+</p>
+
+<p align="center">
+  <a href="#project-status"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Status-Early%20Development.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;logo=ri%3ARiTimeLine&amp;valueColor=ff8a6b">
+      <img src="https://shieldcn.dev/badge/Status-Early%20Development.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;logo=ri%3ARiTimeLine&amp;valueColor=c2410c" height="28" alt="Project status: early development">
+    </picture></a>
+  <a href="AGENTS.md"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Agent--Friendly-AGENTS.md-slate.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;logo=ri%3ARiRobot2Line">
+      <img src="https://shieldcn.dev/badge/Agent--Friendly-AGENTS.md.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;logo=ri%3ARiRobot2Line" height="28" alt="Agent-Friendly: AGENTS.md">
+    </picture></a>
+  <a href="#license"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/License-MIT_or_Apache--2.0-blue.svg?logo=ri%3ARiScales3Line&amp;variant=secondary&amp;size=sm&amp;mode=dark">
+      <img src="https://shieldcn.dev/badge/License-MIT_or_Apache--2.0-blue.svg?logo=ri%3ARiScales3Line&amp;variant=secondary&amp;size=sm&amp;mode=light" height="28" alt="License: MIT or Apache-2.0">
+    </picture></a>
 </p>
 
 <p align="center">
@@ -66,7 +82,7 @@ connector interfaces and persistence needs for integration runs remain open.
 
 - Rust and Cargo with support for the 2024 edition
 - A PostgreSQL database and role for the management server with the default configuration
-- `dx` CLI 0.7.10
+- [Dioxus CLI](https://dioxuslabs.com/learn/0.7/getting_started/#install-the-dioxus-cli) 0.7.10
 - `wasm32-unknown-unknown` Rust target for the web client
 
 ## Build and run
@@ -84,9 +100,9 @@ For local development, run the command for the app you want from the repository 
 
 | App | Purpose | Run locally |
 | --- | --- | --- |
-| Design kit | Browse reusable components, icons and themes, and try mapping and workflow examples with sample data. | `dx serve --package conctr-design-kit --platform web` |
-| Web | Open the workspace in a browser and run the management API alongside it. | `dx serve --package conctr-web-dioxus` |
-| Desktop | Open the shared workspace in a native window with desktop window controls. | `dx serve --package conctr-desktop-dioxus --platform desktop` |
+| [Design kit](apps/conctr-design-kit/README.md) | Browse reusable components, icons and themes, and try mapping and workflow examples with sample data. | `dx serve --package conctr-design-kit --platform web` |
+| [Web](apps/web-dioxus/README.md) | Open the workspace in a browser and run the management API alongside it. | `dx serve --package conctr-web-dioxus` |
+| [Desktop](apps/desktop-dioxus/README.md) | Open the shared workspace in a native window with desktop window controls. | `dx serve --package conctr-desktop-dioxus --platform desktop` |
 
 For the web app, create the database and configure the server connection using the [account storage guide](crates/conctr-api-dioxus/README.md#postgresql-account-storage). Then open the URL printed in the terminal. On first launch, the server prints the path
 to a private temporary password file. Sign in as `admin` with that password and
@@ -133,12 +149,14 @@ build and platform details.
 
 ## Contributing
 
-Start with the [development setup](docs/development/setup.md) and use the
-[task guide](docs/ai/AI-INSTRUCTIONS.md) to find the relevant project rules.
-Manual and AI-assisted contributions follow the same build and review workflow.
-AI tools and skills are optional.
+Read the [contributing guide](CONTRIBUTING.md) for local setup, focused checks
+and pull request guidance. Use the [workspace and crate map](docs/architecture/crate-map.md)
+to find the package that owns a change.
 
 ## Tests
+
+Run from the repository root. See the [contributing guide](CONTRIBUTING.md#verify-your-change)
+for focused checks.
 
 ```sh
 cargo test --workspace

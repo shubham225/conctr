@@ -31,3 +31,15 @@ stays in place during login, password setup, recovery and theme changes. Each
 a scene, add an SVG there and register its copy and artwork in
 [the catalog](src/sign_in/scenes/catalog.rs). The shared player handles pause,
 window visibility and the system reduced-motion preference.
+
+## Verify changes
+
+Run the [web launcher](../../apps/web-dioxus/README.md) to verify product
+routes. Navigate directly to the affected page before signing in, then check
+it again after login. For shell changes, check the sidebar, narrow layout and
+theme switch. Verify desktop behavior in the
+[desktop launcher](../../apps/desktop-dioxus/README.md).
+
+## Contributing
+
+See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.

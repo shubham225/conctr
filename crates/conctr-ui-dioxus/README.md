@@ -177,3 +177,15 @@ Hover over the stack or focus its close button to reveal every toast and pause
 the countdowns. Each close button dismisses its own toast. Touch devices show
 the toasts in a scrollable list. In a custom theme scope, mount `ToastProvider` once to create the
 viewport.
+
+## Verify changes
+
+Run `cargo test -p conctr-ui-dioxus` from the repository root. Exercise
+changed controls in the [design kit](../../apps/conctr-design-kit/README.md)
+with the keyboard, in both themes and with reduced motion where applicable.
+For upstream snapshot updates, run `python3 scripts/check-upstream.py`
+from this crate’s directory.
+
+## Contributing
+
+See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.

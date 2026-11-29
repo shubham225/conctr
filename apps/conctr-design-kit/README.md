@@ -1,11 +1,16 @@
 # Conctr design kit
 
 Run the gallery to inspect Conctr's Dioxus controls in light and dark themes,
-try interactions with sample data, and copy Rust usage examples. Start it from
-the repository root and open the URL printed by DX.
+try interactions with sample data, and copy Rust usage examples.
+
+## Run locally
+
+Install the Dioxus CLI and WebAssembly target listed in the
+[workspace requirements](../../README.md#requirements). Run from the
+repository root and open the URL printed by DX.
 
 ```sh
-CARGO_BUILD_JOBS=1 dx serve --package conctr-design-kit --platform web
+dx serve --package conctr-design-kit --platform web
 ```
 
 ## Find an example
@@ -30,3 +35,7 @@ Use the existing server and one dedicated browser. The [development guide](../..
 gives the Node and Chrome requirements and the general browser check.
 The [scripts directory](scripts/) contains focused checks for the sidebar,
 component controls, data examples and visual mapping.
+
+## Contributing
+
+See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.
