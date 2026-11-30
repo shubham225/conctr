@@ -63,7 +63,7 @@ impl Authority {
         })
     }
 
-    /// Validate the persisted identities before importing or activating them.
+    /// Validate the persisted identities before activating them.
     pub fn validate_accounts(accounts: &[Account]) -> Result<(), AuthError> {
         if accounts.is_empty() {
             return Err(AuthError::Unavailable);
@@ -108,6 +108,7 @@ impl Authority {
         let hash = hash_password(password).map_err(SetupError::Invalid)?;
         let sessions = self.sessions.get_mut().map_err(|_| SetupError::Storage)?;
         if let Err(error) = store.replace_hash(account, &hash) {
+            tracing::warn!("auth.password_write.reconciling");
             // A lost acknowledgement can follow a committed change. Read the
             // durable record before allowing another login with cached credentials.
             let persisted = store.load().ok().and_then(|rows| {
@@ -172,6 +173,7 @@ impl Authority {
         let mut sessions = self.sessions.lock().map_err(|_| AuthError::Unavailable)?;
         sessions.retain(|_, (exp, _)| *exp > now);
         sessions.insert(claims.jti, (claims.exp, claims.sub));
+        tracing::info!("auth.session.issued");
         Ok(token)
     }
 

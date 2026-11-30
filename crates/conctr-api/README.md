@@ -7,7 +7,8 @@ Clients can use the session, system and response types without pulling in Axum.
 
 - Use the default crate for contract types and `api_path`.
 - Enable `server` to use the Axum router. The web launcher mounts it alongside
-  the Dioxus app.
+  the Dioxus app. Call `http::initialize(&config.workspace)` with validated
+  settings to prepare storage and get the configured router.
 
 See the [HTTP reference](../../docs/architecture/api-and-events.md) for routes,
 response envelopes and Problem Details. The [Dioxus API client](../conctr-api-dioxus/README.md)

@@ -6,12 +6,9 @@ const COOKIE: &str = "__Host-conctr-session";
 fn origin_allowed(
     headers: &http::HeaderMap,
     origin: &HeaderValue,
-    configured: Option<&std::ffi::OsStr>,
+    configured: Option<&str>,
 ) -> bool {
     if let Some(configured) = configured.filter(|value| !value.is_empty()) {
-        let Some(configured) = configured.to_str() else {
-            return false;
-        };
         // A pasted site URL can end in a slash. Browser Origin headers
         // contain only scheme, host and port.
         let configured = configured.strip_suffix('/').unwrap_or(configured);
@@ -42,20 +39,16 @@ fn origin_allowed(
                 .get("sec-fetch-site")
                 .is_some_and(|v| v == "same-origin"))
 }
-pub(super) fn allowed(headers: &HeaderMap) -> bool {
+pub(super) fn allowed(headers: &HeaderMap, configured: Option<&str>) -> bool {
     headers
         .get("x-request-client")
         .is_some_and(|v| v == "dioxus" || v == "conctr")
         && !headers
             .get("sec-fetch-site")
             .is_some_and(|v| v != "same-origin")
-        && headers.get(header::ORIGIN).is_none_or(|origin| {
-            origin_allowed(
-                headers,
-                origin,
-                std::env::var_os("CONCTR_PUBLIC_ORIGIN").as_deref(),
-            )
-        })
+        && headers
+            .get(header::ORIGIN)
+            .is_none_or(|origin| origin_allowed(headers, origin, configured))
 }
 pub(super) fn token(headers: &HeaderMap) -> Option<&str> {
     headers
@@ -76,26 +69,17 @@ mod tests {
 
     #[test]
     fn configured_origin_accepts_a_pasted_root_url() {
-        use std::ffi::OsStr;
         let headers = http::HeaderMap::new();
         let origin = HeaderValue::from_static("http://127.0.0.1:8080");
         for configured in ["http://127.0.0.1:8080", "http://127.0.0.1:8080/"] {
-            assert!(origin_allowed(
-                &headers,
-                &origin,
-                Some(OsStr::new(configured))
-            ));
+            assert!(origin_allowed(&headers, &origin, Some(configured)));
         }
         for configured in [
             "http://127.0.0.1:8081/",
             "http://127.0.0.1:8080/login",
             "https://127.0.0.1:8080/",
         ] {
-            assert!(!origin_allowed(
-                &headers,
-                &origin,
-                Some(OsStr::new(configured))
-            ));
+            assert!(!origin_allowed(&headers, &origin, Some(configured)));
         }
     }
 }

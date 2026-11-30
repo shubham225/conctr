@@ -9,30 +9,24 @@ use subtle::ConstantTimeEq;
 use tempfile::NamedTempFile;
 use uuid::Uuid;
 
-/// The private first-login invitation belongs to one account file.
+/// Private operator handoffs for an installation backed by an account store.
 pub struct LocalAccounts {
-    pub path: PathBuf,
+    pub(crate) directory: PathBuf,
     pub(crate) store: Box<dyn crate::AccountStore>,
     invitation: Option<PathBuf>,
     setup_finished: std::sync::atomic::AtomicBool,
 }
 
 impl LocalAccounts {
-    /// Resolve the legacy file location and operator handoff directory.
-    pub fn account_path(configured: Option<PathBuf>) -> io::Result<PathBuf> {
-        Ok(match configured {
-            Some(path) => path,
-            None => dirs::config_dir()
-                .ok_or_else(|| io::Error::other("Cannot locate user configuration directory"))?
-                .join("conctr/accounts.json"),
-        })
+    /// Resolve the OS user's private Conctr handoff directory.
+    pub fn handoff_directory() -> io::Result<PathBuf> {
+        dirs::config_dir()
+            .map(|dir| dir.join("conctr"))
+            .ok_or_else(|| io::Error::other("Cannot locate user configuration directory"))
     }
 
-    /// Use the given backend for account data and the path for private handoffs.
-    pub fn with_store(path: PathBuf, store: Box<dyn crate::AccountStore>) -> io::Result<Self> {
-        let dir = path
-            .parent()
-            .ok_or_else(|| io::Error::other("Expected an account file path"))?;
+    /// Use the supplied account store and a directory for private handoffs.
+    pub fn with_store(directory: PathBuf, store: Box<dyn crate::AccountStore>) -> io::Result<Self> {
         let mut builder = fs::DirBuilder::new();
         builder.recursive(true);
         #[cfg(unix)]
@@ -40,27 +34,16 @@ impl LocalAccounts {
             use std::os::unix::fs::DirBuilderExt;
             builder.mode(0o700);
         }
-        builder.create(dir)?;
+        builder.create(&directory)?;
         if store.provisioned()? {
             return Ok(Self {
-                path,
+                directory,
                 invitation: None,
                 setup_finished: true.into(),
                 store,
             });
         }
-        // Multiple account files can share a directory. Keep the historical
-        // invitation name for accounts.json so pending setups survive upgrades.
-        let filename = path
-            .file_name()
-            .ok_or_else(|| io::Error::other("Expected an account filename"))?;
-        let invitation = if filename == "accounts.json" {
-            dir.join("initial-admin-password")
-        } else {
-            let mut name = filename.to_owned();
-            name.push(".initial-admin-password");
-            dir.join(name)
-        };
+        let invitation = directory.join("initial-admin-password");
         if !invitation.try_exists()? {
             let secret = Uuid::new_v4().simple().to_string();
             match publish(&invitation, secret.as_bytes()) {
@@ -70,7 +53,7 @@ impl LocalAccounts {
             }
         }
         Ok(Self {
-            path,
+            directory,
             invitation: Some(invitation),
             setup_finished: false.into(),
             store,
@@ -164,20 +147,19 @@ mod tests {
     use crate::{AccountStore, Authority, store::TestStore};
 
     #[test]
-    fn missing_custom_files_get_independent_private_invitations() {
+    fn separate_directories_get_independent_private_invitations() {
         let dir = tempfile::tempdir().unwrap();
         let nested = dir.path().join("workspace config");
         let first =
-            LocalAccounts::with_store(nested.join("operators.json"), Box::<TestStore>::default())
+            LocalAccounts::with_store(nested.join("operators"), Box::<TestStore>::default())
                 .unwrap();
         let second =
-            LocalAccounts::with_store(nested.join("members.json"), Box::<TestStore>::default())
-                .unwrap();
+            LocalAccounts::with_store(nested.join("members"), Box::<TestStore>::default()).unwrap();
         let code = fs::read_to_string(first.invitation().unwrap().unwrap()).unwrap();
         assert!(first.accepts_invitation("admin", &code).unwrap());
         assert!(!second.accepts_invitation("admin", &code).unwrap());
         first.complete(&code, "a new admin password").unwrap();
-        assert!(!nested.join("operators.json").exists());
+        assert!(first.invitation().unwrap().is_none());
         assert!(second.invitation().unwrap().unwrap().is_file());
     }
 
@@ -186,8 +168,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = TestStore::default();
         let open = || {
-            LocalAccounts::with_store(dir.path().join("accounts.json"), Box::new(store.clone()))
-                .unwrap()
+            LocalAccounts::with_store(dir.path().to_path_buf(), Box::new(store.clone())).unwrap()
         };
         let accounts = open();
         let path = accounts.invitation().unwrap().unwrap();

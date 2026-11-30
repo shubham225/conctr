@@ -20,17 +20,14 @@ pub(crate) struct Recovery {
 }
 
 impl Recovery {
-    pub fn issue(&mut self, account_file: &Path, username: &str) -> std::io::Result<()> {
+    pub fn issue(&mut self, directory: &Path, username: &str) -> std::io::Result<()> {
         let now = Instant::now();
         self.pending.retain(|_, invite| invite.expires > now);
         if self.pending.contains_key(username) {
             return Ok(());
         }
         let secret = format!("reset-{}", Uuid::new_v4().simple());
-        let dir = account_file
-            .parent()
-            .ok_or_else(|| std::io::Error::other("Missing account directory"))?;
-        let mut file = NamedTempFile::with_prefix_in("conctr-password-reset-", dir)?;
+        let mut file = NamedTempFile::with_prefix_in("conctr-password-reset-", directory)?;
         serde_json::to_writer(
             file.as_file_mut(),
             &serde_json::json!({"username":username,"temporary_password":secret}),

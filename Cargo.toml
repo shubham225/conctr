@@ -11,6 +11,8 @@ members  = [
 
     "crates/conctr-api",
     "crates/conctr-core",
+    "crates/conctr-config",
+    "crates/conctr-observability",
     "crates/conctr-connectors",
     "crates/conctr-transform",
     "crates/conctr-engine",
@@ -23,10 +25,21 @@ members  = [
 [workspace.dependencies]
 dioxus            = { version = "0.7.1" }
 
+config               = { version = "0.15", default-features = false, features = ["toml"] }
+serde                = { version = "1", features = ["derive"] }
+tracing              = "0.1"
+tracing-appender     = "0.2"
+tracing-rolling-file = "0.1.3"
+tracing-subscriber   = { version = "0.3", features = ["env-filter", "json"] }
+
 # Dioxus-specific packages
 conctr-app-dioxus = { path = "crates/conctr-app-dioxus" }
 conctr-ui-dioxus  = { path = "crates/conctr-ui-dioxus" }
 conctr-api-dioxus = { path = "crates/conctr-api-dioxus" }
+
+# Shared startup crates
+conctr-config        = { path = "crates/conctr-config" }
+conctr-observability = { path = "crates/conctr-observability" }
 
 # CONCTR platform crates
 conctr-api        = { path = "crates/conctr-api" }

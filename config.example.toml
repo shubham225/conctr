@@ -1,0 +1,25 @@
+# Copy to config.toml for local overrides. All sections are optional.
+# Supply CONCTR_DATABASE_URL in the environment or a private .env file.
+
+[logging]
+# RUST_LOG takes precedence over this setting. The default is "info".
+level = "${CONCTR_DEFAULT_LOG_LEVEL:info}"
+format = "pretty" # pretty or json
+timestamps = true
+targets = true
+source_locations = false
+
+# Set output to "file" to enable rolling logs. Relative paths use this directory.
+output = "stdout"
+directory = "logs"
+max_file_size_bytes = 10485760 # 10 MiB
+max_archives = 5
+
+[workspace]
+# Optional mapping to a custom variable in the environment or private .env.
+# CONCTR_DATABASE_URL still overrides it when set.
+# database_url = "${DATABASE_URL}"
+
+
+# Leave unset for loopback development. Configure the public browser origin remotely.
+# public_origin = "${PUBLIC_ORIGIN:https://conctr.example.com}"

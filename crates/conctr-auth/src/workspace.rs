@@ -48,7 +48,7 @@ impl WorkspaceAuth {
             .as_ref()
     }
 
-    /// Pending setup must never cache a missing account file.
+    /// Pending setup must never cache missing account records.
     pub fn authority(&self) -> Result<RwLockReadGuard<'_, Authority>, AuthError> {
         if self
             .accounts
@@ -115,7 +115,7 @@ impl WorkspaceAuth {
         let mut recovery = self.recovery.lock().map_err(|_| AuthError::Unavailable)?;
         if self.authority()?.account(username).is_some() {
             recovery
-                .issue(&self.accounts.path, username)
+                .issue(&self.accounts.directory, username)
                 .map_err(|_| AuthError::Unavailable)?;
         }
         Ok(())
@@ -178,7 +178,6 @@ mod tests {
     fn recovery_preserves_identity_and_revokes_only_the_recovered_account() {
         use crate::{Account, Role};
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("accounts.json");
         let old = "previous local password";
         let new = "new local test password";
         let member = Account::new("member".into(), Role::Member, old).unwrap();
@@ -188,7 +187,8 @@ mod tests {
         *store.0.lock().unwrap() = vec![member, admin];
         let open = || {
             WorkspaceAuth::new(
-                LocalAccounts::with_store(path.clone(), Box::new(store.clone())).unwrap(),
+                LocalAccounts::with_store(dir.path().to_path_buf(), Box::new(store.clone()))
+                    .unwrap(),
             )
         };
         let workspace = open();
@@ -201,9 +201,10 @@ mod tests {
             .path()
             .read_dir()
             .unwrap()
-            .map(|e| e.unwrap().path())
-            .find(|p| p != &path)
-            .unwrap();
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
         let handoff: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
         let temp = handoff["temporary_password"].as_str().unwrap();
@@ -255,7 +256,7 @@ mod tests {
     fn pending_setup_can_become_an_active_session_without_restarting() {
         let dir = tempfile::tempdir().unwrap();
         let accounts = LocalAccounts::with_store(
-            dir.path().join("accounts.json"),
+            dir.path().to_path_buf(),
             Box::<crate::store::TestStore>::default(),
         )
         .unwrap();

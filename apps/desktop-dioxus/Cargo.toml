@@ -13,6 +13,10 @@ dioxus            = { workspace = true, features = ["router", "fullstack"] }
 icons             = { version = "0.19", features = ["dioxus"] }
 image             = { version = "0.25", default-features = false, features = ["png"], optional = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+conctr-config        = { workspace = true }
+conctr-observability = { workspace = true }
+
 [features]
 default = []
 desktop = [

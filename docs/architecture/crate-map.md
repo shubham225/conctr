@@ -19,6 +19,8 @@ small support binary, as authentication does for account provisioning.
 | [conctr-api-dioxus](../../crates/conctr-api-dioxus/) | Dioxus client for the management HTTP API. Reuses the server's contract types. |
 | [conctr-api](../../crates/conctr-api/) | Framework-independent management contracts and an optional Axum HTTP server. |
 | [conctr-auth](../../crates/conctr-auth/) | Local accounts, password setup and recovery, session issuance and revocation. |
+| [conctr-config](../../crates/conctr-config/) | Resolve startup sources, interpolate environment variables and validate typed settings. |
+| [conctr-observability](../../crates/conctr-observability/) | Compose and install the process tracing subscriber from logging settings. |
 | [conctr-storage](../../crates/conctr-storage/) | Shared SQLx pool, account repository and versioned PostgreSQL and MariaDB migrations. Implements the account-store interface owned by authentication. |
 
 A working example crosses these boundaries on Dashboard. The page requests system

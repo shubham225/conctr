@@ -21,6 +21,9 @@ feature hosts the workspace API for fullstack development. Packaged release
 clients need the HTTPS `CONCTR_NATIVE_API_ORIGIN` at build time. See the
 [configuration guide](../../crates/conctr-api-dioxus/README.md).
 
+For native logging settings, see the
+[configuration and logging guide](../../docs/development/configuration.md).
+
 ## Contributing
 
 See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.

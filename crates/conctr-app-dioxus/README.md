@@ -43,3 +43,11 @@ theme switch. Verify desktop behavior in the
 ## Contributing
 
 See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.
+
+## Logging
+
+Native launchers load and validate logging settings before installing the
+shared subscriber. The browser logs to the developer console. For a failed
+management call, search the server logs for its response `x-request-id`.
+See the [configuration and logging guide](../../docs/development/configuration.md)
+for filters, output formats and request fields.

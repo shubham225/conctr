@@ -1,34 +1,40 @@
 use super::Problem;
-use crate::settings::SETTINGS;
 use conctr_auth::{AuthError, WorkspaceAuth, local_accounts::LocalAccounts};
+use conctr_config::WorkspaceConfig;
+use std::sync::Arc;
 
-use std::sync::LazyLock;
-
-static WORKSPACE: LazyLock<Result<WorkspaceAuth, String>> = LazyLock::new(|| {
-    let settings = SETTINGS.as_ref().map_err(Clone::clone)?;
-    let path =
-        LocalAccounts::account_path(settings.accounts_file.clone()).map_err(|e| e.to_string())?;
-    let database =
-        conctr_storage::Database::connect(&settings.database_url).map_err(|e| e.to_string())?;
-    let store = conctr_storage::SqlAccounts::open(database, &path).map_err(|e| e.to_string())?;
-    LocalAccounts::with_store(path, Box::new(store))
-        .map(WorkspaceAuth::new)
-        .map_err(|err| format!("Cannot prepare the account file or first-login invitation: {err}"))
-});
-
-pub(super) fn current_workspace() -> Result<&'static WorkspaceAuth, Problem> {
-    WORKSPACE
-        .as_ref()
-        .map_err(|_| AuthError::Unavailable.into())
+#[derive(Clone, Default)]
+pub(super) struct Workspace {
+    auth: Option<Arc<WorkspaceAuth>>,
+    pub(super) public_origin: Option<String>,
 }
 
-/// Prepare the workspace before serving requests and report pending setup locally.
-pub fn initialize() -> Result<(), String> {
-    if let Some(path) = WORKSPACE.as_ref().map_err(Clone::clone)?.initialize()? {
-        println!(
-            "Conctr first login — username admin. Read the temporary password from {}",
-            path.display()
-        );
+impl Workspace {
+    pub(super) fn open(settings: &WorkspaceConfig) -> Result<Self, String> {
+        let directory = LocalAccounts::handoff_directory()
+            .map_err(|_| "Cannot resolve the private password handoff directory")?;
+        let database = conctr_storage::Database::connect(settings.database_url())
+            .map_err(|err| err.to_string())?;
+        let store = conctr_storage::SqlAccounts::new(database);
+        let accounts = LocalAccounts::with_store(directory, Box::new(store))
+            .map_err(|_| "Cannot prepare workspace accounts or the first-login invitation")?;
+        let auth = WorkspaceAuth::new(accounts);
+        if let Some(path) = auth.initialize()? {
+            // The operator needs this prompt even when informational logging is disabled.
+            eprintln!(
+                "Conctr first login — username admin. Read the temporary password from {}",
+                path.display()
+            );
+        }
+        Ok(Self {
+            auth: Some(Arc::new(auth)),
+            public_origin: settings.public_origin.clone(),
+        })
     }
-    Ok(())
+
+    pub(super) fn auth(&self) -> Result<&Arc<WorkspaceAuth>, Problem> {
+        self.auth
+            .as_ref()
+            .ok_or_else(|| AuthError::Unavailable.into())
+    }
 }

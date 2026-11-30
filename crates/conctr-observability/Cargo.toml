@@ -1,0 +1,19 @@
+[package]
+name       = "conctr-observability"
+version    = { workspace = true }
+authors    = { workspace = true }
+edition    = { workspace = true }
+license    = { workspace = true }
+publish    = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+conctr-config        = { workspace = true }
+tracing              = { workspace = true }
+tracing-appender     = { workspace = true }
+tracing-rolling-file = { workspace = true }
+tracing-subscriber   = { workspace = true }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile   = "3"

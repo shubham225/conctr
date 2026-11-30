@@ -11,6 +11,4 @@ pub fn api_path(route: &str) -> String {
 pub mod http;
 pub mod response;
 pub mod session;
-#[cfg(feature = "server")]
-mod settings;
 pub mod system;

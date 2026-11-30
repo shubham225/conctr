@@ -26,11 +26,13 @@ dx serve --package conctr-web-dioxus
 
 ## Server settings
 
-The first server start creates `.env` in the workspace root from the
-[bundled defaults](../../.env.example). With a standalone server, it uses an
-existing `.env` in the working directory or an ancestor, or creates one in the
-working directory. Keep that directory private. Existing files keep their
-contents. Process environment variables take precedence over file entries. Restart after edits.
+Set `CONCTR_DATABASE_URL` in the process environment, or copy
+[.env.example](../../.env.example) to a private workspace `.env` and edit the
+connection there. You can also map a custom environment variable with
+`workspace.database_url` in `config.toml`. The launcher reads settings once
+at startup. See the
+[configuration and logging guide](../../docs/development/configuration.md) for
+the optional TOML file, environment precedence and log controls.
 
 ### PostgreSQL account storage
 
@@ -70,17 +72,15 @@ records, including IDs, roles and password hashes, when moving an existing
 installation between engines. The target installation must also retain its
 provisioning state from `conctr_auth_installation`.
 
-Account writes go to the selected database. During its first initialization the
-server can import an existing `accounts.json` from the OS user's Conctr
-configuration directory. `CONCTR_ACCOUNTS_FILE` overrides the legacy import
-path. Relative paths resolve beside `.env`. The same directory holds the private
-initial-admin invitation and temporary password recovery handoffs.
+Accounts are stored in the selected database. The OS user's Conctr configuration
+directory holds the private initial-admin invitation and temporary password
+recovery handoffs.
 
 Open the exact URL printed by Dioxus. For remote access, set `CONCTR_PUBLIC_ORIGIN` to the exact external HTTPS origin
 (scheme, host and optional port, with an optional trailing slash), terminate TLS at a
 trusted reverse proxy, and keep the backend private. Allow only the product's
 origin to call the API from browsers. Never log password request bodies, cookies
-or account files. Keep account files outside public assets.
+or password handoff contents. Keep handoffs outside public assets.
 
 For a packaged desktop or mobile launcher, set `CONCTR_NATIVE_API_ORIGIN` in the
 workspace-root `.env` or build environment to the HTTPS address of this same

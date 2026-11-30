@@ -54,6 +54,7 @@ lcov.info
 *.profdata
 
 # Local configuration and cache
+/config.toml
 .local/
 .cache/
 

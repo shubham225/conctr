@@ -1,7 +1,9 @@
 # Run Conctr locally
 
 Use the Rust toolchain, Cargo and a Dioxus 0.7 CLI compatible with the workspace.
-Run commands from the repository root. Limit build parallelism for this shell.
+Run commands from the repository root. Set `CONCTR_DATABASE_URL` or prepare a
+private `.env` as described in the [configuration guide](configuration.md).
+Limit build parallelism for this shell.
 
 ```sh
 export CARGO_BUILD_JOBS=1

@@ -15,7 +15,7 @@ See the [authors' pattern catalog](https://www.enterpriseintegrationpatterns.com
 
 | I want to… | Read |
 | --- | --- |
-| Run the product | [Local development](development/setup.md), [first sign-in](../crates/conctr-api-dioxus/README.md) |
+| Run the product | [Local development](development/setup.md), [configuration and logging](development/configuration.md), [add a setting](development/adding-configuration.md), [first sign-in](../crates/conctr-api-dioxus/README.md) |
 | Explore the component examples | [Design kit gallery](../apps/conctr-design-kit/README.md) |
 | Understand what works and where code belongs | [Workspace and crate map](architecture/crate-map.md) |
 | Change a screen or reusable control | [Presentation ownership](architecture/dioxus-presentation.md), [theming](development/theming.md) |

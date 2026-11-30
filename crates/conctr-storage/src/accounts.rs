@@ -1,7 +1,7 @@
 use crate::database::{Database, Dialect, wait};
-use conctr_auth::{Account, AccountStore, Authority, Role, local_accounts::SetupError};
+use conctr_auth::{Account, AccountStore, Role, local_accounts::SetupError};
 use sqlx::{Any, Transaction};
-use std::{fs, io, path::Path};
+use std::io;
 
 /// SQL account repository sharing the application database pool.
 pub struct SqlAccounts {
@@ -13,37 +13,9 @@ fn unavailable(_: sqlx::Error) -> io::Error {
 }
 
 impl SqlAccounts {
-    /// Apply versioned migrations and import the legacy file once, preserving
-    /// account IDs, roles and hashes. Failed imports can be corrected and retried.
-    pub fn open(db: Database, legacy_file: &Path) -> io::Result<Self> {
-        wait(async {
-            let mut tx = db.pool.begin().await.map_err(unavailable)?;
-            let pending = sqlx::query("SELECT 1 FROM conctr_auth_installation WHERE singleton AND NOT import_complete FOR UPDATE")
-                .fetch_optional(&mut *tx).await.map_err(unavailable)?.is_some();
-            if pending {
-                let existing = legacy_file.try_exists()?;
-                if existing {
-                    let accounts: Vec<Account> = serde_json::from_slice(&fs::read(legacy_file)?)
-                        .map_err(|_| io::Error::other("Invalid legacy account file"))?;
-                    Authority::validate_accounts(&accounts)
-                        .map_err(|_| io::Error::other("Invalid legacy accounts"))?;
-                    for account in &accounts {
-                        insert(&mut tx, db.dialect, account).await?;
-                    }
-                }
-                let mark_ready = if existing {
-                    "UPDATE conctr_auth_installation SET import_complete = true, provisioned = true WHERE singleton"
-                } else {
-                    "UPDATE conctr_auth_installation SET import_complete = true WHERE singleton"
-                };
-                sqlx::query(mark_ready)
-                    .execute(&mut *tx)
-                    .await
-                    .map_err(unavailable)?;
-            }
-            tx.commit().await.map_err(unavailable)?;
-            Ok(Self { db })
-        })
+    /// Use an initialized database as the account repository.
+    pub fn new(db: Database) -> Self {
+        Self { db }
     }
 }
 

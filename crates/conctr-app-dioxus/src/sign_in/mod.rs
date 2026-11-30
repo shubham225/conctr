@@ -62,7 +62,15 @@ fn SessionCheck(mut ready: Signal<bool>) -> Element {
     // Run after hydration so the initial response can be shared safely.
     use_effect(move || {
         spawn(async move {
-            match current_session().await {
+            let result = current_session().await;
+            if let Err(error) = &result {
+                let status = match error {
+                    ServerFnError::ServerError { code, .. } => Some(*code),
+                    _ => None,
+                };
+                tracing::warn!(status, "client.session_check.failed");
+            }
+            match result {
                 Ok(info) => session.set(info),
                 Err(ServerFnError::ServerError { code: 403, .. }) => toast.push(
                     "Session check blocked",

@@ -11,6 +11,10 @@ repository = { workspace = true }
 dioxus            = { workspace = true, features = ["router", "fullstack"] }
 conctr-app-dioxus = { workspace = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+conctr-config        = { workspace = true }
+conctr-observability = { workspace = true }
+
 [features]
 default = []
 mobile  = ["dioxus/mobile", "conctr-app-dioxus/native-client"]

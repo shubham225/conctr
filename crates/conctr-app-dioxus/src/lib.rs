@@ -6,15 +6,29 @@ mod sign_in;
 use shell::Shell;
 
 /// Host the management router alongside the server-rendered product app.
+///
+/// Supply validated workspace settings after initializing process logging.
+///
+/// # Errors
+///
+/// Returns an error when workspace storage or account setup fails.
+///
+/// # Panics
+///
+/// Dioxus panics if the HTTP listener cannot bind or serving fails.
 #[cfg(feature = "server")]
-pub fn serve_workspace() -> Result<(), String> {
+pub fn serve_workspace(workspace: &conctr_config::WorkspaceConfig) -> Result<(), String> {
     use dioxus::server::{DioxusRouterExt, ServeConfig};
-    conctr_api_dioxus::initialize()?;
-    dioxus::serve(|| async {
-        Ok(conctr_api_dioxus::router().merge(
-            dioxus::server::axum::Router::new()
-                .serve_dioxus_application(ServeConfig::default(), App),
-        ))
+    let management = conctr_api_dioxus::initialize(workspace)?;
+    tracing::info!("workspace.initialized");
+    dioxus::serve(move || {
+        let management = management.clone();
+        async move {
+            Ok(management.merge(
+                dioxus::server::axum::Router::new()
+                    .serve_dioxus_application(ServeConfig::default(), App),
+            ))
+        }
     })
 }
 pub use routes::Route;

@@ -7,26 +7,45 @@ mod throttle;
 mod workspace;
 use axum::{
     Router,
-    extract::Request,
+    extract::{MatchedPath, Request, State},
     http::{HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
 };
 use problem::{Kind, Problem};
 use tracing::Instrument;
-pub use workspace::initialize;
+use workspace::Workspace;
 
-/// Build the management endpoints under the shared version prefix.
+/// Build an unconfigured management router for contract checks without a database.
+/// Requests that require workspace storage return service unavailable.
 pub fn router() -> Router {
+    routes(Workspace::default())
+}
+
+/// Prepare the workspace and mount management endpoints under the shared API prefix.
+///
+/// # Errors
+///
+/// Returns a startup error when workspace storage or accounts cannot be prepared.
+#[tracing::instrument(skip_all, level = "debug")]
+pub fn initialize(settings: &conctr_config::WorkspaceConfig) -> Result<Router, String> {
+    Ok(routes(Workspace::open(settings)?))
+}
+
+fn routes(workspace: Workspace) -> Router {
     let routes = Router::new()
         .nest("/auth", sessions::router())
         .nest("/system", system::router())
         .fallback(|| async { Problem::new(Kind::Missing, "Unknown API endpoint.") })
-        .layer(middleware::from_fn(handle_request));
+        .layer(middleware::from_fn_with_state(
+            workspace.clone(),
+            handle_request,
+        ))
+        .with_state(workspace);
     Router::new().nest(&crate::api_path(""), routes)
 }
 
-async fn handle_request(req: Request, next: Next) -> Response {
+async fn handle_request(State(workspace): State<Workspace>, req: Request, next: Next) -> Response {
     let id = req
         .headers()
         .get("x-request-id")
@@ -39,9 +58,19 @@ async fn handle_request(req: Request, next: Next) -> Response {
         })
         .cloned()
         .unwrap_or_else(|| HeaderValue::from_str(&uuid::Uuid::new_v4().to_string()).unwrap());
-    let span = tracing::info_span!("management_request",request_id=?id);
+    let started = std::time::Instant::now();
+    let route = req.extensions().get::<MatchedPath>().cloned();
+    let method = req.method().clone();
+    let span = tracing::info_span!("management_request",
+        request_id = id.to_str().unwrap_or_default(),
+        http.request.method = %method,
+        http.route = route.as_ref().map_or("unmatched", MatchedPath::as_str),
+        http.response.status_code = tracing::field::Empty,
+        duration_ms = tracing::field::Empty,
+    );
+    let request_span = span.clone();
     async move {
-        let mut response = if request::allowed(req.headers()) {
+        let mut response = if request::allowed(req.headers(), workspace.public_origin.as_deref()) {
             next.run(req).await
         } else {
             Problem::new(Kind::Origin, "Request origin denied.").into_response()
@@ -67,11 +96,26 @@ async fn handle_request(req: Request, next: Next) -> Response {
                 response.headers_mut().insert(header::ALLOW, allow);
             }
         }
-        response.headers_mut().insert("x-request-id", id);
         response
             .headers_mut()
             .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-        tracing::info!(status = response.status().as_u16(), "request completed");
+        let status = response.status().as_u16();
+        let duration_ms = (started.elapsed().as_secs_f64() * 1_000_000.0).round() / 1_000.0;
+        request_span.record("http.response.status_code", status);
+        request_span.record("duration_ms", duration_ms);
+        let request_id = id.to_str().unwrap_or_default();
+        let route = route.as_ref().map_or("unmatched", MatchedPath::as_str);
+        if response.status().is_server_error() {
+            tracing::error!(request_id, http.request.method = %method, http.route = route,
+                http.response.status_code = status, duration_ms, "management.request.failed");
+        } else if response.status().is_client_error() {
+            tracing::warn!(request_id, http.request.method = %method, http.route = route,
+                http.response.status_code = status, duration_ms, "management.request.rejected");
+        } else {
+            tracing::info!(request_id, http.request.method = %method, http.route = route,
+                http.response.status_code = status, duration_ms, "management.request.completed");
+        }
+        response.headers_mut().insert("x-request-id", id);
         response
     }
     .instrument(span)

@@ -118,7 +118,6 @@ changing a server setting.
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `CONCTR_DATABASE_URL` | Server | Required database URL. Use `postgresql://` for PostgreSQL or `mysql://` for MariaDB. |
-| `CONCTR_ACCOUNTS_FILE` | Server | Optional legacy import path. Its directory holds temporary password handoffs. Leave blank to use the current OS user’s Conctr directory. Relative paths resolve from the directory containing `.env`. |
 | `CONCTR_PUBLIC_ORIGIN` | Server | HTTPS origin used by browsers for remote access. Leave blank for local development. |
 | `CONCTR_NATIVE_API_ORIGIN` | Desktop client build | HTTPS address of the server. Set before building a desktop release. |
 
