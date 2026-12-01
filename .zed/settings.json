@@ -32,6 +32,13 @@
         "suggestions": true,
         "hovers": true
       }
+    },
+    "rust-analyzer": {
+      "initialization_options": {
+        "cargo": {
+          "features": ["conctr-web-dioxus/server"]
+        }
+      }
     }
   }
 }
