@@ -56,9 +56,10 @@ await navigate('/components/date-picker', 'main pre');
 await evaluate(`document.querySelector('main button[aria-label="Choose date"]').click()`);
 if (!await evaluate(`!!document.querySelector('.cn-composed-calendar')`)) { await delay(2500); await evaluate(`document.querySelector('main button[aria-label="Choose date"]').click()`); }
 await ready('.cn-composed-calendar');
-await evaluate(`document.querySelector('.cn-composed-calendar button[aria-label="2026-11-18"]').click()`);
+const localDay = await evaluate(`document.querySelector('.cn-composed-calendar [aria-current="date"]').getAttribute('aria-label')`);
+await evaluate(`document.querySelector('.cn-composed-calendar button[aria-label="${localDay}"]').click()`);
 await delay(150);
-await check('date picker selects and closes', `document.querySelector('main').textContent.includes('Selected date: 2026-11-18') && !document.querySelector('.cn-composed-calendar')`);
+await check('date picker selects and closes', `document.querySelector('main').textContent.includes('Selected date: ${localDay}') && !document.querySelector('.cn-composed-calendar')`);
 await check('consumer imports and formatted usage code', `document.querySelector('main pre').textContent.includes('use conctr_ui_dioxus::') && document.querySelector('main pre').textContent.includes('    let mut selected')`);
 await check('one or two additional variants', `document.querySelectorAll('main section').length >= 1 && document.querySelectorAll('main section').length <= 2`);
 await check('catalog is a scrollable component explorer', `!!document.querySelector('.cn-component-explorer') && getComputedStyle(document.querySelector('.cn-component-explorer')).overflowY==='auto'`);

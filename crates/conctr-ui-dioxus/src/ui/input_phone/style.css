@@ -1,12 +1,41 @@
-.cn-body [data-name="InputPhoneWrapper"] { align-items:stretch; min-width:0; border-radius:var(--cn-radius-md); }
-.cn-body [data-name="InputPhoneWrapper"] input { min-width:0; flex:1; height:40px; border-top-left-radius:0; border-bottom-left-radius:0; }
-.cn-body [data-name="InputPhoneWrapper"] > :first-child { flex-shrink:0; }
-.cn-body [data-name="InputPhoneWrapper"] > :first-child button { height:40px; white-space:nowrap; }
-.cn-body [data-name="InputPhoneWrapper"] { border:1px solid var(--cn-border-strong); background:var(--cn-surface); }
-.cn-body [data-name="InputPhoneWrapper"]:focus-within { outline:2px solid var(--cn-focus); outline-offset:2px; }
+/* The prefix and number share the standard input's border, height and focus ring. */
+.cn-body [data-name="InputPhoneWrapper"] {
+  align-items:stretch;
+  min-width:0;
+  min-height:40px;
+  border:1px solid var(--cn-border-strong);
+  border-radius:var(--cn-radius-md);
+  box-shadow:0 1px 2px rgb(0 0 0 / .05);
+}
+.cn-body [data-name="InputPhoneWrapper"]:has(> div:last-child > input:focus-visible, > [data-name="PopoverTrigger"]:focus-visible) {
+  border-color:var(--cn-focus);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--cn-focus) 50%,transparent);
+}
+.cn-body[data-theme="dark"] [data-name="InputPhoneWrapper"] {
+  background:color-mix(in oklab,var(--cn-border-strong) 30%,transparent);
+}
+.cn-body [data-name="InputPhoneWrapper"]:has(> div:last-child > input:disabled) { opacity:.45; }
 .cn-body [data-name="InputPhoneWrapper"] > div:last-child { min-width:0; }
-.cn-body [data-name="InputPhoneWrapper"] > div:last-child > input { border:0; box-shadow:none; border-radius:0 var(--cn-radius-md) var(--cn-radius-md) 0; }
-.cn-body [data-name="InputPhoneWrapper"] > :first-child button { border:0; border-right:1px solid var(--cn-border); border-radius:var(--cn-radius-md) 0 0 var(--cn-radius-md); box-shadow:none; }
-.cn-body [data-name="InputPhoneWrapper"] input:focus-visible { outline:none; }
-/* Popover emits its trigger directly beside style nodes, not inside a wrapper. */
-.cn-body [data-name="InputPhoneWrapper"] > [data-name="PopoverTrigger"] { height:40px; flex-shrink:0; border:0; border-right:1px solid var(--cn-border); border-radius:var(--cn-radius-md) 0 0 var(--cn-radius-md); box-shadow:none; }
+.cn-body [data-name="InputPhoneWrapper"] > div:last-child > input {
+  height:38px;
+  border:0;
+  border-radius:0 var(--cn-radius-md) var(--cn-radius-md) 0;
+  outline:none;
+  box-shadow:none;
+  opacity:1;
+  background:transparent;
+}
+.cn-body [data-name="InputPhoneWrapper"] > [data-name="PopoverTrigger"] {
+  height:38px;
+  flex:none;
+  border:0;
+  border-inline-end:1px solid var(--cn-border-strong);
+  border-radius:var(--cn-radius-md) 0 0 var(--cn-radius-md);
+  background:transparent;
+  outline:none;
+  box-shadow:none;
+  opacity:1;
+}
+.cn-body [data-name="InputPhoneWrapper"] > [data-name="PopoverTrigger"]:hover:not(:disabled) {
+  background:var(--cn-sunken);
+}

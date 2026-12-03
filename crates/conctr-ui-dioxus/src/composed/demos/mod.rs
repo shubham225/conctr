@@ -10,6 +10,7 @@ pub mod tag_input;
 pub mod tags;
 pub mod time_picker;
 
-pub mod field_mapping;
-
 pub mod visual_mapping;
+
+pub mod loader;
+pub mod range_calendar;

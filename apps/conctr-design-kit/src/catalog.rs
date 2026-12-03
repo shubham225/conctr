@@ -13,15 +13,9 @@ pub static COMPOSED: &[Entry] = &[
         preview: || rsx! { conctr_ui_dioxus::composed::demos::visual_mapping::VisualMappingDemo {} },
     },
     Entry {
-        slug: "field-mapping",
-        source: include_str!(
-            "../../../crates/conctr-ui-dioxus/src/composed/demos/field_mapping.rs"
-        ),
-        preview: || {
-            rsx! {
-                conctr_ui_dioxus::composed::demos::field_mapping::FieldMappingDemo {}
-            }
-        },
+        slug: "conctr-loader",
+        source: include_str!("../../../crates/conctr-ui-dioxus/src/composed/demos/loader.rs"),
+        preview: || rsx! { conctr_ui_dioxus::composed::demos::loader::LoaderDemo {} },
     },
     Entry {
         slug: "calendar",
@@ -170,14 +164,8 @@ pub static ENTRIES: &[Entry] = &[
     },
     Entry {
         slug: "alert-dialog",
-        source: include_str!(
-            "../../../crates/conctr-ui-dioxus/src/rust-ui/demos/demo_alert_dialog.rs",
-        ),
-        preview: || {
-            rsx! {
-                conctr_ui_dioxus::demos::demo_alert_dialog::DemoAlertDialog {}
-            }
-        },
+        source: include_str!("demo/overlays.rs"),
+        preview: || rsx! { crate::demo::overlays::AlertDialogDemo {} },
     },
     Entry {
         slug: "animate",
@@ -417,23 +405,17 @@ pub static ENTRIES: &[Entry] = &[
     },
     Entry {
         slug: "dialog",
-        source: include_str!("../../../crates/conctr-ui-dioxus/src/rust-ui/demos/demo_dialog.rs",),
+        source: include_str!("demo/dialog.rs"),
         preview: || {
             rsx! {
-                conctr_ui_dioxus::demos::demo_dialog::DemoDialog {}
+                crate::demo::dialog::DialogDemo {}
             }
         },
     },
     Entry {
         slug: "direction-provider",
-        source: include_str!(
-            "../../../crates/conctr-ui-dioxus/src/rust-ui/demos/demo_direction_provider.rs",
-        ),
-        preview: || {
-            rsx! {
-                conctr_ui_dioxus::demos::demo_direction_provider::DemoDirectionProvider {}
-            }
-        },
+        source: include_str!("demo/direction.rs"),
+        preview: || rsx! { crate::demo::direction::DirectionDemo {} },
     },
     Entry {
         slug: "drag-and-drop",
@@ -682,12 +664,8 @@ pub static ENTRIES: &[Entry] = &[
     },
     Entry {
         slug: "popover",
-        source: include_str!("../../../crates/conctr-ui-dioxus/src/rust-ui/demos/demo_popover.rs",),
-        preview: || {
-            rsx! {
-                conctr_ui_dioxus::demos::demo_popover::DemoPopover {}
-            }
-        },
+        source: include_str!("demo/overlays.rs"),
+        preview: || rsx! { crate::demo::overlays::PopoverDemo {} },
     },
     Entry {
         slug: "pressable",
@@ -764,12 +742,8 @@ pub static ENTRIES: &[Entry] = &[
     },
     Entry {
         slug: "sheet",
-        source: include_str!("../../../crates/conctr-ui-dioxus/src/rust-ui/demos/demo_sheet.rs",),
-        preview: || {
-            rsx! {
-                conctr_ui_dioxus::demos::demo_sheet::DemoSheet {}
-            }
-        },
+        source: include_str!("demo/overlays.rs"),
+        preview: || rsx! { crate::demo::overlays::SheetDemo {} },
     },
     Entry {
         slug: "shimmer",
@@ -1023,14 +997,16 @@ pub fn variants(slug: &str) -> Vec<Entry> {
             ),
             preview: || rsx! { conctr_ui_dioxus::composed::demos::visual_mapping::ReadOnlyMappingDemo {} },
         }],
-        "field-mapping" => vec![Entry {
-            slug: "response-mapping",
-            source: include_str!(
-                "../../../crates/conctr-ui-dioxus/src/composed/demos/field_mapping.rs"
-            ),
-            preview: || rsx! { conctr_ui_dioxus::composed::demos::field_mapping::ResponseMappingDemo {} },
+        "calendar" => vec![Entry {
+            slug: "date-range",
+            source: include_str!("../../../crates/conctr-ui-dioxus/src/composed/demos/range_calendar.rs"),
+            preview: || rsx! { conctr_ui_dioxus::composed::demos::range_calendar::RangeCalendarDemo {} },
         }],
-        "data-grid" => vec![variant!(demo_data_grid, DemoDataGrid, "advanced-grid")],
+        "data-grid" => vec![Entry {
+            slug: "advanced-grid",
+            source: include_str!("demo/spreadsheet.rs"),
+            preview: || rsx! { crate::demo::spreadsheet::SpreadsheetDemo {} },
+        }],
         "accordion" => vec![
             variant!(demo_accordion_bordered, DemoAccordionBordered, "bordered"),
             variant!(demo_accordion_card, DemoAccordionCard, "card"),
@@ -1110,7 +1086,11 @@ pub fn variants(slug: &str) -> Vec<Entry> {
                 "file-tree"
             ),
         ],
-        "command" => vec![variant!(demo_command_dialog, DemoCommandDialog, "dialog")],
+        "command" => vec![Entry {
+            slug: "dialog",
+            source: include_str!("demo/command_dialog.rs"),
+            preview: || rsx! { crate::demo::command_dialog::DocumentationSearch {} },
+        }],
         "context-menu" => vec![
             variant!(demo_context_menu_action, DemoContextMenuAction, "action"),
             variant!(demo_context_menu_rtl, DemoContextMenuRtl, "rtl"),
@@ -1121,24 +1101,24 @@ pub fn variants(slug: &str) -> Vec<Entry> {
             "filters"
         )],
         "date-picker" => vec![
-            variant!(demo_date_picker_booked, DemoDatePickerBooked, "booked"),
-            variant!(
-                demo_date_picker_dropdown,
-                DemoDatePickerDropdown,
-                "dropdown"
-            ),
+            Entry {
+                slug: "booked",
+                source: include_str!("../../../crates/conctr-ui-dioxus/src/composed/demos/calendar.rs"),
+                preview: || rsx! { conctr_ui_dioxus::composed::demos::calendar::BookedCalendarDemo {} },
+            },
+            Entry {
+                slug: "dropdown",
+                source: include_str!("../../../crates/conctr-ui-dioxus/src/composed/demos/calendar.rs"),
+                preview: || rsx! { conctr_ui_dioxus::composed::demos::calendar::DropdownCalendarDemo {} },
+            },
         ],
         "dialog" => vec![
             variant!(demo_dialog_rtl, DemoDialogRtl, "rtl"),
-            variant!(demo_dialog_scrollable, DemoDialogScrollable, "scrollable"),
-        ],
-        "direction-provider" => vec![
-            variant!(
-                demo_direction_provider_default,
-                DemoDirectionProviderDefault,
-                "default"
-            ),
-            variant!(demo_direction_provider_rtl, DemoDirectionProviderRtl, "rtl"),
+            Entry {
+                slug: "scrollable",
+                source: include_str!("demo/dialog.rs"),
+                preview: || rsx! { crate::demo::dialog::ScrollableDialogDemo {} },
+            },
         ],
         "drawer" => vec![Entry {
             slug: "side-drawer",
@@ -1270,12 +1250,16 @@ pub fn variants(slug: &str) -> Vec<Entry> {
         ],
         "separator" => vec![variant!(demo_separator_rtl, DemoSeparatorRtl, "rtl")],
         "sheet" => vec![
-            variant!(demo_sheet_directions, DemoSheetDirections, "directions"),
-            variant!(
-                demo_sheet_experimental,
-                DemoSheetExperimental,
-                "experimental"
-            ),
+            Entry {
+                slug: "directions",
+                source: include_str!("demo/overlays.rs"),
+                preview: || rsx! { crate::demo::overlays::SheetDirectionsDemo {} },
+            },
+            Entry {
+                slug: "experimental",
+                source: include_str!("demo/overlays.rs"),
+                preview: || rsx! { crate::demo::overlays::ExperimentalSheetDemo {} },
+            },
         ],
         "shimmer" => vec![variant!(demo_shimmer_marker, DemoShimmerMarker, "marker")],
         "skeleton" => vec![

@@ -1,4 +1,4 @@
-.cn-body [role="gridcell"] { padding:0; background:var(--cn-surface); }
+.cn-body [data-name="DataGrid"] [role="gridcell"] { padding:0; background:var(--cn-surface); }
 .cn-body [data-name="GridCellContent"] { padding:12px 16px; line-height:var(--cn-lh-small); }
 .cn-body [data-name="GridRow"]:hover [role="gridcell"] { background:var(--cn-sunken); }
 .cn-body [data-name="DataGrid"] { box-shadow:var(--cn-shadow-1); }
@@ -13,3 +13,10 @@
 .cn-body [data-name="GridRow"] { border-bottom:0; }
 .cn-body [data-name="GridHeaderCell"] > * { background:transparent; box-shadow:none; }
 .cn-body [data-name="GridCellWrapper"] { display:flex; align-items:center; padding:0; }
+
+.cn-body [data-name="DataGrid"] :is([role="columnheader"], [role="gridcell"]) { flex-shrink: 0; border-inline-end: 1px solid color-mix(in srgb,var(--cn-border) 70%,transparent); }
+.cn-body [data-name="DataGrid"] [role="columnheader"] { min-width: 0; background: var(--cn-bg); }
+.cn-body [role="columnheader"] [data-name="DropdownMenuTrigger"] { width: 100%; min-width: 0; justify-content: space-between; }
+.cn-body [data-slot="grid-header-row"] { width: max-content; min-width: 100%; }
+
+.cn-body [data-name="DataGrid"] [role="gridcell"]:focus-within { outline:2px solid var(--cn-focus); outline-offset:-2px; }

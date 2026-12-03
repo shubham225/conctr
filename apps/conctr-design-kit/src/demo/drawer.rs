@@ -1,58 +1,64 @@
-use conctr_ui_dioxus::ui::{drawer::*, input::Input};
+use conctr_ui_dioxus::ui::{
+    badge::{Badge, BadgeVariant},
+    drawer::*,
+};
 use dioxus::prelude::*;
+
 #[component]
 pub fn DrawerDemo() -> Element {
     rsx! {
         Drawer {
-            DrawerTrigger { "Open drawer" }
-            DrawerContent {
+            DrawerTrigger { "Review delivery" }
+            DrawerContent { class: "cn-demo-delivery",
                 DrawerHeader {
-                    DrawerTitle { "Edit connection" }
-                    DrawerDescription { "Update the name shown in your workspace." }
+                    DrawerTitle { "Webhook delivery" }
+                    DrawerDescription { "Shipment dispatched · Delivery #5821" }
                 }
                 DrawerBody {
-                    conctr_ui_dioxus::ui::label::Label { class: "mb-2 block text-sm font-medium", html_for: "drawer-connection", "Connection name" }
-                    Input { id: "drawer-connection", value: "Orders to ERP" }
+                    div { class: "cn-overlay-summary",
+                        div { class: "cn-overlay-symbol", icons::Check { class: "size-5" } }
+                        div { strong { "Delivery accepted" } p { "POST /webhooks/shipments" } }
+                        Badge { variant: BadgeVariant::Success, "202 Accepted" }
+                    }
+                    dl { class: "cn-overlay-details",
+                        dt { "Attempt" } dd { "1 of 3" }
+                        dt { "Response time" } dd { "184 ms" }
+                    }
                 }
-                DrawerFooter {
-                    DrawerClose { "Cancel" }
-                    DrawerClose { "Save changes" }
-                }
+                DrawerFooter { DrawerClose { "Done" } }
             }
         }
     }
 }
+
 #[component]
 pub fn SideDrawerDemo() -> Element {
     rsx! {
         Drawer {
-            DrawerTrigger { "Edit mapping" }
+            DrawerTrigger { "Review field mapping" }
             DrawerContent { position: DrawerPosition::Right,
                 div { class: "cn-drawer-title-row",
                     DrawerHeader {
-                        DrawerTitle { "Edit mapping" }
-                        DrawerDescription { "Match a source field to its destination." }
+                        DrawerTitle { "Field mapping" }
+                        DrawerDescription { "Customer directory · Data transformation" }
                     }
-                    DrawerClose { class: "cn-drawer-icon-close",
+                    DrawerClose { class: "cn-drawer-icon-close", aria_label: "Close field mapping",
                         icons::X { class: "size-4" }
                     }
                 }
                 DrawerBody {
-                    div { class: "grid gap-4",
-                        label { class: "grid gap-2",
-                            "Source field"
-                            Input { value: "customer.email" }
-                        }
-                        label { class: "grid gap-2",
-                            "Target field"
-                            Input { value: "account.email" }
-                        }
+                    div { class: "cn-overlay-summary",
+                        div { class: "cn-overlay-symbol", icons::Workflow { class: "size-5" } }
+                        div { strong { "Customer email" } p { "Copy the source value to the target field." } }
+                    }
+                    dl { class: "cn-overlay-details",
+                        dt { "Source" } dd { code { "customer.email" } }
+                        dt { "Target" } dd { code { "account.email" } }
+                        dt { "Type" } dd { "String" }
+                        dt { "Missing value" } dd { "Skip record" }
                     }
                 }
-                DrawerFooter {
-                    DrawerClose { "Cancel" }
-                    DrawerClose { "Save mapping" }
-                }
+                DrawerFooter { DrawerClose { "Done" } }
             }
         }
     }

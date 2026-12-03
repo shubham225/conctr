@@ -1,7 +1,6 @@
 # Visual field mapping
 
-`VisualFieldMapper` is a controlled presentation component. Keep the original
-`FieldMappingEditor` for the classic row editor. The showcase exposes both.
+`VisualFieldMapper` is a controlled presentation component. The showcase includes editable and read-only examples.
 
 Files in this folder own the model/import helper (`model.rs`), interaction and
 layout (`editor.rs`, `fields.rs`), YAML serialization (`export.rs`) and scoped CSS

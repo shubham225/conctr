@@ -107,21 +107,22 @@ await check('chips have kit selection color',`document.querySelector('main butto
 await navigate('/components/command','[data-name="Command"]');
 await check('command uses kit palette surface',`getComputedStyle(document.querySelector('[data-name="Command"]')).borderRadius==='20px'`);
 await navigate('/components/input-phone','[data-name="InputPhoneWrapper"] input');
-await check('phone input uses 40px control height',`document.querySelector('[data-name="InputPhoneWrapper"] input').getBoundingClientRect().height===40`);
+await check('phone input uses 40px control height',`document.querySelector('[data-name="InputPhoneWrapper"]').getBoundingClientRect().height===40`);
 await navigate('/components/tabs','[data-name="TabsTrigger"]');
 await check('active tabs use underline treatment',`(()=>{const b=document.querySelector('[data-name="TabsTrigger"][data-state="Active"]');return b&&getComputedStyle(b).borderBottomWidth==='2px'})()`);
 await navigate('/components/checkbox','[role="checkbox"]');
 await delay(1000);await evaluate(`document.querySelector('[role="checkbox"]').click()`);await delay(200);
 await check('uncontrolled checkbox toggles',`document.querySelector('[role="checkbox"]').getAttribute('aria-checked')==='true'`);
 await navigate('/components/calendar','.cn-composed-calendar');
-await evaluate(`document.querySelector('button[aria-label="2026-11-15"]').click()`);await delay(200);
-await check('calendar selects date',`document.querySelector('button[aria-label="2026-11-15"]').className.includes('bg-primary')`);
+const localDay = await evaluate(`document.querySelector('.cn-composed-calendar [aria-current="date"]').getAttribute('aria-label')`);
+await evaluate(`document.querySelector('button[aria-label="${localDay}"]').click()`);await delay(200);
+await check('calendar selects date',`document.querySelector('button[aria-label="${localDay}"]').dataset.selected==='true'`);
 await evaluate(`document.querySelector('button[aria-label="Next month"]').click()`);await delay(200);
-await check('calendar navigates months',`document.querySelector('select[aria-label="Select month"]').value==='12'`);
+await check('calendar navigates months',`document.querySelector('select[aria-label="Select month"]').value===String(Number('${localDay}'.slice(5,7))%12+1)`);
 await navigate('/components/composed-date-picker','button[aria-label="Choose date"]');
 await evaluate(`document.querySelector('button[aria-label="Choose date"]').click()`);await ready('.cn-composed-calendar');
-await evaluate(`document.querySelector('button[aria-label="2026-11-15"]').click()`);await delay(200);
-await check('date picker selects and closes',`document.querySelector('button[aria-label="Choose date"]').textContent.includes('2026-11-15')&&!document.querySelector('.cn-composed-calendar')`);
+await evaluate(`document.querySelector('button[aria-label="${localDay}"]').click()`);await delay(200);
+await check('date picker selects and closes',`document.querySelector('button[aria-label="Choose date"]').textContent.includes('${localDay}')&&!document.querySelector('.cn-composed-calendar')`);
 await navigate('/components/tag-input','input[aria-label="Add tag"]');
 await evaluate(`document.querySelector('input[aria-label="Add tag"]').focus()`);
 await call('Input.insertText',{text:'Orders'});
@@ -142,11 +143,29 @@ await evaluate(`(()=>{const s=document.querySelector('select[aria-label="Select 
 await check('separate month/year selection renders leap day',`!!document.querySelector('button[aria-label="2028-02-29"]')`);
 await navigate('/components/composed-date-picker','button[aria-label="Choose date"]');
 await evaluate(`document.querySelector('button[aria-label="Choose date"]').click()`);await ready('.cn-composed-calendar');
-await check('date picker preview reserves popup space',`(()=>{const p=document.querySelector('main [style*="min-height"]');const c=document.querySelector('.cn-composed-calendar');return p.getBoundingClientRect().height>=480&&getComputedStyle(p).overflow==='visible'&&c.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom})()`);
-await navigate('/components/date-picker','[data-name="DatePicker"]');
-await check('upstream date picker preview reserves space',`(()=>{const p=document.querySelector('main [style*="min-height"]');return p&&p.getBoundingClientRect().height>=480&&getComputedStyle(p).overflow==='visible'})()`);
+await check('date picker preview reserves popup space',`(()=>{const p=document.querySelector('main .cn-gallery-preview--popup');const c=document.querySelector('.cn-composed-calendar');return p.getBoundingClientRect().height>=480&&getComputedStyle(p).overflow==='visible'&&c.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom})()`);
+await navigate('/components/date-picker','.cn-composed-calendar');
+await check('date picker preview reserves space',`(()=>{const p=document.querySelector('main .cn-gallery-preview--popup');return p&&p.getBoundingClientRect().height>=480&&getComputedStyle(p).overflow==='visible'})()`);
+await check('booked calendar has one frame and disables the booked dates', `(()=>{const c=document.querySelector('.cn-composed-calendar');return getComputedStyle(c).borderTopWidth==='1px' && getComputedStyle(c.closest('section').parentElement.parentElement).borderTopWidth==='0px' && c.querySelectorAll('button:disabled[aria-label$="booked"]').length===15})()`);
+for (const index of [0,1]) {
+ await evaluate(`(()=>{const c=document.querySelectorAll('.cn-composed-calendar')[${index}],m=c.querySelector('[aria-label="Select month"]');m.value='2';m.dispatchEvent(new Event('change',{bubbles:true}))})()`);await delay(150);
+ await evaluate(`document.querySelectorAll('.cn-composed-calendar')[${index}].querySelectorAll('.cn-calendar-day[data-outside="false"]')[2].click()`);await delay(150);
+ await check('selecting day 3 marks one full date in calendar '+index,`document.querySelectorAll('.cn-composed-calendar')[${index}].querySelectorAll('[data-selected="true"]').length===1 && document.querySelectorAll('.cn-composed-calendar')[${index}].querySelector('[data-selected="true"]').getAttribute('aria-label').endsWith('-02-03')`);
+ await evaluate(`document.querySelectorAll('.cn-composed-calendar')[${index}].querySelector('[aria-label="Next month"]').click()`);await delay(150);
+ await check('March 3 stays unselected in calendar '+index,`document.querySelectorAll('.cn-composed-calendar')[${index}].querySelector('[aria-label$="-03-03"]')?.dataset.selected==='false'`);
+}
+
+for (const slug of ['composed-date-picker', 'date-time-picker']) {
+ await navigate('/components/'+slug, 'main .cn-gallery-preview--popup');
+ await check(slug+' reserves room for its popup', `document.querySelector('main .cn-gallery-preview--popup').getBoundingClientRect().height>=480`);
+ await evaluate(`document.querySelector('#gallery-explorer a[href="/components/button"]').click()`);
+ await ready('main h1.cn-demo-title');
+ await delay(250);
+ await check(slug+' releases the reserved height after client navigation', `(()=>{const preview=document.querySelector('main .cn-gallery-preview');return location.pathname==='/components/button' && !preview.matches('.cn-gallery-preview--popup') && parseFloat(getComputedStyle(preview).minHeight || '0') !== 480 && preview.getBoundingClientRect().height<480})()`);
+}
+
 await navigate('/components/multi-select','[data-name="MultiSelectTrigger"]');
 await delay(800);
 await evaluate(`document.querySelector('[data-name="MultiSelectTrigger"]').click()`);await delay(300);
-await check('multiselect preview contains open options',`(()=>{const p=document.querySelector('main [style*="min-height"]');const c=document.querySelector('[data-name="MultiSelectContent"]');return p&&p.getBoundingClientRect().height>=480&&getComputedStyle(p).overflow==='visible'&&c.dataset.state==='open'&&c.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom})()`);
+await check('multiselect preview contains open options',`(()=>{const p=document.querySelector('main .cn-gallery-preview--popup');const c=document.querySelector('[data-name="MultiSelectContent"]');return p&&p.getBoundingClientRect().height>=480&&getComputedStyle(p).overflow==='visible'&&c.dataset.state==='open'&&c.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom})()`);
 console.log(JSON.stringify({checks:checks.length}));ws.close();

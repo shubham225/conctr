@@ -21,7 +21,7 @@ pub use flow_link::*;
 pub mod empty_state;
 pub use empty_state::*;
 pub mod calendar;
-pub use calendar::Calendar;
+pub use calendar::{Calendar, RangeCalendar};
 pub mod date_picker;
 pub use date_picker::DatePicker;
 pub mod tags;
@@ -38,8 +38,6 @@ pub use date_time_picker::DateTimePicker;
 #[cfg(feature = "showcase")]
 pub mod demos;
 
-pub mod field_mapping;
-pub use field_mapping::{FieldMappingEditor, MappingField, MappingLink, MappingTransform};
 
 pub mod visual_mapping;
 pub use visual_mapping::{
@@ -52,3 +50,4 @@ pub mod mapping_workspace;
 pub mod pipeline_workspace;
 pub mod queue;
 pub mod resizable;
+pub mod table_view;

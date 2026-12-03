@@ -16,10 +16,11 @@ dx serve --package conctr-design-kit --platform web
 ## Find an example
 
 - Open `/icons` to browse the color and monochrome artwork.
-- Filter the explorer by component name or open an example at
-  `/components/<slug>`. The field mapping examples include a row editor and a
-  visual mapper with sample import and transform selection. Workflow examples
+- On narrow screens, open the explorer with **Browse**. Filter the explorer by component name or open an example at
+  `/components/<slug>`. Open `visual-field-mapping` for the visual mapper with sample import and transform selection. Find standalone progress indicators under `conctr-loader` and range selection under `calendar`. Workflow examples
   exercise canvas layout and connections.
+- Open `/components/table` for the read-only integration backlog. On `/components/data-table`, combine search, status and issue type filters. On `/components/data-grid`, filter work items by status and edit a summary.
+- The advanced example on `/components/data-grid` is an order spreadsheet. Click a cell or use the arrow keys to select it. Double-click or press F2 to edit its value, or type to replace it. Enter and Tab commit, and Escape cancels. Quantities, prices, and discounts feed the calculated totals.
 - On the toast example, trigger several notifications. Hover over the stack or
   focus a dismiss button to expand the stack and pause the countdowns. Touch
   layouts show the cards expanded and let you scroll to older notifications.

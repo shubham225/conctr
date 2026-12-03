@@ -19,3 +19,23 @@ pub fn CalendarDemo() -> Element {
         }
     }
 }
+
+/// Shows unavailable dates in a sample booking calendar.
+#[component]
+pub fn BookedCalendarDemo() -> Element {
+    let unavailable = (12..=26)
+        .filter_map(|day| time::Date::from_calendar_date(2026, time::Month::February, day).ok())
+        .collect();
+    rsx! {
+        div { class: "grid gap-2",
+            Calendar { year: 2026, month: 2, unavailable }
+            p { class: "text-sm text-muted-foreground", "Crossed-out dates are booked." }
+        }
+    }
+}
+
+/// Jump directly to a month and year using the calendar's dropdowns.
+#[component]
+pub fn DropdownCalendarDemo() -> Element {
+    rsx! { Calendar {} }
+}

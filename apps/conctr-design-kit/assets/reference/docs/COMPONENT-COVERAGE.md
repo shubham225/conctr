@@ -26,7 +26,7 @@ the complete list of base families.
 | Identify a protocol | `composed::ProtocolBadge`, `composed::ProtocolShape` |
 | Show a source, hub and target | `composed::ConnectionFlow` |
 | Build a pattern palette | `assets::icons::PATTERN_GROUPS` and individual SVG asset constants |
-| Inspect fields and edit mappings | `composed::VisualFieldMapper`, `composed::FieldMappingEditor` |
+| Inspect fields and edit mappings | `composed::VisualFieldMapper` |
 | Arrange workflow nodes | `composed::WorkflowBuilder`, `composed::pipeline_workspace::PipelineWorkspace` |
 | Resize workspace panels | `composed::resizable` |
 | Inspect queued requests | `composed::queue::QueueMonitor` |

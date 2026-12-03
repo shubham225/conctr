@@ -88,25 +88,18 @@ layout and disabled items. Navigation visibility is not authorization.
 
 ## Visual field mapping
 
-`composed::{FieldMappingEditor, MappingField, MappingLink, MappingTransform}`
-provides a controlled editor for source → optional transform → target links.
-Supply source/target field schemas, system labels, optional transform choices and
-`mappings`; accept the updated `Vec<MappingLink>` through `on_change`. Stable link
-IDs preserve rows while editing. Field IDs are unique per schema; transform IDs
-are unique and nonempty. Each target can be selected once, while sources may feed
-multiple targets. Add uses the first source and next free target. `read_only`
-disables editing and hides add/remove controls. Unknown references display missing
-selections. Callers validate type compatibility and own persistence/execution;
-this UI does not evaluate transforms or establish a runtime mapping contract.
-
-The request and response [usage examples](src/composed/demos/field_mapping.rs)
-show caller-owned state. Connectors, field types/paths, transform choices and
-keyboard-accessible controls use shared theme tokens. The board scrolls within
-its container on narrow screens.
-
 The interactive [VisualFieldMapper](src/composed/visual_mapping/README.md) adds
 side-by-side schema fields, click-to-connect links, transform inspection, read-only
-review and versioned YAML download. The classic FieldMappingEditor remains available.
+review and versioned YAML download.
+
+## Dates, dialogs and loading
+
+`Calendar` opens on the selected date or the local current month and marks today.
+Pass full dates in `unavailable` to show booked days as disabled.
+`RangeCalendar` reports an inclusive, ordered pair of dates through
+`on_change` after the second selection. Select again to begin another range.
+`ui::dialog::DialogContent` accepts `size: DialogSize::Sm`, `Md` (default),
+`Lg` or `Xl`. Use `composed::loading::ConctrLoader` for loading progress.
 
 ## Authoring workspaces
 
@@ -189,3 +182,25 @@ from this crate’s directory.
 ## Contributing
 
 See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.
+
+### Compose a filtered table or grid
+
+Import `TablePanel`, `TableToolbar`, `TableSearch` and `TableFilter` from
+`composed::table_view`. Place the toolbar above a `TableWrapper` or `Grid`.
+Search and facet controls take a current string value and an `on_change`
+callback. The caller owns row identity, filtering, sorting and selection.
+Use SelectOption children with stable values. The placeholder represents the unfiltered view.
+
+```rust
+let mut status = use_signal(String::new);
+rsx! {
+    TableToolbar { label: "Connection filters",
+        TableFilter { label: "Status", placeholder: "All statuses", value: status(), on_change: move |value| status.set(value),
+            SelectOption { value: "Healthy", "Healthy" }
+        }
+    }
+}
+```
+
+See the [design-kit examples](../../apps/conctr-design-kit/src/demo/data.rs) for
+combined facets, editable grid cells and selection by stable record identity.

@@ -1,20 +1,36 @@
-/* Conctr compatibility skins outside the immutable registry. These selectors
-   intentionally override upstream inline styles and preserve caller utilities. */
- .cn-body :is(table, [data-name="DataGrid"]) { font-size: var(--cn-fs-small); color: var(--cn-text); background: var(--cn-surface); }
- .cn-body :is([data-name="TableWrapper"], [data-name="DataGrid"]) { border: 1px solid var(--cn-border); border-radius: var(--cn-radius-lg); overflow: auto; }
- .cn-body table { border-collapse: collapse; width: 100%; }
- .cn-body :is(th, [role="columnheader"]) { background: var(--cn-sunken); color: var(--cn-text-subtle); font-weight: 500; padding: 10px var(--cn-space-4); border-color: var(--cn-border); }
- .cn-body :is(td, [role="gridcell"]) { padding: 14px var(--cn-space-4); border-color: var(--cn-border); color: var(--cn-text); }
- .cn-body tbody tr:hover td { background: var(--cn-sunken); }
- .cn-body :is(tr[aria-selected="true"],tr[data-state="selected"]) td { background: var(--cn-primary-soft); }
-.cn-body :is(table,[data-name="DataGrid"]) { font-variant-numeric:tabular-nums; }
-/* Calm, dense data surfaces with clear row, header and selection hierarchy. */
-.cn-body [data-name="TableWrapper"], .cn-body [data-name="DataGrid"] { box-shadow:var(--cn-shadow-1); }
-.cn-body [data-name="TableWrapper"] th, .cn-body [role="columnheader"] { height:48px; padding:var(--cn-space-3) var(--cn-space-4); color:var(--cn-text-muted); font-size:var(--cn-fs-caption); font-weight:600; border-bottom:2px solid var(--cn-border); }
-.cn-body [data-name="TableWrapper"] td { height:48px; padding:var(--cn-space-3) var(--cn-space-4); border-bottom:1px solid var(--cn-border); }
-.cn-body [data-name="TableWrapper"] tbody tr:last-child td { border-bottom:0; }
-.cn-body .cn-table { font-variant-numeric:tabular-nums; }
-.cn-body .cn-table thead th { height:44px; border-bottom:1px solid var(--cn-border); font-size:var(--cn-fs-caption); font-weight:500; color:var(--cn-text-muted); }
-.cn-body .cn-table thead button { background:transparent; box-shadow:none; color:inherit; font:inherit; }
-.cn-body .cn-table tbody td { height:64px; border-bottom:1px solid color-mix(in srgb,var(--cn-border) 65%,transparent); }
-.cn-body .cn-table tfoot td { background:var(--cn-sunken); font-weight:600; border-top:1px solid var(--cn-border); }
+.cn-body [data-name="TableWrapper"], .cn-body [data-name="DataGrid"], .cn-data-panel {
+  min-width:0; overflow:auto; background:var(--cn-surface); color:var(--cn-text);
+  border:1px solid var(--cn-border); border-radius:var(--cn-radius-lg);
+}
+.cn-body .cn-table, .cn-body [data-name="DataGrid"] {
+  font-size:var(--cn-fs-small); font-variant-numeric:tabular-nums;
+}
+.cn-body .cn-table { width:100%; border-collapse:separate; border-spacing:0; }
+.cn-body .cn-table :is(th,td) { padding:6px 12px; border-bottom:1px solid var(--cn-border); }
+.cn-body .cn-table thead th, .cn-body [data-name="DataGrid"] [role="columnheader"] {
+  height:36px; background:var(--cn-bg); color:var(--cn-text-muted);
+  font-size:var(--cn-fs-caption); font-weight:600; text-align:start;
+}
+.cn-body .cn-table tbody td { height:50px; }
+.cn-body .cn-table tbody tr:last-child td { border-bottom:0; }
+.cn-body .cn-table tbody tr:hover td { background:var(--cn-sunken); }
+.cn-body .cn-table tbody tr:is([data-state="selected"],[aria-selected="true"]) td { background:var(--cn-primary-soft); }
+.cn-body .cn-table tfoot td { background:var(--cn-sunken); font-weight:600; }
+.cn-data-panel { overflow:hidden; }
+.cn-data-panel:has([data-name="SelectContent"][data-state="open"]) { overflow:visible; }
+.cn-data-heading { padding:24px 24px 16px; }
+.cn-data-heading h2 { font:600 var(--cn-fs-h3)/var(--cn-lh-h3) var(--cn-font-display); }
+.cn-data-heading p { color:var(--cn-text-muted); font-size:var(--cn-fs-caption); margin-top:4px; }
+.cn-body .cn-data-panel :is([data-name="TableWrapper"],[data-name="DataGrid"]) {
+  border:0; border-top:1px solid var(--cn-border); border-radius:0; box-shadow:none;
+}
+.cn-data-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:0 24px 20px; }
+.cn-data-search { display:flex; align-items:center; position:relative; width:min(240px,100%); }
+.cn-data-search > svg { position:absolute; inset-inline-start:12px; pointer-events:none; color:var(--cn-text-muted); }
+@media(max-width:639px) {
+  .cn-data-heading { padding:16px; }
+  .cn-data-toolbar { padding:0 16px 16px; }
+}
+@media(prefers-reduced-motion:reduce) { .cn-body .cn-table tr { transition:none; } }
+
+.cn-data-sort { display:inline-flex; align-items:center; gap:var(--cn-space-2); font:inherit; color:inherit; cursor:pointer; }
