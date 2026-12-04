@@ -1,3 +1,5 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · depth: full · signature: shared Conctr component surfaces · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V; separate surface roles make selection and focus easy to locate across themes. */
 /* Runtime brand bridge; palette/scales are copied from design/colors/tokens.css. */
 @layer theme, base, components, utilities;
 @layer theme {
@@ -70,9 +72,11 @@
 }
 @layer base {
  .cn-body, .cn-body *, .cn-body ::before, .cn-body ::after { border-color: var(--cn-border); }
+ html, body { overflow-x: clip; }
  body { margin: 0; }
  .cn-body { font-family: var(--cn-font-ui); font-size: var(--cn-fs-body); line-height: var(--cn-lh-body); }
- h1, h2, h3, h4 { font-family: var(--cn-font-display); font-weight: 600; }
+ h1, h2, h3, h4 { font-family: var(--cn-font-display); font-weight: 600; min-width: 0; overflow-wrap: break-word; }
+ h1, h2 { text-wrap: balance; }
  h1 { font-size: var(--cn-fs-h2); line-height: var(--cn-lh-h2); }
  h2 { font-size: var(--cn-fs-h3); line-height: var(--cn-lh-h3); }
  code, pre { font-family: var(--cn-font-mono); }
@@ -89,6 +93,7 @@
   border-radius: var(--cn-radius-sm);
   cursor: pointer;
 }
+.cn-calendar-day:active:not(:disabled):not([data-selected="true"]) { background: var(--cn-sunken); }
 .cn-calendar-day[data-outside="true"] { color: var(--cn-text-muted); }
 .cn-calendar-day:hover, .cn-calendar-day[data-in-range="true"] { background: var(--cn-primary-soft); }
 .cn-calendar-day[data-selected="true"] { background: var(--cn-primary); color: var(--cn-on-primary); }
@@ -106,4 +111,17 @@
   color: var(--cn-text-muted);
   cursor: not-allowed;
   text-decoration: line-through;
+}
+
+/* Rust UI emits an HSL triplet reference; Conctr's primary is a complete color. */
+.cn-workflow-canvas path[stroke="hsl(var(--primary))"] { stroke: var(--cn-primary); }
+
+/* Match Rust UI's edge geometry wherever its node wrapper renders a port. */
+.cn-workflow-canvas :has(> :is([data-testid="source-handle"], [data-testid="target-handle"])) > :first-child {
+  block-size: var(--cn-workflow-node-height);
+  line-height: normal;
+}
+/* Three-section status nodes also need room for their footer. */
+.cn-workflow-canvas :has(> :is([data-testid="source-handle"], [data-testid="target-handle"])) > :first-child:has(> :nth-child(3)) > div {
+  padding-block: var(--cn-space-1);
 }

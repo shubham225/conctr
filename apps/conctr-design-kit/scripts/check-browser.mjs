@@ -66,7 +66,7 @@ await call('Input.insertText', {text:'123456'}); await delay(200);
 await check('native OTP editing updates Rust UI slot overlays', `[...document.querySelector('[data-slot="input-otp"]').querySelectorAll('span.pointer-events-none')].map(e=>e.textContent).join('')==='123456'`);
 await check('OTP requires no missing fixed-path script', `!document.querySelector('script[src="/components/otp.js"]')`);
 await navigate('/components/conctr-workflow', 'section[aria-label="Workflow builder"]');
-await check('Conctr workflow uses provided source hub target artwork', `['REST source','Conctr mapping','SOAP target'].every(text=>document.querySelector('main').textContent.includes(text)) && document.querySelectorAll('section[aria-label="Workflow builder"] img').length===3`);
+await check('Conctr workflow shows default nodes with labeled kinds', `['REST source','Conctr mapping','SOAP target','Trigger','Data','Output'].every(text=>document.querySelector('section[aria-label="Workflow builder"]').textContent.includes(text))`);
 const zoom = await evaluate(`document.querySelector('section[aria-label="Workflow builder"]').textContent.match(/\d+%/)?.[0]`);
 await evaluate(`([...document.querySelectorAll('section[aria-label="Workflow builder"] button')].find(b=>b.textContent.trim()==='+' && b.title!=='Add node')).click()`); await delay(200);
 await check('workflow zoom changes canvas state', `!document.querySelector('section[aria-label="Workflow builder"]').textContent.includes(${JSON.stringify(zoom)})`);
@@ -96,7 +96,7 @@ for (const variant of ['color', 'mono']) {
        image.classList.contains('dark:invert') === ${variant === 'mono'});
  })()`);
 }
-const slugs = await evaluate(`[...document.querySelectorAll('nav a[href^="/components/"]')].map(a=>a.getAttribute('href'))`);
+const slugs = await evaluate(`[...document.querySelectorAll('nav[aria-label="Component explorer"] a[href^="/components/"]')].map(a=>a.getAttribute('href'))`);
 for (const path of slugs) {
  await navigate(path, 'main h1');
  await check(`render ${path}`, `!!document.querySelector('main details code.language-rust')`);

@@ -80,10 +80,31 @@ await call('Input.insertText', {text:'123456'}); await delay(200);
 await check('native OTP editing updates Rust UI slot overlays', `[...document.querySelector('[data-slot="input-otp"]').querySelectorAll('span.pointer-events-none')].map(e=>e.textContent).join('')==='123456'`);
 await check('OTP requires no missing fixed-path script', `!document.querySelector('script[src="/components/otp.js"]')`);
 await navigate('/components/conctr-workflow', 'section[aria-label="Workflow builder"]');
-await check('Conctr workflow uses provided source hub target artwork', `['REST source','Conctr mapping','SOAP target'].every(text=>document.querySelector('main').textContent.includes(text)) && document.querySelectorAll('main img').length===3`);
+await check('Conctr workflow shows default nodes with labeled kinds', `['REST source','Conctr mapping','SOAP target','Trigger','Data','Output'].every(text=>document.querySelector('section[aria-label="Workflow builder"]').textContent.includes(text))`);
+const workflowAlignment = `(() => {
+  const canvas = document.querySelector('.cn-workflow-canvas');
+  const paths = [...canvas.querySelectorAll('svg path[marker-end]')];
+  const ports = ['source', 'target'].map(kind =>
+    [...canvas.querySelectorAll('[data-testid="' + kind + '-handle"]')].map(port => {
+      const rect = port.getBoundingClientRect();
+      const card = port.parentElement.firstElementChild.getBoundingClientRect();
+      return { x: rect.x + rect.width/2, y: rect.y + rect.height/2, cardY: card.y + card.height/2 };
+    }));
+  return paths.length > 0 &&
+    ports.flat().every(port => Math.abs(port.y - port.cardY) < 0.5) &&
+    paths.every(path => ports.every((group, index) => {
+      const point = path.getPointAtLength(index ? path.getTotalLength() : 0).matrixTransform(path.getScreenCTM());
+      return group.some(port => Math.hypot(point.x - port.x, point.y - port.y) < 0.5);
+    }));
+})()`;
+await check('Conctr workflow links meet centered ports', workflowAlignment);
 const zoom = await evaluate(`document.querySelector('section[aria-label="Workflow builder"]').textContent.match(/\d+%/)?.[0]`);
 await evaluate(`([...document.querySelectorAll('section[aria-label="Workflow builder"] button')].find(b=>b.textContent.trim()==='+' && b.title!=='Add node')).click()`); await delay(200);
 await check('workflow zoom changes canvas state', `!document.querySelector('section[aria-label="Workflow builder"]').textContent.includes(${JSON.stringify(zoom)})`);
+for (let index = 1; index <= 8; index++) {
+  await navigate('/components/workflow-' + index, '.cn-workflow-canvas [data-testid="source-handle"]');
+  await check('Workflow ' + index + ' links meet centered ports', workflowAlignment);
+}
 await call('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
 await check('reduced motion is respected', `getComputedStyle(document.querySelector('button')).transitionDuration.split(',').every(t=>parseFloat(t)<0.001)`);
 await navigate('/components/badge', 'main span');
@@ -133,10 +154,29 @@ await check('tag input removes a tag',`!document.querySelector('button[aria-labe
 await navigate('/components/composed-input-group','.cn-composed-input-group');
 await check('input group shares a single border',`getComputedStyle(document.querySelector('.cn-composed-input-group > input')).borderTopWidth==='0px'`);
 await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-await navigate('/components/connection-flow','.cn-flow-packet');
-await check('connection packet animates',`getComputedStyle(document.querySelector('.cn-flow-packet')).animationName==='cn-packet-horizontal'`);
+await navigate('/components/connection-flow','.cn-connection-flow-packet');
+await check('request and response animate in opposite directions', `(() => {
+  const request = getComputedStyle(document.querySelector('.cn-connection-flow-lane.cn-connection-flow-request .cn-connection-flow-packet'));
+  const response = getComputedStyle(document.querySelector('.cn-connection-flow-lane.cn-connection-flow-response .cn-connection-flow-packet'));
+  return request.animationName === 'cn-connection-packet' && response.animationName === request.animationName &&
+    request.animationDirection === 'normal' && response.animationDirection === 'reverse';
+})()`);
+await evaluate(`(() => {
+  window.connectionTrackBeforeReplay = document.querySelector('main .cn-connection-flow-track');
+  for (const animation of window.connectionTrackBeforeReplay.getAnimations({subtree:true})) animation.finish();
+  document.querySelector('main .cn-connection-flow-replay').focus();
+})()`);
+await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+await delay(100);
+await check('keyboard replay restarts the exchange while keeping button focus', `(() => {
+  const track = document.querySelector('main .cn-connection-flow-track');
+  return track !== window.connectionTrackBeforeReplay && track.getAnimations({subtree:true}).length > 0 &&
+    document.activeElement.matches('.cn-connection-flow-replay');
+})()`);
 await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-await check('packet stops for reduced motion',`getComputedStyle(document.querySelector('.cn-flow-packet')).animationName==='none'`);
+await check('reduced motion keeps lanes and hides packets', `document.querySelectorAll('.cn-connection-flow-lane').length === 4 &&
+  [...document.querySelectorAll('.cn-connection-flow-packet')].every(packet => getComputedStyle(packet).display === 'none')`);
 await navigate('/components/calendar','select[aria-label="Select month"]');
 await evaluate(`(()=>{const s=document.querySelector('select[aria-label="Select month"]');s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}))})()`);await delay(200);
 await evaluate(`(()=>{const s=document.querySelector('select[aria-label="Select year"]');s.value='2028';s.dispatchEvent(new Event('change',{bubbles:true}))})()`);await delay(200);

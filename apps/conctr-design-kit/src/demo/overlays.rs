@@ -113,7 +113,13 @@ pub fn SheetDirectionsDemo() -> Element {
             ] {
                 Sheet {
                     SheetTrigger { "{label}" }
-                    SheetContent { direction, class: "cn-direction-sheet",
+                    SheetContent {
+                        direction,
+                        class: if matches!(direction, SheetDirection::Left | SheetDirection::Right) {
+                            "cn-direction-sheet cn-direction-sheet--side"
+                        } else {
+                            "cn-direction-sheet"
+                        },
                         div { class: "cn-direction-sheet-inner",
                             SheetHeader { class: "p-0",
                                 SheetTitle { "Connection health" }

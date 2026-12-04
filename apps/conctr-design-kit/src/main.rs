@@ -5,7 +5,13 @@ mod icon_library;
 use conctr_ui_dioxus::{
     assets::images,
     prelude::*,
-    ui::input::{Input, InputType},
+    ui::{
+        breadcrumb::*,
+        command::{CommandDialogProvider, CommandDialogTrigger},
+        input::Input,
+        kbd::Kbd,
+        sidebar::*,
+    },
 };
 use dioxus::prelude::*;
 #[derive(Clone, PartialEq, Routable)]
@@ -37,39 +43,44 @@ fn App() -> Element {
 #[component]
 fn Shell() -> Element {
     let mut dark = use_context::<Signal<bool>>();
-    let mut explorer_open = use_signal(|| false);
     rsx! {
-        div { class: "min-h-screen", "data-gallery-theme": if dark() { "dark" } else { "light" },
-            a { class: "cn-gallery-skip", href: "#gallery-main", "Skip to content" }
-            header { class: "cn-gallery-header",
-                div { class: "cn-gallery-header-inner",
-                    Link { to: Route::Home {}, class: "cn-gallery-brand",
-                        img {
-                            src: if dark() { images::HUB_DARK } else { images::HUB },
-                            alt: "",
-                            width: 32,
-                            height: 32,
+        SidebarProvider {
+            div { "data-gallery-theme": if dark() { "dark" } else { "light" },
+                a { class: "cn-gallery-skip", href: "#gallery-main", "Skip to content" }
+                header { class: "cn-gallery-header",
+                    div { class: "cn-gallery-header-inner",
+                        div { class: "cn-gallery-header-start",
+                            SidebarTrigger {}
+                            Link { to: Route::Home {}, class: "cn-gallery-brand", aria_label: "Conctr Design Kit",
+                                img {
+                                    src: if dark() { images::HORIZONTAL_COLOR_DARK_SVG } else { images::HORIZONTAL_COLOR_SVG },
+                                    alt: "",
+                                    width: 112,
+                                    height: 28,
+                                }
+                                span { "Design Kit" }
+                            }
                         }
-                        span { "Conctr " span { "Design Kit" } }
-                    }
-                    div { class: "cn-gallery-header-actions",
-                        button {
-                            r#type: "button",
-                            class: "cn-gallery-menu",
-                            aria_controls: "gallery-explorer",
-                            aria_expanded: explorer_open().to_string(),
-                            onclick: move |_| explorer_open.toggle(),
-                            icons::Menu { class: "cn-gallery-icon-18" }
-                            "Browse"
+                        div { class: "cn-gallery-header-actions",
+                            CommandDialogProvider { id: "documentation-search",
+                                CommandDialogTrigger { class: "cn-gallery-search-trigger",
+                                    icons::Search {}
+                                    span { "Search components" }
+                                    Kbd { "Ctrl K" }
+                                }
+                            }
+                            BrandThemeToggle { dark: dark(), on_change: move |value| dark.set(value) }
                         }
-                        BrandThemeToggle { dark: dark(), on_change: move |value| dark.set(value) }
                     }
                 }
-            }
-            div { class: "cn-gallery-frame",
-                ComponentExplorer { open: explorer_open }
-                main { id: "gallery-main", tabindex: "-1", class: "cn-gallery-main min-w-0",
-                    Outlet::<Route> {}
+                div { class: "cn-gallery-frame",
+                    ComponentExplorer {}
+                    main { id: "gallery-main", tabindex: "-1", class: "cn-gallery-main min-w-0",
+                        Outlet::<Route> {}
+                    }
+                }
+                CommandDialogProvider { id: "documentation-search",
+                    demo::command_dialog::DocumentationSearch {}
                 }
             }
         }
@@ -77,54 +88,42 @@ fn Shell() -> Element {
 }
 
 #[component]
-fn ComponentExplorer(mut open: Signal<bool>) -> Element {
-    let mut query = use_signal(String::new);
-    let filter = query.read().trim().to_ascii_lowercase().replace('-', " ");
-    let groups = [
-        ("Compositions", catalog::COMPOSED),
-        ("Components", catalog::ENTRIES),
-    ]
-    .map(|(label, catalog)| {
-        let mut entries = catalog
-            .iter()
-            .filter(|entry| entry.slug.replace('-', " ").contains(&filter))
-            .collect::<Vec<_>>();
-        entries.sort_unstable_by_key(|entry| entry.slug);
-        (label, entries)
-    });
-    let no_matches = groups.iter().all(|(_, entries)| entries.is_empty());
-
+fn ComponentExplorer() -> Element {
     rsx! {
-        nav { id: "gallery-explorer", class: "cn-component-explorer", aria_label: "Component explorer", "data-open": open().to_string(),
-            div { class: "cn-explorer-search",
-                icons::Search { class: "cn-gallery-icon-16" }
-                label { class: "sr-only", r#for: "component-filter", "Filter components" }
-                Input {
-                    id: "component-filter",
-                    r#type: InputType::Search,
-                    placeholder: "Filter components",
-                    value: query(),
-                    oninput: move |event: FormEvent| query.set(event.value()),
-                }
+        Sidebar { class: "cn-component-explorer", label: "Component explorer",
+            header: rsx! { span { class: "cn-gallery-navigation-title", "Design Kit" } },
+            Link { to: Route::Home {}, class: "cn-sidebar-item",
+                icons::BookOpen {} span { "Overview" }
             }
-            Link { to: Route::Home {}, class: "cn-explorer-link", onclick: move |_| open.set(false), "Overview" }
-            Link { to: Route::Icons {}, class: "cn-explorer-link", onclick: move |_| open.set(false), "Icons" }
-            if no_matches {
-                p { class: "cn-explorer-group", role: "status", "No matching components." }
+            Link { to: Route::Icons {}, class: "cn-sidebar-item",
+                icons::Shapes {} span { "Icons" }
             }
-            for (label, entries) in groups {
-                if !entries.is_empty() {
-                    h2 { class: "cn-explorer-group", "{label}" }
+            for (label, entries) in catalog::navigation_groups() {
+                SidebarGroup { key: "{label}", title: label,
                     for entry in entries {
                         Link {
                             key: "{entry.slug}",
                             to: Route::ComponentPage { slug: entry.slug.into() },
-                            class: "cn-explorer-link",
-                            onclick: move |_| open.set(false),
-                            {entry.slug.replace('-', " ")}
+                            class: "cn-sidebar-item cn-gallery-catalog-link",
+                            span { {entry.slug.replace('-', " ")} }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[component]
+fn GalleryBreadcrumb(page: String) -> Element {
+    rsx! {
+        Breadcrumb {
+            BreadcrumbList {
+                BreadcrumbItem {
+                    Link { to: Route::Home {}, class: "cn-gallery-back", "Overview" }
+                }
+                BreadcrumbSeparator {}
+                BreadcrumbItem { BreadcrumbPage { class: "cn-gallery-crumb-current", "{page}" } }
             }
         }
     }
@@ -134,7 +133,7 @@ fn Icons() -> Element {
     rsx! {
         div { class: "grid gap-4",
             header { class: "cn-gallery-page-heading",
-                Link { to: Route::Home {}, class: "cn-gallery-back", "Overview" }
+                GalleryBreadcrumb { page: "Icons" }
                 h1 { "Icons" }
                 p { "Browse Conctr brand marks and integration icons in color or monochrome." }
             }
@@ -150,16 +149,9 @@ fn Home() -> Element {
                 div { class: "cn-gallery-hero-copy",
                     h1 { "Conctr Design Kit" }
                     p { "Explore the components, icons, and patterns used to build Conctr." }
-                    Link { to: Route::ComponentPage { slug: "button".into() }, class: "cn-gallery-primary",
-                        "Explore components"
-                        icons::ArrowRight { class: "cn-gallery-icon-16" }
-                    }
+                    Button { href: "/components/button", "Explore components" }
                 }
-                div { class: "cn-gallery-hero-art", aria_hidden: "true",
-                    span { class: "cn-gallery-node cn-gallery-node-source", icons::Database { class: "cn-gallery-icon-25" } }
-                    span { class: "cn-gallery-node cn-gallery-node-main", img { src: images::HUB, alt: "", width: 44, height: 44 } }
-                    span { class: "cn-gallery-node cn-gallery-node-target", icons::Cloud { class: "cn-gallery-icon-25" } }
-                }
+                conctr_ui_dioxus::composed::demos::connection_flow::ConnectionFlowDemo {}
             }
             section { class: "cn-gallery-section", aria_label: "Popular examples",
                 h2 { "Popular examples" }
@@ -169,34 +161,37 @@ fn Home() -> Element {
                     GalleryShortcut { slug: "conctr-workflow", title: "Workflow canvas", description: "Arrange and connect nodes in an interactive canvas.", icon: rsx! { icons::Workflow { class: "cn-gallery-icon-20" } } }
                 }
             }
-            section { class: "cn-gallery-section", aria_label: "Brand foundations",
-                h2 { "Brand foundations" }
-                div { class: "cn-gallery-swatches",
-                    for (name, color) in [
-                        ("Indigo", "var(--cn-primary)"),
-                        ("Teal", "var(--cn-teal)"),
-                        ("Coral", "var(--cn-coral)"),
-                        ("Amber", "var(--cn-amber)"),
-                        ("Surface", "var(--cn-surface)"),
-                        ("Text", "var(--cn-text)"),
-                    ] {
-                        div { class: "cn-gallery-swatch",
-                            span { style: "background:{color}" }
-                            strong { "{name}" }
+            div { class: "cn-gallery-foundations",
+                section { class: "cn-gallery-section", aria_label: "Brand foundations",
+                    h2 { "Brand foundations" }
+                    div { class: "cn-gallery-swatches",
+                        for (name, color) in [
+                            ("Indigo", "var(--cn-primary)"),
+                            ("Teal", "var(--cn-teal)"),
+                            ("Coral", "var(--cn-coral)"),
+                            ("Amber", "var(--cn-amber)"),
+                            ("Surface", "var(--cn-surface)"),
+                            ("Text", "var(--cn-text)"),
+                        ] {
+                            div { class: "cn-gallery-swatch",
+                                span { style: "background:{color}" }
+                                strong { "{name}" }
+                            }
                         }
                     }
+                    p { class: "cn-gallery-type", "Sora for headings, Inter for interface text, and JetBrains Mono for code." }
                 }
-                p { class: "cn-gallery-type", "Sora for headings, Inter for interface text, and JetBrains Mono for code." }
-            }
-            section { class: "cn-gallery-section", aria_label: "Control preview",
-                h2 { "Controls" }
-                div { class: "cn-gallery-preview cn-gallery-controls",
-                    div { class: "flex flex-wrap gap-3",
-                        Button { "Test connection" }
-                        Button { variant: ButtonVariant::Outline, "View source" }
-                        Button { disabled: true, "Unavailable" }
+                section { class: "cn-gallery-section", aria_label: "Control preview",
+                    h2 { "Controls" }
+                    div { class: "cn-gallery-preview cn-gallery-controls",
+                        div { class: "flex flex-wrap gap-3",
+                            Button { "Test connection" }
+                            Button { variant: ButtonVariant::Outline, "View source" }
+                            Button { disabled: true, "Unavailable" }
+                        }
+                        label { class: "sr-only", r#for: "preview-connection-name", "Connection name" }
+                        Input { id: "preview-connection-name", placeholder: "Connection name" }
                     }
-                    Input { placeholder: "Connection name" }
                 }
             }
         }
@@ -213,11 +208,8 @@ fn GalleryShortcut(
     rsx! {
         Link { to: Route::ComponentPage { slug: slug.into() }, class: "cn-gallery-shortcut",
             span { class: "cn-gallery-shortcut-icon", aria_hidden: "true", {icon} }
-            div {
-                h3 { "{title}" }
-                p { "{description}" }
-            }
-            icons::ArrowUpRight { class: "cn-gallery-icon-16" }
+            h3 { "{title}" }
+            p { "{description}" }
         }
     }
 }
@@ -271,16 +263,20 @@ fn ComponentPage(slug: String) -> Element {
     rsx! {
         div { class: "cn-gallery-component", "data-component": slug.as_str(), key: "{slug}",
             header { class: "cn-gallery-page-heading",
-                Link { to: Route::Home {}, class: "cn-gallery-back", "Overview" }
+                GalleryBreadcrumb { page: slug.replace('-', " ") }
                 h1 { class: "cn-demo-title", {slug.replace('-', " ")} }
             }
-            div { class: preview_class, {(entry.preview)()} }
-            UsageCode { source: entry.source.to_string() }
+            div { class: "cn-gallery-specimen",
+                div { class: preview_class, {(entry.preview)()} }
+                UsageCode { source: entry.source.to_string() }
+            }
             for variant in catalog::variants(&slug) {
                 section { class: "cn-gallery-variant", key: "{variant.slug}",
                     h2 { class: "cn-gallery-variant-title", {variant.slug.replace('-', " ")} }
-                    div { class: variant_class, {(variant.preview)()} }
-                    UsageCode { source: variant.source.to_string() }
+                    div { class: "cn-gallery-specimen",
+                        div { class: variant_class, {(variant.preview)()} }
+                        UsageCode { source: variant.source.to_string() }
+                    }
                 }
             }
         }
@@ -308,8 +304,7 @@ fn UsageCode(source: String) -> Element {
     rsx! {
         details { class: "cn-gallery-code",
             summary { "Usage code" }
-            pre {
-
+            pre { tabindex: "0", aria_label: "Rust usage example",
                 code { class: "language-rust", "{source}" }
             }
         }

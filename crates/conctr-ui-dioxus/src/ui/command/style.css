@@ -23,8 +23,8 @@
 .cn-body .cn-command [data-name="CommandItemLink"] { height:40px; min-height:40px; gap:var(--cn-space-3); padding:0 var(--cn-space-3); border:0; border-radius:var(--cn-radius-md); font-weight:400; }
 .cn-body .cn-command [data-name="CommandItemLink"][aria-selected="true"] { background:var(--cn-sunken); color:var(--cn-text); border:0; }
 .cn-command kbd { height:20px; min-width:20px; padding:0 var(--cn-space-1); border:1px solid var(--cn-border); border-radius:var(--cn-radius-xs); background:var(--cn-surface); font:400 var(--cn-fs-caption)/18px var(--cn-font-mono); color:var(--cn-text-subtle); }
-.cn-command [data-name="CommandItemLink"] kbd { margin-left:auto; }
-.cn-body .cn-command [data-name="CommandFooter"] { display:flex; align-items:center; gap:var(--cn-space-4); padding:var(--cn-space-2) var(--cn-space-4); background:transparent; font-size:var(--cn-fs-caption); }
+.cn-command [data-name="CommandItemLink"] kbd { margin-inline-start:auto; flex-shrink:0; }
+.cn-body .cn-command [data-name="CommandFooter"] { display:flex; flex-wrap:wrap; align-items:center; gap:var(--cn-space-2) var(--cn-space-4); padding:var(--cn-space-2) var(--cn-space-4); background:transparent; font-size:var(--cn-fs-caption); }
 
 .cn-command-layer:popover-open { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; background:transparent; border:0; color:inherit; }
 .cn-command-layer [data-name="CommandDialog"] { width:min(35rem, calc(100% - 2rem)); padding:0; border:1px solid var(--cn-border); border-radius:var(--cn-radius-xl); box-shadow:var(--cn-shadow-4); overflow:hidden; background:var(--cn-raised); }

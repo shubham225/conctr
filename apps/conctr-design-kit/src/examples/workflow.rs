@@ -1,4 +1,4 @@
-use conctr_ui_dioxus::{assets::images, composed::WorkflowBuilder, ui::workflow::*};
+use conctr_ui_dioxus::ui::workflow::*;
 use dioxus::prelude::*;
 
 #[component]
@@ -54,26 +54,18 @@ pub fn ConctrWorkflow() -> Element {
     rsx! {
         div { class: "grid gap-4",
             p { class: "text-sm text-muted-foreground",
-                "Drag nodes, connect handles, pan, zoom, and undo canvas edits. This example does not run a connection."
+                "Drag from a right handle to a left handle to preview and create a connection. Drag nodes, pan, zoom, or undo canvas edits. This example does not run a connection."
             }
-            WorkflowBuilder { state,
-                for (idx, node) in state.nodes.read().iter().cloned().enumerate() {
-                    WorkflowNodeWrapper { key: "{node.id}", state, idx,
-                        WfNode { target: node.has_target, source: node.has_source,
-                            WfNodeHeader {
-                                img {
-                                    src: match node.id.as_str() {
-                                        "source" => images::REST,
-                                        "target" => images::SOAP,
-                                        _ => images::HUB,
-                                    },
-                                    alt: "",
-                                    width: 24,
-                                    height: 24,
-                                }
-                                WfNodeTitle { "{node.label}" }
-                            }
-                            p { class: "p-3 text-sm text-muted-foreground", "{node.description}" }
+            section { aria_label: "Workflow builder", class: "min-w-0",
+                WorkflowCanvas {
+                    state,
+                    overlay: rsx! {
+                        WorkflowControls { state }
+                        WorkflowMinimap { state }
+                    },
+                    for (idx, node) in state.nodes.read().iter().cloned().enumerate() {
+                        WorkflowNodeWrapper { key: "{node.id}", state, idx,
+                            WorkflowDefaultNode { node }
                         }
                     }
                 }

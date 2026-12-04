@@ -15,10 +15,19 @@ dx serve --package conctr-design-kit --platform web
 
 ## Find an example
 
+The overview displays the shared connection flow, links to the data grid,
+field mapper and workflow canvas, and shows the current theme's tokens and
+controls. On component pages, open **Usage code** directly beneath a preview
+to see its Rust example.
+
 - Open `/icons` to browse the color and monochrome artwork.
-- On narrow screens, open the explorer with **Browse**. Filter the explorer by component name or open an example at
-  `/components/<slug>`. Open `visual-field-mapping` for the visual mapper with sample import and transform selection. Find standalone progress indicators under `conctr-loader` and range selection under `calendar`. Workflow examples
-  exercise canvas layout and connections.
+- Use **Search components** in the header, or press **Ctrl+K** / **Command+K**.
+  Search covers Overview, Icons, and the component catalog. Use the arrow keys
+  to choose a result, Enter to open it, and Escape to close the palette.
+- The component sidebar scrolls beside the preview on desktop. On narrow
+  screens, open it with the navigation button in the header. Open examples at
+  `/components/<slug>`. The workflow canvas previews connections as you drag
+  from a right handle to a left handle.
 - Open `/components/table` for the read-only integration backlog. On `/components/data-table`, combine search, status and issue type filters. On `/components/data-grid`, filter work items by status and edit a summary.
 - The advanced example on `/components/data-grid` is an order spreadsheet. Click a cell or use the arrow keys to select it. Double-click or press F2 to edit its value, or type to replace it. Enter and Tab commit, and Escape cancels. Quantities, prices, and discounts feed the calculated totals.
 - On the toast example, trigger several notifications. Hover over the stack or

@@ -20,6 +20,8 @@ pub fn WorkflowCanvas(
     let mut origin = use_signal(|| None);
     rsx! {
         div {
+            class: "cn-workflow-canvas",
+            style: "--cn-workflow-node-height: {NODE_H}px",
             onpointerdown: move |_| {
                 let element = anchor.peek().clone();
                 spawn(async move {

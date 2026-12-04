@@ -4,6 +4,14 @@ pub struct Entry {
     pub source: &'static str,
     pub preview: fn() -> Element,
 }
+pub fn navigation_groups() -> [(&'static str, Vec<&'static Entry>); 2] {
+    [("Compositions", COMPOSED), ("Components", ENTRIES)].map(|(label, catalog)| {
+        let mut entries = catalog.iter().collect::<Vec<_>>();
+        entries.sort_unstable_by_key(|entry| entry.slug);
+        (label, entries)
+    })
+}
+
 pub static COMPOSED: &[Entry] = &[
     Entry {
         slug: "visual-field-mapping",
@@ -358,12 +366,8 @@ pub static ENTRIES: &[Entry] = &[
     },
     Entry {
         slug: "command",
-        source: include_str!("demo/command.rs"),
-        preview: || {
-            rsx! {
-                crate::demo::command::CommandDemo {}
-            }
-        },
+        source: include_str!("demo/command_dialog.rs"),
+        preview: || rsx! { crate::demo::command_dialog::DocumentationSearchExample {} },
     },
     Entry {
         slug: "context-menu",
@@ -999,7 +1003,9 @@ pub fn variants(slug: &str) -> Vec<Entry> {
         }],
         "calendar" => vec![Entry {
             slug: "date-range",
-            source: include_str!("../../../crates/conctr-ui-dioxus/src/composed/demos/range_calendar.rs"),
+            source: include_str!(
+                "../../../crates/conctr-ui-dioxus/src/composed/demos/range_calendar.rs"
+            ),
             preview: || rsx! { conctr_ui_dioxus::composed::demos::range_calendar::RangeCalendarDemo {} },
         }],
         "data-grid" => vec![Entry {
@@ -1086,11 +1092,6 @@ pub fn variants(slug: &str) -> Vec<Entry> {
                 "file-tree"
             ),
         ],
-        "command" => vec![Entry {
-            slug: "dialog",
-            source: include_str!("demo/command_dialog.rs"),
-            preview: || rsx! { crate::demo::command_dialog::DocumentationSearch {} },
-        }],
         "context-menu" => vec![
             variant!(demo_context_menu_action, DemoContextMenuAction, "action"),
             variant!(demo_context_menu_rtl, DemoContextMenuRtl, "rtl"),
@@ -1103,12 +1104,16 @@ pub fn variants(slug: &str) -> Vec<Entry> {
         "date-picker" => vec![
             Entry {
                 slug: "booked",
-                source: include_str!("../../../crates/conctr-ui-dioxus/src/composed/demos/calendar.rs"),
+                source: include_str!(
+                    "../../../crates/conctr-ui-dioxus/src/composed/demos/calendar.rs"
+                ),
                 preview: || rsx! { conctr_ui_dioxus::composed::demos::calendar::BookedCalendarDemo {} },
             },
             Entry {
                 slug: "dropdown",
-                source: include_str!("../../../crates/conctr-ui-dioxus/src/composed/demos/calendar.rs"),
+                source: include_str!(
+                    "../../../crates/conctr-ui-dioxus/src/composed/demos/calendar.rs"
+                ),
                 preview: || rsx! { conctr_ui_dioxus::composed::demos::calendar::DropdownCalendarDemo {} },
             },
         ],

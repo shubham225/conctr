@@ -42,8 +42,10 @@ or component CSS. For changes to the vendored base controls, see the
 `composed::{Protocol, ProtocolShape, ProtocolBadge, BadgesAndShapes,
 FeedbackMessage, Feedback, EmptyState, ConnectionFlow}` expose the canonical kit
 patterns. Protocol identity determines its shape and color; labels remain visible.
-ConnectionFlow accepts source/target names and protocols and is a presentation
-summary, separate from the interactive WorkflowBuilder and executable flow state.
+ConnectionFlow renders a request to the target and a response back to the source
+through Conctr. The round trip plays once and can be replayed. When reduced
+motion is enabled, the direction labels and lanes remain visible. The layout
+stacks in narrow panels. Use WorkflowBuilder for interactive canvas editing.
 EmptyState accepts action children so the application owns the action.
 The gallery groups these examples under Composed.
 

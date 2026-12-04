@@ -1,9 +1,7 @@
 .cn-body [data-slot="input-otp-group"] { gap:var(--cn-space-2); }
-.cn-body [data-slot="input-otp-slot"] { width:40px; height:48px; border:1px solid var(--cn-border-strong); border-radius:var(--cn-radius-md); background:var(--cn-surface); box-shadow:var(--cn-shadow-1); }
+.cn-body [data-slot="input-otp-slot"] { width:40px; height:48px; border:1px solid var(--cn-text-subtle); border-radius:var(--cn-radius-md); background:var(--cn-bg); box-shadow:none; }
 .cn-body [data-slot="input-otp-slot"][aria-invalid="true"] { border-color:var(--cn-danger); }
 .cn-body [data-otp-active="true"] > [data-slot="input-otp-slot"] {
   border-color:var(--cn-focus);
-  outline:2px solid var(--cn-focus);
-  outline-offset:1px;
-  background:var(--cn-primary-soft);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--cn-focus) 50%,transparent);
 }

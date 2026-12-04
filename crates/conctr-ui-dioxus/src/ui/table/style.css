@@ -1,3 +1,5 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · depth: full · signature: quiet data rows · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R5 V3 · weakest: S; row actions and content lead, with the header and selection on distinct surfaces. */
 .cn-body [data-name="TableWrapper"], .cn-body [data-name="DataGrid"], .cn-data-panel {
   min-width:0; overflow:auto; background:var(--cn-surface); color:var(--cn-text);
   border:1px solid var(--cn-border); border-radius:var(--cn-radius-lg);
@@ -6,20 +8,20 @@
   font-size:var(--cn-fs-small); font-variant-numeric:tabular-nums;
 }
 .cn-body .cn-table { width:100%; border-collapse:separate; border-spacing:0; }
-.cn-body .cn-table :is(th,td) { padding:6px 12px; border-bottom:1px solid var(--cn-border); }
+.cn-body .cn-table :is(th,td) { padding:8px 12px; border-bottom:1px solid var(--cn-border); }
 .cn-body .cn-table thead th, .cn-body [data-name="DataGrid"] [role="columnheader"] {
-  height:36px; background:var(--cn-bg); color:var(--cn-text-muted);
-  font-size:var(--cn-fs-caption); font-weight:600; text-align:start;
+  height:36px; background:var(--cn-sunken); color:var(--cn-text-muted);
+  font-size:var(--cn-fs-small); font-weight:500; text-align:start; white-space:nowrap;
 }
-.cn-body .cn-table tbody td { height:50px; }
+.cn-body .cn-table tbody td { height:44px; }
 .cn-body .cn-table tbody tr:last-child td { border-bottom:0; }
-.cn-body .cn-table tbody tr:hover td { background:var(--cn-sunken); }
+.cn-body .cn-table tbody tr:hover td { background:var(--cn-bg); }
 .cn-body .cn-table tbody tr:is([data-state="selected"],[aria-selected="true"]) td { background:var(--cn-primary-soft); }
 .cn-body .cn-table tfoot td { background:var(--cn-sunken); font-weight:600; }
 .cn-data-panel { overflow:hidden; }
 .cn-data-panel:has([data-name="SelectContent"][data-state="open"]) { overflow:visible; }
 .cn-data-heading { padding:24px 24px 16px; }
-.cn-data-heading h2 { font:600 var(--cn-fs-h3)/var(--cn-lh-h3) var(--cn-font-display); }
+.cn-data-heading h2 { font:600 var(--cn-fs-h3)/var(--cn-lh-h3) var(--cn-font-display); text-wrap:balance; }
 .cn-data-heading p { color:var(--cn-text-muted); font-size:var(--cn-fs-caption); margin-top:4px; }
 .cn-body .cn-data-panel :is([data-name="TableWrapper"],[data-name="DataGrid"]) {
   border:0; border-top:1px solid var(--cn-border); border-radius:0; box-shadow:none;

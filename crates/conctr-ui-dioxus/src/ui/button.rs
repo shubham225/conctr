@@ -19,7 +19,7 @@ pub fn Button(mut props: ButtonProps) -> Element {
         _ => "",
     };
     props.class = Some(tw_merge::tw_merge!(
-        "rounded-md disabled:opacity-45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "rounded-md transition-none shadow-none disabled:opacity-45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         dimensions,
         variant,
         props.class.as_deref().unwrap_or("")

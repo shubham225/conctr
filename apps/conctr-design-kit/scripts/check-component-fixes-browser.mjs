@@ -75,7 +75,7 @@ await evaluate(`var tagInput=document.querySelector('.cn-taginput input:not(:dis
 await evaluate(`document.querySelector('.cn-taginput input:not(:disabled)').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`);await delay(150);
 await check('tag input adds with Enter', `document.querySelector('.cn-taginput').textContent.includes('Finance')`);
 await check('disabled tag input also disables removal', `[...document.querySelectorAll('.cn-taginput[data-disabled="true"] button')].every(b=>b.disabled)`);
-await check('showcase uses a simple scrollable component explorer', `!document.querySelector('.cn-gallery-sidebar') && !document.querySelector('.cn-sidebar-provider') && !!document.querySelector('.cn-component-explorer') && getComputedStyle(document.querySelector('.cn-component-explorer')).overflowY==='auto'`);
+await check('showcase uses a simple scrollable component explorer', `!!document.querySelector('.cn-sidebar-provider .cn-component-explorer') && getComputedStyle(document.querySelector('.cn-component-explorer .cn-sidebar-content')).overflowY==='auto'`);
 await check('showcase has its new name', `document.title==='Conctr Design Kit' && document.querySelector('header').textContent.includes('Conctr Design Kit')`);
 await navigate('/components/sidebar','main .cn-sidebar-provider[data-ready]');
 await check('desktop trigger straddles the sidebar border', `Math.abs(document.querySelector('main .cn-sidebar-border-trigger').getBoundingClientRect().x + document.querySelector('main .cn-sidebar-border-trigger').offsetWidth / 2 - document.querySelector('main .cn-sidebar-desktop').getBoundingClientRect().right) <= 1`);
@@ -163,7 +163,7 @@ await navigate('/components/command','#command__trigger__documentation-search');
 await evaluate(`document.querySelector('#command__trigger__documentation-search').click()`);
 await ready('#documentation-search[data-state="open"]');
 await evaluate(`var search=document.querySelector('#documentation-search input');search.value='calendar';search.dispatchEvent(new Event('input',{bubbles:true}))`);
-await check('documentation search filters to the calendar page', `[...document.querySelectorAll('#documentation-results a')].filter(a=>a.offsetWidth).map(a=>a.pathname).join()==='/components/calendar'`);
+await check('header search includes calendar and related components', `[...document.querySelectorAll('#documentation-results a')].filter(a=>a.offsetWidth).map(a=>a.pathname).includes('/components/calendar')`);
 await navigate('/components/dialog','.cn-dialog-md');
 await check('dialog widths increase with the selected size', `['sm','md','lg','xl'].map(s=>document.querySelector('.cn-dialog-'+s).offsetWidth).every((w,i,a)=>w<innerWidth && (!i||w>a[i-1]))`);
 await navigate('/components/input-prompt','.cn-input-prompt textarea');
