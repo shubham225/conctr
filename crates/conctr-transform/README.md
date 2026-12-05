@@ -1,6 +1,6 @@
 # `conctr-transform`
 
-This workspace crate contains a starter function and a smoke test.
+This workspace crate is a scaffold.
 
 ## Proposed scope
 

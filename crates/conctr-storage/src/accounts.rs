@@ -1,6 +1,6 @@
-use crate::database::{Database, Dialect, wait};
+use crate::database::{Database, wait};
 use conctr_auth::{Account, AccountStore, Role, local_accounts::SetupError};
-use sqlx::{Any, Transaction};
+use sqlx::{Postgres, Transaction};
 use std::io;
 
 /// SQL account repository sharing the application database pool.
@@ -26,37 +26,26 @@ fn role_name(role: Role) -> &'static str {
     }
 }
 
-async fn insert(
-    tx: &mut Transaction<'_, Any>,
-    dialect: Dialect,
-    account: &Account,
-) -> io::Result<()> {
-    let statement = match dialect {
-        Dialect::Postgres => {
-            "INSERT INTO conctr_accounts (id, username, role, password_hash) VALUES ($1, $2, $3, $4)"
-        }
-        Dialect::MariaDb => {
-            "INSERT INTO conctr_accounts (id, username, role, password_hash) VALUES (?, ?, ?, ?)"
-        }
-    };
-    sqlx::query(statement)
-        .bind(&account.id)
-        .bind(&account.username)
-        .bind(role_name(account.role))
-        .bind(&account.password_hash)
-        .execute(&mut **tx)
-        .await
-        .map_err(unavailable)?;
+async fn insert(tx: &mut Transaction<'_, Postgres>, account: &Account) -> io::Result<()> {
+    sqlx::query(
+        "INSERT INTO conctr_accounts (id, username, role, password_hash) VALUES ($1, $2, $3, $4)",
+    )
+    .bind(&account.id)
+    .bind(&account.username)
+    .bind(role_name(account.role))
+    .bind(&account.password_hash)
+    .execute(&mut **tx)
+    .await
+    .map_err(unavailable)?;
     Ok(())
 }
 
 impl AccountStore for SqlAccounts {
     fn provisioned(&self) -> io::Result<bool> {
         wait(async {
-            sqlx::query("SELECT 1 FROM conctr_auth_installation WHERE singleton AND provisioned")
-                .fetch_optional(&self.db.pool)
+            sqlx::query_scalar("SELECT provisioned FROM conctr_auth_installation WHERE singleton")
+                .fetch_one(&self.db.pool)
                 .await
-                .map(|row| row.is_some())
                 .map_err(unavailable)
         })
     }
@@ -93,7 +82,7 @@ impl AccountStore for SqlAccounts {
             let claimed = sqlx::query("UPDATE conctr_auth_installation SET provisioned = true WHERE singleton AND NOT provisioned")
                 .execute(&mut *tx).await.map_err(unavailable)?.rows_affected() == 1;
             if claimed {
-                insert(&mut tx, self.db.dialect, account).await?;
+                insert(&mut tx, account).await?;
             }
             tx.commit().await.map_err(unavailable)?;
             Ok(claimed)
@@ -107,15 +96,9 @@ impl AccountStore for SqlAccounts {
 
     fn replace_hash(&self, previous: &Account, hash: &str) -> Result<(), SetupError> {
         let changed = wait(async {
-            let statement = match self.db.dialect {
-                Dialect::Postgres => {
-                    "UPDATE conctr_accounts SET password_hash = $1 WHERE id = $2 AND username = $3 AND role = $4 AND password_hash = $5"
-                }
-                Dialect::MariaDb => {
-                    "UPDATE conctr_accounts SET password_hash = ? WHERE id = ? AND username = ? AND role = ? AND password_hash = ?"
-                }
-            };
-            sqlx::query(statement)
+            sqlx::query(
+                "UPDATE conctr_accounts SET password_hash = $1 WHERE id = $2 AND username = $3 AND role = $4 AND password_hash = $5",
+            )
                 .bind(hash)
                 .bind(&previous.id)
                 .bind(&previous.username)

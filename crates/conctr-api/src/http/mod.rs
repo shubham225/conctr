@@ -1,4 +1,5 @@
 //! Mountable management API. All routes run the same origin and correlation checks.
+mod credentials;
 mod problem;
 mod request;
 mod sessions;
@@ -36,6 +37,7 @@ fn routes(workspace: Workspace) -> Router {
     let routes = Router::new()
         .nest("/auth", sessions::router())
         .nest("/system", system::router())
+        .nest("/credentials", credentials::router())
         .fallback(|| async { Problem::new(Kind::Missing, "Unknown API endpoint.") })
         .layer(middleware::from_fn_with_state(
             workspace.clone(),

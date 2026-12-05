@@ -13,12 +13,23 @@ async fn call(
     body: String,
     cookie: &str,
 ) -> (u16, HeaderMap, Value) {
+    let method = if path == "system/details" {
+        "GET"
+    } else {
+        "POST"
+    };
+    call_method(router, method, path, body, cookie).await
+}
+
+async fn call_method(
+    router: &axum::Router,
+    method: &str,
+    path: &str,
+    body: String,
+    cookie: &str,
+) -> (u16, HeaderMap, Value) {
     let request = Request::builder()
-        .method(if path == "system/details" {
-            "GET"
-        } else {
-            "POST"
-        })
+        .method(method)
         .uri(format!("/api/v1/{path}"))
         .header("x-request-client", "conctr")
         .header("x-request-id", "contract-test")
@@ -110,6 +121,7 @@ async fn management_contract_child() {
         .split(';')
         .next()
         .unwrap();
+    credential_contract(&router, cookie).await;
     let (status, _, body) = call(&router, "system/details", "".into(), cookie).await;
     assert_eq!(status, 200);
     assert_eq!(body["data"]["version"], env!("CARGO_PKG_VERSION"));
@@ -123,6 +135,84 @@ async fn management_contract_child() {
         call(&router, "system/details", "{}".into(), cookie).await.0,
         401
     );
+}
+
+#[cfg(unix)]
+async fn credential_contract(router: &axum::Router, cookie: &str) {
+    let list = "credentials";
+    assert_eq!(
+        call_method(router, "GET", list, String::new(), "").await.0,
+        401
+    );
+    let invalid = json!({"name":" ", "material":{"kind":"bearer","token":"fixture-token"}});
+    assert_eq!(call(router, list, invalid.to_string(), cookie).await.0, 422);
+    let methods = [
+        json!({"kind":"oauth1","consumer_key":"consumer","consumer_secret":"fixture-secret","token":"access","token_secret":"access-secret"}),
+        json!({"kind":"oauth2","token_url":"https://example.test/token","client_id":"client","client_secret":"fixture-secret"}),
+        json!({"kind":"jwt","token":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmaXh0dXJlIn0.c2lnbmF0dXJl"}),
+        json!({"kind":"bearer","token":"fixture-secret"}),
+        json!({"kind":"api_key","header":"x-api-key","key":"fixture-secret"}),
+        json!({"kind":"basic","username":"user","password":"fixture-secret"}),
+        json!({"kind":"username_password","username":"user","password":"fixture-secret"}),
+    ];
+    for material in methods {
+        let method = material["kind"].clone();
+        let input = json!({"name":"Invoice target", "material":material});
+        let (status, _, body) = call(router, list, input.to_string(), cookie).await;
+        assert_eq!(status, 201, "{body}");
+        assert_eq!(body["data"]["kind"], method);
+        assert_eq!(body["data"].as_object().unwrap().len(), 3);
+        assert!(!body.to_string().contains("fixture-secret"));
+        let id = body["data"]["id"].as_str().unwrap();
+        let path = format!("credentials/{id}");
+        let (_, _, body) = call_method(
+            router,
+            "GET",
+            "credentials?search=invoice",
+            String::new(),
+            cookie,
+        )
+        .await;
+        assert_eq!(body["data"][0]["id"], id);
+        assert!(!body.to_string().contains("fixture-secret"));
+        let (status, _, body) = call_method(
+            router,
+            "PUT",
+            &path,
+            json!({"name":"Billing API"}).to_string(),
+            cookie,
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert_eq!(body["data"]["name"], "Billing API");
+        assert_eq!(body["data"]["kind"], method);
+        let (status, _, body) = call_method(
+            router,
+            "PUT",
+            &path,
+            json!({"name":"Billing API","material":{"kind":"bearer","token":"rotated-fixture"}})
+                .to_string(),
+            cookie,
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert_eq!(body["data"]["kind"], "bearer");
+        assert!(!body.to_string().contains("rotated-fixture"));
+        assert_eq!(
+            call_method(router, "DELETE", &path, String::new(), cookie)
+                .await
+                .0,
+            204
+        );
+        assert_eq!(
+            call_method(router, "DELETE", &path, String::new(), cookie)
+                .await
+                .0,
+            404
+        );
+    }
+    let (_, _, body) = call_method(router, "GET", list, String::new(), cookie).await;
+    assert_eq!(body["data"], json!([]));
 }
 
 #[tokio::test]

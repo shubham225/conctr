@@ -27,7 +27,7 @@ See the [authors' pattern catalog](https://www.enterpriseintegrationpatterns.com
 
 Rust owns backend and business logic. Dioxus serves the web and desktop
 frontends. Keep product rules and HTTP contracts usable from a different UI,
-such as GPUI or egui. Mobile remains in the workspace pending planned removal.
+such as GPUI or egui.
 
 The integration runtime, storage technology, connector interfaces and deployment
 model are open. Document a decision when a feature gives it concrete requirements.

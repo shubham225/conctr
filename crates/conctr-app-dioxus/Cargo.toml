@@ -14,6 +14,8 @@ dioxus            = { workspace = true, features = ["fullstack", "router"] }
 conctr-ui-dioxus  = { workspace = true }
 icons             = { version = "0.19", features = ["dioxus"] }
 tracing           = { workspace = true }
+url               = "2"
+web-time          = "1"
 
 [features]
 native-client = ["dep:dotenvy"]

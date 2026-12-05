@@ -35,3 +35,48 @@ pub fn DialogContent(
         }
     }
 }
+
+/// A controlled native modal. Use a unique DOM ID and set `open` to false
+/// after handling cancellation or completing the dialog's action.
+#[component]
+pub fn ModalDialog(
+    id: &'static str,
+    label: &'static str,
+    open: bool,
+    #[props(default)] busy: bool,
+    on_cancel: EventHandler<()>,
+    children: Element,
+) -> Element {
+    let mut mounted = use_signal(|| false);
+    use_effect(use_reactive(&open, move |open| {
+        if mounted() {
+            let eval = document::eval(
+                r#"
+                const [id, open] = await dioxus.recv();
+                const dialog = document.getElementById(id);
+                if (!dialog?.isConnected || dialog.open === open) return;
+                if (open) dialog.showModal();
+                else dialog.close();
+                "#,
+            );
+            let _ = eval.send((id, open));
+        }
+    }));
+
+    rsx! {
+        dialog {
+            id,
+            aria_label: label,
+            "data-name": "DialogContent",
+            class: "cn-dialog-md m-auto max-h-[calc(100dvh-2rem)] max-w-none rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg backdrop:bg-(--cn-scrim) sm:p-6",
+            onmounted: move |_| mounted.set(true),
+            oncancel: move |event| {
+                event.prevent_default();
+                if !busy {
+                    on_cancel.call(());
+                }
+            },
+            {children}
+        }
+    }
+}

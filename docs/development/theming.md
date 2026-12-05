@@ -51,12 +51,10 @@ shows both declarations. Register styles in each component and keep ownership
 comments accurate. Use the shared compiler for generated CSS and keep stylesheet
 registration local to the component.
 
-Product screens follow the same rule in their owning app crate. For example,
-the [sign-in component stylesheet](../../crates/conctr-app-dioxus/src/sign_in/style.css)
-owns the panel layout, brand artwork positioning and mobile breakpoint. Reuse
-already-shipped utilities for common layout. Put one-off dimensions, gradients
-and responsive treatments in the component's scoped `style.css`. Register it
-with `document::Stylesheet` and keep it out of the Tailwind compiler imports.
+Build product screens with the controls and compositions from
+`conctr-ui-dioxus`. Use Tailwind classes and shared theme tokens for page layout,
+spacing and responsive behavior. Put new reusable controls in the UI library
+and verify them in the design kit. Product pages use the shared Tailwind build.
 
 For a component-only styling change, rebuild with
 `npm --prefix crates/conctr-ui-dioxus run build:css` and inspect

@@ -8,10 +8,11 @@ publish    = { workspace = true }
 repository = { workspace = true }
 
 [dependencies]
+conctr-core    = { workspace = true }
 serde          = { version = "1", features = ["derive"] }
 tempfile       = { version = "3", optional = true }
 
-axum           = { version = "0.8", default-features = false, features = ["json", "matched-path"], optional = true }
+axum           = { version = "0.8", default-features = false, features = ["json", "matched-path", "query"], optional = true }
 conctr-auth    = { workspace = true, optional = true }
 conctr-storage = { workspace = true, optional = true }
 conctr-config  = { workspace = true, optional = true }

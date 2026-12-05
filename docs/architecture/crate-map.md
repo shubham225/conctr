@@ -12,7 +12,6 @@ small support binary, as authentication does for account provisioning.
 | --- | --- |
 | [apps/web-dioxus](../../apps/web-dioxus/) | Launch the shared web app and host its management API in the fullstack server. |
 | [apps/desktop-dioxus](../../apps/desktop-dioxus/) | Launch the shared app with native window integration. |
-| [apps/mobile-dioxus](../../apps/mobile-dioxus/) | Existing mobile launcher, planned for removal. |
 | [apps/conctr-design-kit](../../apps/conctr-design-kit/) | Exercise reusable controls and themes with gallery examples. |
 | [conctr-app-dioxus](../../crates/conctr-app-dioxus/) | Shared login UI, routes, navigation and Dashboard. Dashboard reads authenticated server details. Most destinations currently render a heading. |
 | [conctr-ui-dioxus](../../crates/conctr-ui-dioxus/) | Reusable controls, compositions, themes, icons, fonts and bundled styles. |
@@ -21,7 +20,8 @@ small support binary, as authentication does for account provisioning.
 | [conctr-auth](../../crates/conctr-auth/) | Local accounts, password setup and recovery, session issuance and revocation. |
 | [conctr-config](../../crates/conctr-config/) | Resolve startup sources, interpolate environment variables and validate typed settings. |
 | [conctr-observability](../../crates/conctr-observability/) | Compose and install the process tracing subscriber from logging settings. |
-| [conctr-storage](../../crates/conctr-storage/) | Shared SQLx pool, account repository and versioned PostgreSQL and MariaDB migrations. Implements the account-store interface owned by authentication. |
+| [conctr-core](../../crates/conctr-core/) | Outbound credential types and validation rules. |
+| [conctr-storage](../../crates/conctr-storage/) | Shared SQLx pool, account and credential repositories, and versioned PostgreSQL migrations. Implements the account-store interface owned by authentication. |
 
 A working example crosses these boundaries on Dashboard. The page requests system
 details through the Dioxus client. The HTTP handler checks the session and returns
@@ -31,12 +31,11 @@ and [HTTP handler](../../crates/conctr-api/src/http/system.rs).
 
 ## Tentative responsibilities for the remaining scaffolds
 
-Each package below currently contains starter code. These placements are
+Each package below is a scaffold. These placements are
 recommendations to revisit with the first working integration.
 
 | Crate | Candidate responsibility | Example |
 | --- | --- | --- |
-| [conctr-core](../../crates/conctr-core/) | Domain values and business rules that can run without I/O | Validate that a mapping refers to a defined target field. |
 | [conctr-engine](../../crates/conctr-engine/) | Coordinate a running integration over time | Invoke a translation step, dispatch its output and record the outcome. |
 | [conctr-connectors](../../crates/conctr-connectors/) | Adapt a particular external system or protocol | Send the translated order using the partner's API and interpret its reply. |
 | [conctr-gateway](../../crates/conctr-gateway/) | Expose integration endpoints to external systems | Accept an incoming order or webhook according to the sender's wire contract. |

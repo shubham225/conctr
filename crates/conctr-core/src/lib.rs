@@ -1,14 +1,7 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Reserved for Conctr domain values and business rules.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+mod credentials;
+pub use credentials::{
+    CredentialId, CredentialKind, CredentialMaterial, CredentialSummary, InvalidCredential, Secret,
+    credential_name,
+};

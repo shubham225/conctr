@@ -10,7 +10,7 @@ async fn details(
     State(workspace): State<Workspace>,
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<SystemDetails>>, Problem> {
-    principal(&workspace, &headers)?;
+    principal(&workspace, &headers).await?;
     Ok(Json(ApiResponse::new(SystemDetails {
         version: env!("CARGO_PKG_VERSION").into(),
         os: std::env::consts::OS.into(),

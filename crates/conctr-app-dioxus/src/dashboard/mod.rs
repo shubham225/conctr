@@ -11,11 +11,11 @@ pub(crate) fn Dashboard() -> Element {
     let mut details = use_resource(system_details);
 
     rsx! {
-        div { class: "grid max-w-xl gap-4",
-            h1 { class: "text-2xl font-semibold", "Dashboard" }
+        div { class: "grid max-w-3xl gap-6",
+            h1 { class: "text-balance text-3xl font-semibold", "Dashboard" }
             section { aria_labelledby: "system-details-heading",
-                Card { size: CardSize::Sm,
-                    CardHeader {
+                Card { size: CardSize::Sm, class: "gap-0 shadow-none",
+                    CardHeader { class: "pb-3",
                         div { class: "flex items-center gap-3",
                             span { class: "text-muted-foreground", aria_hidden: "true",
                                 icons::Server { class: "size-5" }
@@ -32,9 +32,9 @@ pub(crate) fn Dashboard() -> Element {
                                         ("Operating system", system.os.as_str()),
                                         ("Architecture", system.architecture.as_str()),
                                     ] {
-                                        div { key: "{label}", class: "grid grid-cols-2 gap-3 border-t border-border py-2",
+                                        div { key: "{label}", class: "grid gap-1 border-t border-border py-3 sm:grid-cols-2 sm:gap-4",
                                             dt { class: "text-sm text-muted-foreground", "{label}" }
-                                            dd { class: "wrap-break-word font-mono text-sm font-medium", "{value}" }
+                                            dd { class: "wrap-anywhere font-mono text-sm font-medium tabular-nums", "{value}" }
                                         }
                                     }
                                 }

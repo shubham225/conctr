@@ -12,6 +12,7 @@ pub(super) enum Kind {
     InvalidCredentials,
     Session,
     Origin,
+    Forbidden,
     Missing,
     Method,
     Validation,
@@ -32,6 +33,7 @@ impl Kind {
                 "Invalid credentials",
             ),
             Self::Session => (S::UNAUTHORIZED, "SESSION_REQUIRED", "Session required"),
+            Self::Forbidden => (S::FORBIDDEN, "FORBIDDEN", "Access denied"),
             Self::Origin => (S::FORBIDDEN, "ORIGIN_DENIED", "Request origin denied"),
             Self::Missing => (S::NOT_FOUND, "NOT_FOUND", "Resource not found"),
             Self::Method => (

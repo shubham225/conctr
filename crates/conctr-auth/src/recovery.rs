@@ -2,7 +2,7 @@
 use std::{
     collections::HashMap,
     io::Write,
-    path::Path,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 use subtle::ConstantTimeEq;
@@ -20,11 +20,11 @@ pub(crate) struct Recovery {
 }
 
 impl Recovery {
-    pub fn issue(&mut self, directory: &Path, username: &str) -> std::io::Result<()> {
+    pub fn issue(&mut self, directory: &Path, username: &str) -> std::io::Result<Option<PathBuf>> {
         let now = Instant::now();
         self.pending.retain(|_, invite| invite.expires > now);
         if self.pending.contains_key(username) {
-            return Ok(());
+            return Ok(None);
         }
         let secret = format!("reset-{}", Uuid::new_v4().simple());
         let mut file = NamedTempFile::with_prefix_in("conctr-password-reset-", directory)?;
@@ -34,10 +34,7 @@ impl Recovery {
         )?;
         file.flush()?;
         let path = file.into_temp_path();
-        println!(
-            "Conctr password recovery — private operator handoff: {}",
-            path.display()
-        );
+        let handoff = path.to_path_buf();
         self.pending.insert(
             username.into(),
             Invitation {
@@ -46,7 +43,7 @@ impl Recovery {
                 _file: path,
             },
         );
-        Ok(())
+        Ok(Some(handoff))
     }
 
     pub fn accepts(&self, username: &str, temporary: &str) -> bool {

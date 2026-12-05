@@ -7,10 +7,6 @@ use conctr_ui_dioxus::{
 use dioxus::prelude::*;
 use user_control::UserControl;
 
-#[css_module("/src/shell/style.css")]
-struct Styles;
-const CSS: Asset = asset!("/src/shell/style.css", AssetOptions::css_module());
-
 #[component]
 pub(crate) fn Shell() -> Element {
     let window_titlebar = use_context::<Option<Element>>();
@@ -19,20 +15,25 @@ pub(crate) fn Shell() -> Element {
     let page = route.label();
     rsx! {
         document::Title { "{page} · Conctr" }
-        document::Stylesheet { href: CSS }
         document::Link { rel: "icon", href: images::FAVICON }
         ThemeProvider { theme: if dark() { Theme::Dark } else { Theme::Light },
-            div { class: "{Styles::workspace.inner} flex h-svh flex-col overflow-hidden bg-background text-foreground",
-                a { class: Styles::skip_link.inner, href: "#workspace-content", "Skip to main content" }
+            div { class: "flex h-svh flex-col overflow-x-clip bg-background text-foreground [scrollbar-color:var(--scrollbar-thumb)_var(--cn-surface)]",
+                a { class: "sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-(--cn-z-sticky) focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-primary", href: "#workspace-content", "Skip to main content" }
                 if let Some(titlebar) = window_titlebar { {titlebar} }
                 SidebarProvider { class: "flex min-h-0 flex-1",
                     Sidebar {
-                        footer: rsx! { UserControl {} },
-                        collapsed_header: rsx! { img { src: images::HUB, alt: "Conctr", width: 32, height: 32 } },
-                        header: rsx! { img {
-                            src: if dark() { images::HORIZONTAL_COLOR_DARK_SVG } else { images::HORIZONTAL_COLOR_SVG },
-                            alt: "Conctr", class: "h-9 object-contain object-left", width: 132, height: 36,
-                        } },
+                        class: "[&_.cn-sidebar-content]:[scrollbar-width:thin] [&_.cn-sidebar-group]:pt-2! [&_.cn-sidebar-group-label]:min-h-8 [&_.cn-sidebar-group-label]:py-1! pointer-coarse:[&_.cn-sidebar-group-label]:min-h-11",
+                        footer: rsx! {
+                            div { class: "grid gap-2",
+                                nav { class: "grid gap-1", aria_label: "Administration",
+                                    NavigationItem { to: Route::Settings {}, icon: rsx! { icons::Settings {} } }
+                                    NavigationItem { to: Route::Help {}, icon: rsx! { icons::CircleHelp {} } }
+                                }
+                                UserControl {}
+                            }
+                        },
+                        collapsed_header: rsx! { SidebarHeader { dark: dark(), compact: true } },
+                        header: rsx! { SidebarHeader { dark: dark() } },
                         SidebarGroup { title: "Workspace",
                             NavigationItem { to: Route::Dashboard {}, icon: rsx! { icons::LayoutDashboard {} } }
                         }
@@ -52,13 +53,9 @@ pub(crate) fn Shell() -> Element {
                         SidebarGroup { title: "Operations",
                             NavigationItem { to: Route::History {}, icon: rsx! { icons::History {} } }
                         }
-                        SidebarGroup { title: "Administration",
-                            NavigationItem { to: Route::Settings {}, icon: rsx! { icons::Settings {} } }
-                            NavigationItem { to: Route::Help {}, icon: rsx! { icons::CircleHelp {} } }
-                        }
                     }
                     div { class: "flex min-w-0 flex-1 flex-col",
-                        header { class: "flex h-16 shrink-0 items-center gap-3 border-b border-border bg-card px-4 md:px-8",
+                        header { class: "flex h-16 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:px-6 lg:px-8",
                             SidebarTrigger {}
                             WorkspaceBreadcrumb { page, at_dashboard: route == Route::Dashboard {} }
                             div { class: "ml-auto",
@@ -68,8 +65,10 @@ pub(crate) fn Shell() -> Element {
                         main {
                             id: "workspace-content",
                             tabindex: "-1",
-                            class: "min-h-0 flex-1 overflow-y-auto p-4 md:p-8",
-                            Outlet::<Route> {}
+                            class: "min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
+                            div { class: "mx-auto w-full max-w-[90rem]",
+                                Outlet::<Route> {}
+                            }
                         }
                     }
                 }
@@ -102,10 +101,44 @@ fn NavigationItem(to: Route, icon: Element) -> Element {
     let label = to.label();
     let active = use_route::<Route>() == to;
     rsx! {
-        Link { to, class: "cn-sidebar-item", title: label,
+        Link { to, class: "cn-sidebar-item [&:hover:not([aria-current=page])]:bg-muted! [&:hover:not([aria-current=page])]:text-foreground!", title: label,
             "aria-label": label, "aria-current": if active { Some("page") } else { None },
             {icon}
             span { "{label}" }
+        }
+    }
+}
+
+#[component]
+fn SidebarHeader(dark: bool, #[props(default)] compact: bool) -> Element {
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
+    let (hub, wordmark) = if dark {
+        (images::HUB_DARK, images::WORDMARK_COLOR_DARK_SVG)
+    } else {
+        (images::HUB, images::WORDMARK_COLOR_SVG)
+    };
+
+    rsx! {
+        Link {
+            to: Route::Dashboard {},
+            class: if compact {
+                "grid size-10 shrink-0 place-items-center rounded hover:bg-muted pointer-coarse:size-11"
+            } else {
+                "group flex min-w-0 flex-1 items-center gap-2.5 rounded p-1.5 transition-colors hover:bg-muted focus-visible:-outline-offset-2!"
+            },
+            "aria-label": "Conctr Dashboard, version {VERSION}",
+            title: "Conctr Dashboard, v{VERSION}",
+            span { class: "grid size-9 shrink-0 place-items-center rounded-md border border-primary/30 bg-primary/10",
+                img { src: hub, alt: "", class: "size-[30px] motion-safe:transition-transform motion-safe:group-hover:scale-110" }
+            }
+            if !compact {
+                div { class: "flex min-w-0 flex-col items-start gap-1.5",
+                    img { src: wordmark, alt: "", class: "block h-[15px] w-auto" }
+                    span { class: "block pl-px font-mono text-[11px] leading-none tabular-nums text-muted-foreground",
+                        "v{VERSION}"
+                    }
+                }
+            }
         }
     }
 }

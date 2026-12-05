@@ -12,8 +12,18 @@ client sends `dioxus`, which is also accepted. Browser origin checks apply to bo
 | `POST /api/v1/auth/forgot-password` | 204 for a recovery request with a username. The operator delivers the private temporary password. |
 | `POST /api/v1/auth/first-password` | 204 with a session cookie and empty body |
 | `POST /api/v1/auth/session` | 200 with a username and remaining lifetime in `data`, or `{"data":null}` |
+| `POST /api/v1/auth/session/renew` | 200 with session information and a renewed cookie. Requires an unexpired session. |
 | `POST /api/v1/auth/logout` | 204 with an expired cookie and empty body |
+| `GET /api/v1/credentials` | 200 with credential summaries in `data` and the continuation cursor in `meta.page`. Supports `search` and `after`. |
+| `POST /api/v1/credentials` | 201 with the created summary in `data`. |
+| `PUT /api/v1/credentials/{id}` | 200 with the updated summary in `data`. Omitting material preserves the stored value. |
+| `DELETE /api/v1/credentials/{id}` | 204 with an empty body. |
 | `GET /api/v1/system/details` | 200 with server build version, operating system and architecture in `data`. Requires a workspace session. |
+
+Credential routes require a workspace administrator session. Responses contain
+only the stable ID, name and authentication method for each credential. The
+server accepts material on create or replacement and encrypts it before
+persistence. No management route returns saved authentication material.
 
 The root router mounts feature routers under a shared version prefix. Each feature
 registers its own HTTP methods and relative paths. The Rust client uses the same

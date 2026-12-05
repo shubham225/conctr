@@ -38,7 +38,7 @@ pub(super) fn LoginForm() -> Element {
         "Signing in…"
     };
     rsx! {
-        div { class: "grid gap-1",
+        div { class: "grid gap-2",
             if setup() {
                 h1 { tabindex: "-1",
                     onmounted: move |event| async move { let _ = event.set_focus(true).await; },
@@ -108,8 +108,8 @@ pub(super) fn LoginForm() -> Element {
             },
             div { hidden: setup(),
                 div { class: "grid gap-4",
-                    UsernameField { id: "username", username }
-                    PasswordField { name: "password", label: "Password", autocomplete: "current-password" }
+                    UsernameField { id: "username", username, readonly: busy() || setup() }
+                    PasswordField { name: "password", label: "Password", autocomplete: "current-password", readonly: busy() || setup() }
                 }
             }
             if setup() {
@@ -150,7 +150,11 @@ pub(super) fn LoginForm() -> Element {
 }
 
 #[component]
-pub(super) fn UsernameField(id: &'static str, mut username: Signal<String>) -> Element {
+pub(super) fn UsernameField(
+    id: &'static str,
+    mut username: Signal<String>,
+    #[props(optional)] readonly: bool,
+) -> Element {
     rsx! {
         div { class: "grid gap-1",
             label { r#for: id, class: "text-sm font-medium", "Username" }
@@ -162,6 +166,7 @@ pub(super) fn UsernameField(id: &'static str, mut username: Signal<String>) -> E
                     autocomplete: "username",
                     value: username(),
                     oninput: move |event: FormEvent| username.set(event.value()),
+                    readonly,
                     required: true,
                 }
             }
@@ -170,7 +175,12 @@ pub(super) fn UsernameField(id: &'static str, mut username: Signal<String>) -> E
 }
 
 #[component]
-fn PasswordField(name: &'static str, label: &'static str, autocomplete: &'static str) -> Element {
+fn PasswordField(
+    name: &'static str,
+    label: &'static str,
+    autocomplete: &'static str,
+    #[props(optional)] readonly: bool,
+) -> Element {
     let mut visible = use_signal(|| false);
     let mut value = use_signal(String::new);
     let action = if visible() { "Hide" } else { "Show" };
@@ -186,6 +196,7 @@ fn PasswordField(name: &'static str, label: &'static str, autocomplete: &'static
                     r#type: if visible() { InputType::Text } else { InputType::Password },
                     value: value(),
                     oninput: move |event: FormEvent| value.set(event.value()),
+                    readonly,
                     required: true,
                 }
                 InputGroupAddon { align: InputGroupAddonAlign::InlineEnd,

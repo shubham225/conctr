@@ -1,4 +1,3 @@
-use super::Styles;
 use crate::{Route, sign_in};
 use conctr_ui_dioxus::ui::{
     avatar::*,
@@ -30,8 +29,9 @@ pub(super) fn UserControl() -> Element {
                         icons::ChevronsUpDown { class: "size-4" }
                     }
                 }
-                DropdownMenuContent { position: DropdownMenuPosition::Top,
-                    class: format!("{} w-56 max-w-full rounded-lg shadow-lg md:absolute! md:top-auto! md:bottom-0 md:left-full! md:ml-4 md:max-w-none", Styles::account_menu.inner),
+                DropdownMenuContent {
+                    position: DropdownMenuPosition::Top,
+                    class: "w-56 max-w-full grid gap-1 rounded-lg shadow-lg data-[state=closed]:invisible! md:absolute! md:top-auto! md:bottom-0 md:left-full! md:ml-4 md:max-w-none",
                     div { class: "flex items-center gap-2 px-2 py-2",
                         UserAvatar {}
                         div { class: "grid min-w-0 text-sm leading-tight",
@@ -53,7 +53,7 @@ pub(super) fn UserControl() -> Element {
                     DropdownMenuSeparator {}
                     Button {
                         variant: ButtonVariant::Ghost,
-                        class: "w-full justify-start px-2",
+                        class: "w-full justify-start px-2 text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10",
                         disabled: signing_out(),
                         onclick: move |_| async move {
                             if signing_out() { return; }

@@ -3,7 +3,6 @@ resolver = "2"
 members  = [
     "apps/web-dioxus",
     "apps/desktop-dioxus",
-    "apps/mobile-dioxus",
     "apps/conctr-design-kit",
 
     "crates/conctr-ui-dioxus",

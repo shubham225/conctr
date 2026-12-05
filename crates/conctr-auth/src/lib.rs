@@ -13,4 +13,4 @@ mod recovery;
 mod store;
 mod workspace;
 pub use store::AccountStore;
-pub use workspace::{PasswordLogin, WorkspaceAuth};
+pub use workspace::{PasswordLogin, RenewedSession, SessionPrincipal, WorkspaceAuth};

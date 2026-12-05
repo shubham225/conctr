@@ -101,7 +101,10 @@ Pass full dates in `unavailable` to show booked days as disabled.
 `RangeCalendar` reports an inclusive, ordered pair of dates through
 `on_change` after the second selection. Select again to begin another range.
 `ui::dialog::DialogContent` accepts `size: DialogSize::Sm`, `Md` (default),
-`Lg` or `Xl`. Use `composed::loading::ConctrLoader` for loading progress.
+`Lg` or `Xl`. Use `ui::dialog::ModalDialog` for an editor whose open state is
+owned by the caller. It uses the browser’s native modal, and `busy` prevents
+Escape dismissal during an in-flight action. Use
+`composed::loading::ConctrLoader` for loading progress.
 
 ## Authoring workspaces
 

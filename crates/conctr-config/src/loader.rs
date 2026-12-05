@@ -184,6 +184,7 @@ impl<F: Fn(&str) -> Option<OsString>> Sources<F> {
         }
         validate_database_reference(&merged.cache)?;
         interpolation::resolve(&mut merged.cache, &|name| self.variable(name))?;
+        validate_log_limits(&merged.cache)?;
         let mut settings: Settings = serde_path_to_error::deserialize(merged)
             .map_err(|err| ConfigError::InvalidField(err.path().to_string()))?;
         let logging = &mut settings.logging;
@@ -211,11 +212,11 @@ impl<F: Fn(&str) -> Option<OsString>> Sources<F> {
             .ok_or_else(|| ConfigError::MissingVariable(DATABASE_URL.into()))?;
         if !matches!(
             database_url.split_once("://"),
-            Some(("postgres" | "postgresql" | "mysql", _))
+            Some(("postgres" | "postgresql", _))
         ) || url::Url::parse(&database_url).is_err()
         {
             return Err(ConfigError::InvalidSetting(
-                "workspace.database_url (CONCTR_DATABASE_URL) must be a valid PostgreSQL or MySQL connection URL",
+                "workspace.database_url (CONCTR_DATABASE_URL) must be a valid PostgreSQL connection URL",
             ));
         }
         let public_origin = settings
@@ -238,6 +239,36 @@ impl<F: Fn(&str) -> Option<OsString>> Sources<F> {
     }
 }
 
+// The config deserializer coerces floats and booleans to integers. Check the
+// resolved values first while preserving numeric environment strings.
+fn validate_log_limits(root: &config::Value) -> Result<(), ConfigError> {
+    let ValueKind::Table(sections) = &root.kind else {
+        return Ok(());
+    };
+    let Some(config::Value {
+        kind: ValueKind::Table(logging),
+        ..
+    }) = sections.get("logging")
+    else {
+        return Ok(());
+    };
+    for field in ["max_file_size_bytes", "max_archives"] {
+        if let Some(setting) = logging.get(field) {
+            let integer = match &setting.kind {
+                ValueKind::I64(_) | ValueKind::I128(_) | ValueKind::U64(_) | ValueKind::U128(_) => {
+                    true
+                }
+                ValueKind::String(text) => text.parse::<u64>().is_ok(),
+                _ => false,
+            };
+            if !integer {
+                return Err(ConfigError::InvalidField(format!("logging.{field}")));
+            }
+        }
+    }
+    Ok(())
+}
+
 // Only the file layer needs this check. An environment override already
 // carries the URL as a literal, without storing it on disk in TOML.
 fn validate_database_reference(root: &config::Value) -> Result<(), ConfigError> {
@@ -248,8 +279,7 @@ fn validate_database_reference(root: &config::Value) -> Result<(), ConfigError> 
         && url.origin().is_some()
         && !matches!(&url.kind, ValueKind::String(text)
             if text.strip_prefix("${").and_then(|s| s.strip_suffix('}'))
-                .is_some_and(|name| !name.is_empty()
-                    && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')))
+                .is_some_and(interpolation::valid_name))
     {
         return Err(ConfigError::InvalidSetting(
             "workspace.database_url in config.toml requires a single environment reference such as ${DATABASE_URL}",

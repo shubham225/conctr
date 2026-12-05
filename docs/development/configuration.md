@@ -3,7 +3,7 @@
 Copy [config.example.toml](../../config.example.toml) to `config.toml` to
 customize startup. Conctr can start without this file. The workspace server
 requires a database URL from the process environment or a private `.env`.
-For local PostgreSQL or MariaDB setup, see the
+For local PostgreSQL setup, see the
 [sign-in guide](../../crates/conctr-api-dioxus/README.md#server-settings).
 
 Native launchers look for `config.toml` and `.env` from the working directory
@@ -63,7 +63,10 @@ reference so credentials stay in the environment or private `.env`.
 | `logging.targets` | `CONCTR__LOGGING__TARGETS` | `true`. Include the tracing target. |
 | `logging.source_locations` | `CONCTR__LOGGING__SOURCE_LOCATIONS` | `false`. Include source file and line. |
 | `workspace.public_origin` | `CONCTR_PUBLIC_ORIGIN` | Unset. Allows loopback development. Set the public HTTPS origin for remote access. |
-| `workspace.database_url` | `CONCTR_DATABASE_URL` | Required on the server. PostgreSQL or MySQL connection URL. |
+| `workspace.database_url` | `CONCTR_DATABASE_URL` | Required on the server. PostgreSQL connection URL. |
+
+Set rolling file size and archive limits to positive integers. Environment
+overrides and placeholders can supply integer strings.
 
 See [Add a configuration setting](adding-configuration.md) for a walkthrough
 of the Rust types, loader, consumer and tests.
@@ -80,7 +83,8 @@ RUST_LOG=warn,conctr_auth=debug,conctr_api::http=trace dx serve --package conctr
 
 Native tracing events go to stdout by default. JSON mode writes one object
 per event. Pretty output uses one line per event in rolling files. The local
-first-login prompt and startup diagnostics go to stderr.
+first-login and password-recovery handoff prompts and startup diagnostics go to
+stderr.
 
 To write rolling files, set the following in `config.toml` and restart.
 
@@ -97,6 +101,8 @@ Conctr creates the directory and writes filtered events directly to
 `conctr.log`. Once the active file reaches the threshold, the next event
 triggers rotation. An event can take the file over the threshold. The newest
 archive is `conctr.log.1`, and the default policy retains up to five archives.
+If you lower the archive limit, startup removes numbered archives beyond the
+new limit.
 File mode writes Conctr tracing events to the file. DX's terminal prefixes and
 other process output stay in the terminal. Warnings marked `[web]` come
 from the browser logger that DX forwards to the terminal. Use the browser

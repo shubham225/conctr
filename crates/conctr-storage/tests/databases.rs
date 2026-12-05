@@ -1,7 +1,7 @@
 //! SQLx gives each test its own database on the PostgreSQL test server.
 use conctr_auth::{AuthError, PasswordLogin, WorkspaceAuth, local_accounts::LocalAccounts};
 use conctr_storage::{Database, SqlAccounts};
-use sqlx::{ConnectOptions, MySqlPool, PgPool};
+use sqlx::{ConnectOptions, PgPool};
 use std::{fs, path::Path};
 
 fn workspace(url: &str, directory: &Path) -> WorkspaceAuth {
@@ -12,12 +12,6 @@ fn workspace(url: &str, directory: &Path) -> WorkspaceAuth {
 #[sqlx::test(migrations = false)]
 #[ignore = "requires DATABASE_URL for a disposable PostgreSQL instance"]
 async fn postgres_first_login_recovery_and_restart(pool: PgPool) {
-    first_login_recovery_and_restart(pool.connect_options().to_url_lossy().as_str())
-}
-
-#[sqlx::test(migrations = false)]
-#[ignore = "requires DATABASE_URL for a disposable MariaDB instance"]
-async fn mariadb_first_login_recovery_and_restart(pool: MySqlPool) {
     first_login_recovery_and_restart(pool.connect_options().to_url_lossy().as_str())
 }
 
@@ -39,12 +33,10 @@ fn first_login_recovery_and_restart(url: &str) {
     let data: serde_json::Value = serde_json::from_slice(&fs::read(handoff).unwrap()).unwrap();
     auth.set_password("admin", data["temporary_password"].as_str().unwrap(), new)
         .unwrap();
-    assert!(
-        auth.session_authority()
-            .unwrap()
-            .principal(&session)
-            .is_err()
-    );
+    assert!(matches!(
+        auth.session_principal(&session),
+        Err(AuthError::InvalidSession)
+    ));
     drop(auth);
     let restarted = workspace(url, dir.path());
     assert!(restarted.initialize().unwrap().is_none());
@@ -56,4 +48,46 @@ fn first_login_recovery_and_restart(url: &str) {
         restarted.login("admin", new),
         Ok(PasswordLogin::Session(_))
     ));
+}
+
+#[sqlx::test(migrations = false)]
+#[ignore = "requires DATABASE_URL for a disposable PostgreSQL instance"]
+async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
+    use conctr_core::CredentialMaterial;
+    use conctr_storage::SqlCredentials;
+
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("credentials.key");
+    let db = Database::connect(pool.connect_options().to_url_lossy().as_str()).unwrap();
+    let repository = SqlCredentials::open(db.clone(), &path).unwrap();
+    let material = CredentialMaterial::Bearer {
+        token: String::from("test-token-value").into(),
+    };
+    let entry = repository
+        .create("Invoice target", &material)
+        .await
+        .unwrap();
+    let ciphertext: Vec<u8> =
+        sqlx::query_scalar("SELECT sealed_material FROM conctr_credentials WHERE id = $1")
+            .bind(uuid::Uuid::from(entry.id))
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(
+        !ciphertext
+            .windows(b"test-token-value".len())
+            .any(|bytes| bytes == b"test-token-value")
+    );
+    drop(repository);
+
+    assert!(SqlCredentials::open(db.clone(), &directory.path().join("wrong.key")).is_err());
+    let repository = SqlCredentials::open(db, &path).unwrap();
+    let CredentialMaterial::Bearer { token } =
+        repository.material(entry.id).await.unwrap().unwrap()
+    else {
+        panic!("unexpected method");
+    };
+    assert_eq!(token.expose(), "test-token-value");
+    assert!(repository.delete(entry.id).await.unwrap());
+    assert!(repository.material(entry.id).await.unwrap().is_none());
 }

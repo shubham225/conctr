@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Mutex};
 use uuid::Uuid;
 
-/// Every login has an absolute lifetime, including sessions that are actively used.
+/// Maximum session idle time in seconds. Activity can renew an unexpired session.
 pub const SESSION_SECONDS: u64 = 15 * 60;
 const ISSUER: &str = "conctr";
 const AUDIENCE: &str = "conctr-api";
@@ -26,12 +26,27 @@ struct Claims {
 }
 
 /// Failure categories safe to translate into HTTP status codes.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum AuthError {
+    /// The supplied username or password was rejected.
     InvalidCredentials,
+    /// The session is absent, expired, invalid or revoked.
     InvalidSession,
+    /// Authentication could not be completed.
     Unavailable,
 }
+
+impl std::fmt::Display for AuthError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidCredentials => "Invalid credentials",
+            Self::InvalidSession => "Invalid session",
+            Self::Unavailable => "Authentication unavailable",
+        })
+    }
+}
+
+impl std::error::Error for AuthError {}
 
 /// One workspace server owns one account directory and its active sessions.
 pub struct Authority {
@@ -173,7 +188,6 @@ impl Authority {
         let mut sessions = self.sessions.lock().map_err(|_| AuthError::Unavailable)?;
         sessions.retain(|_, (exp, _)| *exp > now);
         sessions.insert(claims.jti, (claims.exp, claims.sub));
-        tracing::info!("auth.session.issued");
         Ok(token)
     }
 
@@ -188,11 +202,47 @@ impl Authority {
             .claims;
         let sessions = self.sessions.lock().map_err(|_| AuthError::Unavailable)?;
         if claims.exp <= get_current_timestamp()
-            || sessions.get(&claims.jti).map(|s| s.0) != Some(claims.exp)
+            || !sessions
+                .get(&claims.jti)
+                .is_some_and(|(expiry, subject)| claims.exp <= *expiry && claims.sub == *subject)
         {
             return Err(AuthError::InvalidSession);
         }
         Ok(claims)
+    }
+
+    pub(crate) fn renew_session(&self, token: &str) -> Result<(String, Principal<'_>), AuthError> {
+        let mut claims = self.verify(token)?;
+        let account = self
+            .accounts
+            .iter()
+            .find(|account| account.id == claims.sub)
+            .ok_or(AuthError::InvalidSession)?;
+        let mut sessions = self.sessions.lock().map_err(|_| AuthError::Unavailable)?;
+        let now = get_current_timestamp();
+        if claims.exp <= now {
+            return Err(AuthError::InvalidSession);
+        }
+        // A concurrent logout may have removed the entry after verification.
+        let (expiry, _) = sessions
+            .get_mut(&claims.jti)
+            .ok_or(AuthError::InvalidSession)?;
+        claims.exp = (*expiry).max(now + SESSION_SECONDS);
+        let token = encode(
+            &Header::new(Algorithm::HS256),
+            &claims,
+            &EncodingKey::from_secret(&self.signing_key),
+        )
+        .map_err(|_| AuthError::Unavailable)?;
+        *expiry = claims.exp;
+        Ok((
+            token,
+            Principal {
+                username: &account.username,
+                role: account.role,
+                remaining_seconds: claims.exp - now,
+            },
+        ))
     }
 
     /// Return only the identity, role and expiry needed by the application.
@@ -273,6 +323,40 @@ mod tests {
             Err(AuthError::InvalidSession)
         ));
         assert!(auth.principal(&second).is_ok());
+    }
+
+    #[test]
+    fn renewal_extends_the_same_session_and_logout_revokes_both_tokens() {
+        let auth = authority();
+        let original = auth.issue_session(&auth.accounts[0]).unwrap();
+        let mut claims = auth.verify(&original).unwrap();
+        claims.exp = get_current_timestamp() + 30;
+        auth.sessions
+            .lock()
+            .unwrap()
+            .get_mut(&claims.jti)
+            .unwrap()
+            .0 = claims.exp;
+        let near_expiry = encode(
+            &Header::new(Algorithm::HS256),
+            &claims,
+            &EncodingKey::from_secret(&auth.signing_key),
+        )
+        .unwrap();
+
+        let (renewed, principal) = auth.renew_session(&near_expiry).unwrap();
+        assert_eq!(principal.remaining_seconds, SESSION_SECONDS);
+        assert_eq!(auth.verify(&renewed).unwrap().jti, claims.jti);
+        assert!(auth.principal(&near_expiry).is_ok());
+        auth.logout(&near_expiry).unwrap();
+        assert!(matches!(
+            auth.principal(&renewed),
+            Err(AuthError::InvalidSession)
+        ));
+        assert!(matches!(
+            auth.renew_session(&renewed),
+            Err(AuthError::InvalidSession)
+        ));
     }
 
     #[test]

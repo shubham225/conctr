@@ -1,4 +1,5 @@
 //! Shared product UI and routing for Conctr launchers.
+mod credentials;
 mod dashboard;
 mod routes;
 mod shell;
@@ -38,14 +39,73 @@ use dioxus::prelude::*;
 /// Call before launching a native renderer. Dioxus installs its local development
 /// URL during launch. Packaged clients should send passwords only to an explicit
 /// HTTPS endpoint chosen when building the app.
+///
+/// # Errors
+///
+/// Returns an error if the origin is invalid, absent in a release build, or
+/// conflicts with an already configured Dioxus server URL.
 pub fn configure_native_api() -> Result<(), &'static str> {
-    match option_env!("CONCTR_NATIVE_API_ORIGIN") {
-        Some(origin) if origin.starts_with("https://") => {
-            dioxus::fullstack::set_server_url(origin);
-            Ok(())
+    static CONFIGURED: std::sync::OnceLock<Result<(), &'static str>> = std::sync::OnceLock::new();
+    *CONFIGURED.get_or_init(|| {
+        let Some(origin) = option_env!("CONCTR_NATIVE_API_ORIGIN") else {
+            return if cfg!(debug_assertions) {
+                Ok(())
+            } else {
+                Err("Build native clients with an HTTPS CONCTR_NATIVE_API_ORIGIN.")
+            };
+        };
+        let origin = native_origin(origin).ok_or(
+            "CONCTR_NATIVE_API_ORIGIN must be an HTTPS origin with no credentials, path, query or fragment.",
+        )?;
+        match dioxus::fullstack::get_server_url() {
+            "" => dioxus::fullstack::set_server_url(origin),
+            existing if existing == origin => {}
+            _ => return Err("Dioxus already has a different server URL."),
         }
-        None if cfg!(debug_assertions) => Ok(()),
-        _ => Err("Build native clients with an HTTPS CONCTR_NATIVE_API_ORIGIN."),
+        Ok(())
+    })
+}
+
+fn native_origin(origin: &str) -> Option<&str> {
+    let origin = origin.strip_suffix('/').unwrap_or(origin);
+    let authority = origin.strip_prefix("https://")?;
+    if authority.is_empty()
+        || authority.contains(['/', '\\', '?', '#', '@'])
+        || origin.chars().any(char::is_whitespace)
+        || origin.chars().any(char::is_control)
+    {
+        return None;
+    }
+    url::Url::parse(origin).ok()?;
+    Some(origin)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::native_origin;
+
+    #[test]
+    fn native_origin_accepts_only_an_https_authority() {
+        assert_eq!(
+            native_origin("https://example.test/"),
+            Some("https://example.test")
+        );
+        assert_eq!(
+            native_origin("https://[::1]:8443"),
+            Some("https://[::1]:8443")
+        );
+        for invalid in [
+            "http://example.test",
+            "https://",
+            "https://example.test:abc",
+            "https://example.test/workspace",
+            "https://example.test//",
+            "https://example.test?query",
+            "https://example.test#fragment",
+            "https://user@example.test",
+        ] {
+            assert_eq!(native_origin(invalid), None, "{invalid}");
+        }
     }
 }
 

@@ -654,6 +654,7 @@ dependencies = [
  "axum",
  "conctr-auth",
  "conctr-config",
+ "conctr-core",
  "conctr-storage",
  "serde",
  "serde_json",
@@ -675,6 +676,7 @@ dependencies = [
  "http",
  "serde",
  "tokio",
+ "url",
 ]
 
 [[package]]
@@ -690,6 +692,8 @@ dependencies = [
  "icons",
  "tokio",
  "tracing",
+ "url",
+ "web-time",
 ]
 
 [[package]]
@@ -728,6 +732,13 @@ version = "0.1.0"
 [[package]]
 name = "conctr-core"
 version = "0.1.0"
+dependencies = [
+ "http",
+ "serde",
+ "url",
+ "uuid",
+ "zeroize",
+]
 
 [[package]]
 name = "conctr-design-kit"
@@ -759,16 +770,6 @@ name = "conctr-gateway"
 version = "0.1.0"
 
 [[package]]
-name = "conctr-mobile-dioxus"
-version = "0.1.0"
-dependencies = [
- "conctr-app-dioxus",
- "conctr-config",
- "conctr-observability",
- "dioxus",
-]
-
-[[package]]
 name = "conctr-observability"
 version = "0.1.0"
 dependencies = [
@@ -786,11 +787,15 @@ name = "conctr-storage"
 version = "0.1.0"
 dependencies = [
  "conctr-auth",
+ "conctr-core",
  "futures-executor",
+ "ring",
  "serde_json",
  "sqlx",
  "tempfile",
  "tokio",
+ "uuid",
+ "zeroize",
 ]
 
 [[package]]
@@ -6058,6 +6063,7 @@ dependencies = [
  "tokio-stream",
  "tracing",
  "url",
+ "uuid",
 ]
 
 [[package]]
@@ -6092,6 +6098,7 @@ dependencies = [
  "sqlx-core",
  "sqlx-mysql",
  "sqlx-postgres",
+ "sqlx-sqlite",
  "syn 2.0.119",
  "tokio",
  "url",
@@ -6136,6 +6143,7 @@ dependencies = [
  "stringprep",
  "thiserror 2.0.21",
  "tracing",
+ "uuid",
  "whoami",
 ]
 
@@ -6173,6 +6181,7 @@ dependencies = [
  "stringprep",
  "thiserror 2.0.21",
  "tracing",
+ "uuid",
  "whoami",
 ]
 
@@ -6192,11 +6201,13 @@ dependencies = [
  "libsqlite3-sys",
  "log",
  "percent-encoding",
+ "serde",
  "serde_urlencoded",
  "sqlx-core",
  "thiserror 2.0.21",
  "tracing",
  "url",
+ "uuid",
 ]
 
 [[package]]
@@ -7128,6 +7139,7 @@ checksum = "bed99139f7dac9b5cfe5f17be4d66dc7079a34dee1d74bcc77217119240e267c"
 dependencies = [
  "getrandom 0.4.3",
  "js-sys",
+ "serde_core",
  "wasm-bindgen",
 ]
 

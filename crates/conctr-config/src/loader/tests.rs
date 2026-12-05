@@ -234,3 +234,32 @@ max_archives = 5
             .is_err()
     );
 }
+
+#[test]
+fn rolling_limits_reject_values_coerced_to_integers_by_config() {
+    let dir = tempfile::tempdir().unwrap();
+    for (field, variable) in [
+        (
+            "max_file_size_bytes",
+            "CONCTR__LOGGING__MAX_FILE_SIZE_BYTES",
+        ),
+        ("max_archives", "CONCTR__LOGGING__MAX_ARCHIVES"),
+    ] {
+        for value in ["true", "1.5", "'yes'", "'${LOG_LIMIT:yes}'"] {
+            fs::write(
+                dir.path().join("config.toml"),
+                format!("[logging]\n{field} = {value}\n"),
+            )
+            .unwrap();
+            assert!(matches!(
+                sources(dir.path(), &[]).logging(),
+                Err(ConfigError::InvalidField(path)) if path == format!("logging.{field}")
+            ));
+        }
+        assert!(matches!(
+            sources(dir.path(), &[(variable, "on")]).logging(),
+            Err(ConfigError::InvalidField(path)) if path == format!("logging.{field}")
+        ));
+        assert!(sources(dir.path(), &[(variable, "10")]).logging().is_ok());
+    }
+}

@@ -15,12 +15,34 @@ use axum::{
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use conctr_auth::{AuthError, PasswordLogin, SESSION_SECONDS, local_accounts::SetupError};
+use conctr_auth::{
+    AuthError, PasswordLogin, Role, SESSION_SECONDS, WorkspaceAuth, local_accounts::SetupError,
+};
 
-pub(super) fn principal(workspace: &Workspace, headers: &HeaderMap) -> Result<(), Problem> {
+pub(super) async fn principal(workspace: &Workspace, headers: &HeaderMap) -> Result<(), Problem> {
+    role(workspace, headers).await.map(drop)
+}
+
+pub(super) async fn role(workspace: &Workspace, headers: &HeaderMap) -> Result<Role, Problem> {
     let token = token(headers).ok_or(AuthError::InvalidSession)?;
-    workspace.auth()?.session_authority()?.principal(token)?;
-    Ok(())
+    Ok(
+        with_session(workspace, token, WorkspaceAuth::session_principal)
+            .await?
+            .role,
+    )
+}
+
+// Session reads can wait for a password change holding the authority write lock.
+async fn with_session<T: Send + 'static>(
+    workspace: &Workspace,
+    token: &str,
+    operation: impl FnOnce(&WorkspaceAuth, &str) -> Result<T, AuthError> + Send + 'static,
+) -> Result<T, AuthError> {
+    let auth = workspace.auth()?.clone();
+    let token = token.to_owned();
+    super::run_blocking(move || operation(&auth, &token))
+        .await
+        .map_err(|_| AuthError::Unavailable)?
 }
 
 #[tracing::instrument(skip_all, level = "debug")]
@@ -88,9 +110,9 @@ async fn current(
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Option<SessionInfo>>>, Problem> {
     let info = if let Some(token) = token(&headers) {
-        match workspace.auth()?.session_authority()?.principal(token) {
+        match with_session(&workspace, token, WorkspaceAuth::session_principal).await {
             Ok(p) => Some(SessionInfo {
-                username: p.username.into(),
+                username: p.username,
                 remaining_seconds: p.remaining_seconds,
             }),
             Err(AuthError::InvalidSession) => None,
@@ -101,12 +123,32 @@ async fn current(
     };
     Ok(Json(ApiResponse::new(info)))
 }
+async fn renew(
+    State(workspace): State<Workspace>,
+    headers: HeaderMap,
+) -> Result<Response, Problem> {
+    let token = token(&headers).ok_or(AuthError::InvalidSession)?;
+    let renewed = with_session(&workspace, token, WorkspaceAuth::renew_session).await?;
+    let remaining_seconds = renewed.principal.remaining_seconds;
+    Ok((
+        [(
+            header::SET_COOKIE,
+            cookie(&renewed.token, remaining_seconds),
+        )],
+        Json(ApiResponse::new(SessionInfo {
+            username: renewed.principal.username,
+            remaining_seconds,
+        })),
+    )
+        .into_response())
+}
+
 async fn logout(
     State(workspace): State<Workspace>,
     headers: HeaderMap,
 ) -> Result<Response, Problem> {
     if let Some(token) = token(&headers) {
-        match workspace.auth()?.session_authority()?.logout(token) {
+        match with_session(&workspace, token, WorkspaceAuth::logout).await {
             Ok(()) | Err(AuthError::InvalidSession) => {}
             Err(e) => return Err(e.into()),
         }
@@ -128,7 +170,18 @@ async fn forgot_password(
         let permit = throttle::acquire_recovery(&input.username)?;
         super::run_blocking(move || {
             let _permit = permit;
-            workspace.request_recovery(&input.username)
+            if let Some(path) = workspace.request_recovery(&input.username)? {
+                use std::io::Write;
+                // Operators need the path even when informational logs are disabled.
+                if let Err(error) = writeln!(
+                    std::io::stderr().lock(),
+                    "Conctr password recovery — private operator handoff: {}",
+                    path.display()
+                ) {
+                    tracing::warn!(error.kind = ?error.kind(), "auth.recovery_handoff.notice_failed");
+                }
+            }
+            Ok::<_, AuthError>(())
         })
         .await
         .map_err(|_| AuthError::Unavailable)??;
@@ -143,5 +196,6 @@ pub(super) fn router() -> axum::Router<Workspace> {
         .route("/forgot-password", post(forgot_password))
         .route("/first-password", post(first_password))
         .route("/session", post(current))
+        .route("/session/renew", post(renew))
         .route("/logout", post(logout))
 }

@@ -9,6 +9,12 @@ repository = { workspace = true }
 
 [dependencies]
 conctr-auth      = { workspace = true }
+conctr-core      = { workspace = true }
+ring             = "0.17"
+serde_json       = "1"
+tempfile         = "3"
+uuid             = { version = "1", features = ["v7"] }
+zeroize          = "1"
 futures-executor = "0.3"
 sqlx             = { version = "0.8.6",
                      default-features = false,
@@ -16,13 +22,8 @@ sqlx             = { version = "0.8.6",
                         "runtime-tokio",
                         "tls-rustls-ring-native-roots",
                         "postgres",
-                        "mysql",
-                        "any",
+                        "uuid",
                         "migrate",
                         "macros"]
                     }
 tokio            = { version = "1", features = ["rt-multi-thread"] }
-
-[dev-dependencies]
-serde_json = "1"
-tempfile   = "3"

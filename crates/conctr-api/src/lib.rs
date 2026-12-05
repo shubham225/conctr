@@ -12,3 +12,5 @@ pub mod http;
 pub mod response;
 pub mod session;
 pub mod system;
+
+pub mod credentials;

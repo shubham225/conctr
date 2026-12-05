@@ -1,17 +1,45 @@
 use crate::{
-    AuthError, Authority,
+    AuthError, Authority, Principal, Role,
     local_accounts::{LocalAccounts, SetupError},
 };
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Mutex, OnceLock, RwLock, RwLockReadGuard},
 };
 
 /// Local password authentication and the session authority for one workspace.
 pub struct WorkspaceAuth {
     accounts: LocalAccounts,
-    authority: OnceLock<Result<RwLock<Authority>, String>>,
+    authority: OnceLock<RwLock<Authority>>,
     recovery: Mutex<crate::recovery::Recovery>,
+}
+
+/// Owned session metadata that can outlive the authority read lock.
+pub struct SessionPrincipal {
+    /// Current account name.
+    pub username: String,
+    /// Current workspace role.
+    pub role: Role,
+    /// Time until the session expires, in seconds.
+    pub remaining_seconds: u64,
+}
+
+impl From<Principal<'_>> for SessionPrincipal {
+    fn from(principal: Principal<'_>) -> Self {
+        Self {
+            username: principal.username.to_owned(),
+            role: principal.role,
+            remaining_seconds: principal.remaining_seconds,
+        }
+    }
+}
+
+/// A renewed session and its replacement token.
+pub struct RenewedSession {
+    /// Signed token for the existing session.
+    pub token: String,
+    /// Identity and lifetime associated with the replacement token.
+    pub principal: SessionPrincipal,
 }
 
 /// A valid installation invitation requires a new password before issuing a session.
@@ -37,19 +65,23 @@ impl WorkspaceAuth {
             .invitation()
             .map_err(|_| "Cannot read the admin setup file.")?;
         if invitation.is_none() {
-            self.load().map_err(Clone::clone)?;
+            self.load()?;
         }
         Ok(invitation)
     }
 
-    fn load(&self) -> Result<&RwLock<Authority>, &String> {
-        self.authority
-            .get_or_init(|| load_authority(self.accounts.store.as_ref()).map(RwLock::new))
-            .as_ref()
+    fn load(&self) -> Result<&RwLock<Authority>, String> {
+        if let Some(authority) = self.authority.get() {
+            return Ok(authority);
+        }
+        // Publish one authority even if concurrent callers load the account store.
+        // Failed loads leave the slot empty so the next request can retry.
+        let authority = load_authority(self.accounts.store.as_ref())?;
+        Ok(self.authority.get_or_init(|| RwLock::new(authority)))
     }
 
-    /// Pending setup must never cache missing account records.
-    pub fn authority(&self) -> Result<RwLockReadGuard<'_, Authority>, AuthError> {
+    // Pending setup must never cache missing account records.
+    fn authority(&self) -> Result<RwLockReadGuard<'_, Authority>, AuthError> {
         if self
             .accounts
             .invitation()
@@ -64,15 +96,44 @@ impl WorkspaceAuth {
             .map_err(|_| AuthError::Unavailable)
     }
 
-    /// Access sessions already issued by this process without waiting for storage.
-    pub fn session_authority(&self) -> Result<RwLockReadGuard<'_, Authority>, AuthError> {
+    fn session_authority(&self) -> Result<RwLockReadGuard<'_, Authority>, AuthError> {
         self.authority
             .get()
             .ok_or(AuthError::InvalidSession)?
-            .as_ref()
-            .map_err(|_| AuthError::Unavailable)?
             .read()
             .map_err(|_| AuthError::Unavailable)
+    }
+
+    /// Read an issued session without accessing the account store.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an invalid session or unavailable authority.
+    pub fn session_principal(&self, token: &str) -> Result<SessionPrincipal, AuthError> {
+        self.session_authority()?.principal(token).map(Into::into)
+    }
+
+    /// Renew an unexpired session after application activity.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an invalid session or unavailable authority.
+    pub fn renew_session(&self, token: &str) -> Result<RenewedSession, AuthError> {
+        let authority = self.session_authority()?;
+        let (token, principal) = authority.renew_session(token)?;
+        Ok(RenewedSession {
+            token,
+            principal: principal.into(),
+        })
+    }
+
+    /// Revoke an issued session without accessing the account store.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an invalid session or unavailable authority.
+    pub fn logout(&self, token: &str) -> Result<(), AuthError> {
+        self.session_authority()?.logout(token)
     }
 
     /// Validate an invitation or sign in with a provisioned account.
@@ -103,22 +164,28 @@ impl WorkspaceAuth {
     }
 
     /// Generate a private, expiring password for an existing account.
-    pub fn request_recovery(&self, username: &str) -> Result<(), AuthError> {
+    ///
+    /// Returns the path for the operator when a new handoff is created.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the account store or private handoff is unavailable.
+    pub fn request_recovery(&self, username: &str) -> Result<Option<PathBuf>, AuthError> {
         if self
             .accounts
             .invitation()
             .map_err(|_| AuthError::Unavailable)?
             .is_some()
         {
-            return Ok(());
+            return Ok(None);
         }
         let mut recovery = self.recovery.lock().map_err(|_| AuthError::Unavailable)?;
         if self.authority()?.account(username).is_some() {
-            recovery
+            return recovery
                 .issue(&self.accounts.directory, username)
-                .map_err(|_| AuthError::Unavailable)?;
+                .map_err(|_| AuthError::Unavailable);
         }
-        Ok(())
+        Ok(None)
     }
     /// Exchange a temporary password for a permanent password and a new session.
     pub fn set_password(
@@ -250,6 +317,52 @@ mod tests {
             open().login("member", new),
             Ok(PasswordLogin::Session(_))
         ));
+    }
+
+    #[test]
+    fn a_failed_account_load_can_be_retried() {
+        use crate::{Account, AccountStore, Role};
+        use std::{
+            io,
+            sync::atomic::{AtomicBool, Ordering},
+        };
+
+        struct FlakyStore {
+            account: Account,
+            fail_load: AtomicBool,
+        }
+
+        impl AccountStore for FlakyStore {
+            fn provisioned(&self) -> io::Result<bool> {
+                Ok(true)
+            }
+
+            fn load(&self) -> io::Result<Vec<Account>> {
+                if self.fail_load.swap(false, Ordering::Relaxed) {
+                    return Err(io::Error::other("temporary storage failure"));
+                }
+                Ok(vec![self.account.clone()])
+            }
+
+            fn create_first(&self, _: &Account) -> Result<(), SetupError> {
+                Err(SetupError::Denied)
+            }
+
+            fn replace_hash(&self, _: &Account, _: &str) -> Result<(), SetupError> {
+                Err(SetupError::Storage)
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = FlakyStore {
+            account: Account::new("admin".into(), Role::Admin, "workspace test password").unwrap(),
+            fail_load: true.into(),
+        };
+        let accounts =
+            LocalAccounts::with_store(dir.path().to_path_buf(), Box::new(store)).unwrap();
+        let workspace = WorkspaceAuth::new(accounts);
+        assert!(workspace.initialize().is_err());
+        assert!(workspace.initialize().unwrap().is_none());
     }
 
     #[test]

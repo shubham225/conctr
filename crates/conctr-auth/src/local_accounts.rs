@@ -81,7 +81,16 @@ impl LocalAccounts {
         let Some(path) = self.invitation()? else {
             return Ok(false);
         };
-        let secret = fs::read(path)?;
+        let secret = match fs::read(path) {
+            Ok(secret) => secret,
+            // A concurrent completion can remove the file after invitation().
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound && self.invitation()?.is_none() =>
+            {
+                return Ok(false);
+            }
+            Err(error) => return Err(error),
+        };
         Ok(username == "admin"
             && secret.len() == 32
             && bool::from(secret.ct_eq(password.as_bytes())))
@@ -113,10 +122,26 @@ impl LocalAccounts {
 /// Public errors contain no password or hash.
 #[derive(Debug)]
 pub enum SetupError {
+    /// The temporary password was rejected.
     Denied,
+    /// The new password does not satisfy the password policy.
     Invalid(&'static str),
+    /// The account store or handoff could not be accessed.
     Storage,
 }
+
+impl std::fmt::Display for SetupError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Denied => "Password setup denied",
+            Self::Invalid(message) => message,
+            Self::Storage => "Password setup storage unavailable",
+        })
+    }
+}
+
+impl std::error::Error for SetupError {}
+
 impl From<io::Error> for SetupError {
     fn from(_: io::Error) -> Self {
         Self::Storage

@@ -59,7 +59,7 @@ impl Route {
 
 #[component]
 fn Credentials() -> Element {
-    rsx! { UnavailablePage { route: Route::Credentials {} } }
+    rsx! { crate::credentials::CredentialCatalog {} }
 }
 
 #[component]
@@ -121,8 +121,8 @@ fn Help() -> Element {
 fn UnavailablePage(route: Route) -> Element {
     rsx! {
         div { class: "grid gap-2",
-            h1 { class: "text-2xl font-semibold", "{route.label()}" }
-            p { class: "text-sm text-muted-foreground", "This page is under development." }
+            h1 { class: "text-balance text-3xl font-semibold", "{route.label()}" }
+            p { class: "text-sm text-muted-foreground", "This page is under development" }
         }
     }
 }
@@ -131,7 +131,7 @@ fn UnavailablePage(route: Route) -> Element {
 fn NotFound(segments: Vec<String>) -> Element {
     rsx! {
         div { class: "grid gap-2",
-            h1 { class: "text-2xl font-semibold", "Page not found" }
+            h1 { class: "text-balance text-3xl font-semibold", "Page not found" }
             p { class: "text-sm text-muted-foreground", "Check the address or return to Dashboard." }
             Link {
                 to: Route::Dashboard {},

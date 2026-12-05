@@ -19,8 +19,11 @@ public component API, update the README that developers use for that task.
 - For Dioxus, inherit the workspace version and enable only the features in use.
   Use components, signals and current hooks. Match initial server and client
   markup. See the [Dioxus 0.7 guide](https://dioxuslabs.com/learn/0.7).
-- Reuse the UI library and design kit. For shared icons, keep paired color and
-  monochrome SVGs, named asset handles, design inventory and gallery in sync.
+- Build Dioxus interfaces with [`conctr-ui-dioxus`](crates/conctr-ui-dioxus/README.md)
+  components. Use Tailwind utilities and shared theme tokens for layout and
+  composition. Add missing reusable controls to the UI library and showcase them
+  in the design kit. Keep paired color and monochrome SVGs, named asset handles,
+  design inventory and gallery in sync for shared icons.
   Check keyboard access, light and dark themes, and reduced motion for UI changes.
 - Use the manifest formatting, scratch directory and low-memory workflow in
   [engineering learnings](docs/development/learnings.md). Run the smallest

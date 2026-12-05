@@ -16,8 +16,12 @@ Use a source path or a focused test to support claims about implementation.
 Describe suggestions for the integration runtime as proposals until the team
 adopts them. Keep user-facing behavior and design-kit demonstrations distinct.
 
-For Dioxus changes, use Rust components with `rsx!` and follow the theming
-guide for Tailwind utilities and scoped styles. Check responsive layouts and
+For Dioxus changes, compose the existing [Conctr UI components](../../crates/conctr-ui-dioxus/README.md)
+with `rsx!`. Use the components' built-in styling and Tailwind utilities with
+shared theme tokens for page layout, spacing and responsive behavior. Put new
+reusable controls in the UI library and add a design-kit example. Keep product
+page styling in Tailwind classes. Use the [shared CSS build](../development/theming.md)
+to regenerate the bundle when utilities change. Check responsive layouts and
 keyboard focus on the affected renderer. Start verification with a focused
 `cargo check --message-format=short` or a relevant `dx check`.
 

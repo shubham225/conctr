@@ -39,12 +39,7 @@ fn interpolate(
             Some((name, fallback)) => (name, Some(fallback)),
             None => (expression, None),
         };
-        let mut chars = name.bytes();
-        if !chars
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
-            || !chars.all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        {
+        if !valid_name(name) {
             return Err(ConfigError::Placeholder);
         }
         result.push_str(prefix);
@@ -62,6 +57,14 @@ fn interpolate(
     }
     result.push_str(remaining);
     Ok(result)
+}
+
+pub(super) fn valid_name(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    bytes
+        .next()
+        .is_some_and(|byte| byte.is_ascii_alphabetic() || byte == b'_')
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
 #[cfg(test)]

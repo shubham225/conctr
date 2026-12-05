@@ -1,8 +1,14 @@
 //! JSON contracts shared by HTTP clients and the management API.
 use serde::{Deserialize, Serialize};
 
+/// Successful management response, including an explicit payload.
 #[derive(Deserialize, Serialize)]
 pub struct ApiResponse<T> {
+    /// Endpoint payload. An absent resource is encoded as an explicit null.
+    #[serde(
+        bound(deserialize = "T: Deserialize<'de>"),
+        deserialize_with = "Deserialize::deserialize"
+    )]
     pub data: T,
     #[serde(default, skip_serializing_if = "ResponseMeta::is_empty")]
     pub meta: ResponseMeta,
@@ -61,6 +67,14 @@ pub struct FieldError {
 mod tests {
     use super::*;
     use serde_json::{json, to_value};
+    #[test]
+    fn optional_payload_still_requires_data() {
+        assert!(serde_json::from_str::<ApiResponse<Option<String>>>("{}").is_err());
+        let response =
+            serde_json::from_str::<ApiResponse<Option<String>>>(r#"{"data":null}"#).unwrap();
+        assert_eq!(response.data, None);
+    }
+
     #[test]
     fn metadata_is_sparse_and_execution_state_stays_in_data() {
         for state in ["queued", "failed", "partial_success"] {

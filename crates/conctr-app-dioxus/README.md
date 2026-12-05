@@ -1,12 +1,13 @@
 # Shared Conctr app
 
-The web, desktop and mobile launchers share a responsive sidebar and session theme toggle.
+The web and desktop launchers share a responsive sidebar and session theme toggle.
 Use the header control to collapse the sidebar or open the drawer on narrow screens.
+Select the Conctr logo to open Dashboard. The expanded sidebar also shows the app version.
 Dashboard loads server build details from `GET /api/v1/system/details`.
 The header breadcrumb shows the current page and links back to Dashboard from other
 destinations on larger screens. The first keyboard stop skips to the page content.
-The sidebar footer identifies the signed-in user and provides Profile,
-Notifications and Log out. The shared sign-in screen protects direct navigation
+The sidebar footer places Settings and Help above the account menu, which
+provides Profile, Notifications and Log out. The shared sign-in screen protects direct navigation
 to every product page. See [account setup and API security](../conctr-api-dioxus/README.md).
 
 | Navigation group | Destinations |
@@ -16,12 +17,18 @@ to every product page. See [account setup and API security](../conctr-api-dioxus
 | Message transformation | Field mappings (`/mappings`), Transformers (`/transformers`) |
 | Channels and routing | Channels and queues (`/queues`), Workflow pipeline (`/pipelines`) |
 | Operations | History (`/runs`) |
-| Administration | Settings (`/settings`), Help (`/help`) |
+| Sidebar footer | Settings (`/settings`), Help (`/help`) |
 | User menu | Profile (`/profile`), Notifications (`/notifications`) |
 
-Dashboard displays live system details. The other named destinations say they are
-under development. The login URL redirects to Dashboard, where the session gate handles
+Dashboard displays live system details. Credentials lets workspace administrators
+search saved outbound authentication in a table. Use **New credential** or
+**Edit** to open the dialog for creating, renaming, rotating or deleting
+credentials. Saved values are write-only in the editor. The remaining named destinations are under
+development. The login URL redirects to Dashboard, where the session gate handles
 access. See the [routes](src/routes.rs) and [app entry points](src/lib.rs).
+
+Keyboard, pointer and scroll activity renews the workspace session. Sessions
+expire after 15 minutes without renewal.
 
 Session-check failures appear in the shared toast viewport on the sign-in screen.
 
@@ -43,6 +50,12 @@ theme switch. Verify desktop behavior in the
 ## Contributing
 
 See the [contributing guide](../../CONTRIBUTING.md) for the workspace workflow.
+
+## Native API configuration
+
+Set `CONCTR_NATIVE_API_ORIGIN` to the server's HTTPS origin, such as
+`https://workspace.example`. An optional trailing slash is accepted. Configure
+the origin before launching the native renderer.
 
 ## Logging
 

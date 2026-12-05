@@ -30,10 +30,31 @@ async fn checked(response: ClientResponse) -> Result<ClientResponse, ServerFnErr
     if response.status().is_success() {
         return Ok(response);
     }
-    let problem: ProblemDetails = response.json().await?;
+    let is_problem = response
+        .headers()
+        .get(http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value.split(';').next().is_some_and(|media_type| {
+                media_type
+                    .trim()
+                    .eq_ignore_ascii_case("application/problem+json")
+            })
+        });
+    let problem = if is_problem {
+        response.json::<ProblemDetails>().await.ok()
+    } else {
+        None
+    };
+    let message = problem
+        .filter(|problem| problem.status == code)
+        .map_or_else(
+            || "The management request failed.".into(),
+            |problem| problem.detail,
+        );
     Err(ServerFnError::ServerError {
         code,
-        message: problem.detail,
+        message,
         details: None,
     })
 }
@@ -66,6 +87,10 @@ pub async fn first_password(
 pub async fn current_session() -> Result<Option<SessionInfo>, ServerFnError> {
     data("/auth/session", ()).await
 }
+/// Renew the current cookie-backed session after application activity.
+pub async fn renew_session() -> Result<SessionInfo, ServerFnError> {
+    data("/auth/session/renew", ()).await
+}
 /// Revoke the active session and clear its cookie.
 pub async fn logout() -> Result<(), ServerFnError> {
     post("/auth/logout", ()).await.map(drop)
@@ -90,4 +115,91 @@ pub async fn forgot_password(username: String) -> Result<(), ServerFnError> {
     )
     .await
     .map(drop)
+}
+
+pub use conctr_api::credentials::{
+    CreateCredential, CredentialId, CredentialKind, CredentialMaterial, CredentialSummary, Secret,
+    UpdateCredential,
+};
+
+/// Credential summaries and the continuation cursor.
+pub struct CredentialPage {
+    pub items: Vec<CredentialSummary>,
+    pub next: Option<CredentialId>,
+}
+
+/// Fetch a page of credential summaries, optionally filtered by name.
+pub async fn credentials(
+    search: &str,
+    after: Option<CredentialId>,
+) -> Result<CredentialPage, ServerFnError> {
+    let mut query = url::form_urlencoded::Serializer::new(String::new());
+    if !search.is_empty() {
+        query.append_pair("search", search);
+    }
+    if let Some(after) = after {
+        query.append_pair("after", &after.to_string());
+    }
+    let query = query.finish();
+    let path = if query.is_empty() {
+        "/credentials".into()
+    } else {
+        format!("/credentials?{query}")
+    };
+    let response = ClientRequest::new(http::Method::GET, api_path(&path), &())
+        .send_empty_body()
+        .await?;
+    let response = checked(response)
+        .await?
+        .json::<ApiResponse<Vec<CredentialSummary>>>()
+        .await?;
+    let next = response
+        .meta
+        .page
+        .and_then(|page| page.next_cursor)
+        .map(|cursor| cursor.parse())
+        .transpose()
+        .map_err(|_| ServerFnError::new("Invalid credential cursor."))?;
+    Ok(CredentialPage {
+        items: response.data,
+        next,
+    })
+}
+
+/// Create a credential and return its public summary.
+pub async fn create_credential(
+    input: CreateCredential,
+) -> Result<CredentialSummary, ServerFnError> {
+    data("/credentials", input).await
+}
+
+/// Rename or replace a credential and return its public summary.
+pub async fn update_credential(
+    id: CredentialId,
+    input: UpdateCredential,
+) -> Result<CredentialSummary, ServerFnError> {
+    let response = ClientRequest::new(
+        http::Method::PUT,
+        api_path(&format!("/credentials/{id}")),
+        &(),
+    )
+    .send_json(&input)
+    .await?;
+    Ok(checked(response)
+        .await?
+        .json::<ApiResponse<CredentialSummary>>()
+        .await?
+        .data)
+}
+
+/// Remove a credential from the catalog.
+pub async fn delete_credential(id: CredentialId) -> Result<(), ServerFnError> {
+    let response = ClientRequest::new(
+        http::Method::DELETE,
+        api_path(&format!("/credentials/{id}")),
+        &(),
+    )
+    .send_empty_body()
+    .await?;
+    checked(response).await.map(drop)
 }

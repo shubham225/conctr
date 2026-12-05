@@ -117,7 +117,7 @@ changing a server setting.
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
-| `CONCTR_DATABASE_URL` | Server | Required database URL. Use `postgresql://` for PostgreSQL or `mysql://` for MariaDB. |
+| `CONCTR_DATABASE_URL` | Server | Required database URL. Use a PostgreSQL connection URL. |
 | `CONCTR_PUBLIC_ORIGIN` | Server | HTTPS origin used by browsers for remote access. Leave blank for local development. |
 | `CONCTR_NATIVE_API_ORIGIN` | Desktop client build | HTTPS address of the server. Set before building a desktop release. |
 

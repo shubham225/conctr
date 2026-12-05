@@ -47,7 +47,7 @@ impl std::error::Error for InitError {}
 /// Owns the resources needed to flush file logs and release the writer lock.
 #[must_use = "keep the logging guard alive until the application shuts down"]
 pub struct LoggingGuard {
-    _rolling: Option<rolling::RollingGuard>,
+    _rolling: Option<tracing_appender::non_blocking::WorkerGuard>,
 }
 
 /// Install the process subscriber before starting the application.
@@ -165,13 +165,48 @@ mod tests {
             }
         });
         drop(guard);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            match rolling::open(&settings) {
+                Ok(_) => break,
+                Err(InitError::FileInUse) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                Err(error) => panic!("Cannot reopen rolling logs: {error}"),
+            }
+        }
         for (name, sequence) in [("conctr.log", 4), ("conctr.log.1", 3), ("conctr.log.2", 2)] {
             let text = fs::read_to_string(settings.directory.join(name)).unwrap();
             let event: serde_json::Value = serde_json::from_str(&text).unwrap();
             assert_eq!(event["fields"]["sequence"], sequence);
         }
         assert!(!settings.directory.join("conctr.log.3").exists());
-        assert!(rolling::open(&settings).is_ok());
+    }
+
+    #[test]
+    fn opening_with_a_lower_archive_limit_prunes_only_rolling_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let settings = LoggingConfig {
+            directory: directory.path().to_path_buf(),
+            max_archives: 1,
+            ..LoggingConfig::default()
+        };
+        for name in [
+            "conctr.log.1",
+            "conctr.log.2",
+            "conctr.log.3",
+            "conctr.log.03",
+            "conctr.log.other",
+        ] {
+            std::fs::write(directory.path().join(name), "").unwrap();
+        }
+        let (_writer, _guard) = rolling::open(&settings).unwrap();
+        for name in ["conctr.log.1", "conctr.log.03", "conctr.log.other"] {
+            assert!(directory.path().join(name).exists());
+        }
+        for name in ["conctr.log.2", "conctr.log.3"] {
+            assert!(!directory.path().join(name).exists());
+        }
     }
 
     #[test]

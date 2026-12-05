@@ -1,6 +1,8 @@
 # `conctr-core`
 
-This workspace crate contains a starter function and a smoke test.
+This workspace crate defines outbound credential IDs, authentication material,
+and validation rules. Management clients use the summary type. Endpoint
+execution can resolve the stable ID through the storage repository.
 
 ## Proposed scope
 

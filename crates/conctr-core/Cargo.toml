@@ -8,3 +8,8 @@ publish    = { workspace = true }
 repository = { workspace = true }
 
 [dependencies]
+http    = "1"
+serde   = { workspace = true }
+url     = "2"
+uuid    = { version = "1", features = ["serde"] }
+zeroize = "1"

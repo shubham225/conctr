@@ -38,7 +38,6 @@ pub use date_time_picker::DateTimePicker;
 #[cfg(feature = "showcase")]
 pub mod demos;
 
-
 pub mod visual_mapping;
 pub use visual_mapping::{
     FieldLink, FieldTransform, MappingSchema, PayloadFormat, SchemaField, VisualFieldMapper,

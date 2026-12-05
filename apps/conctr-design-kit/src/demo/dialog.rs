@@ -1,11 +1,13 @@
 use conctr_ui_dioxus::ui::{
     badge::{Badge, BadgeVariant},
+    button::{Button, ButtonVariant},
     dialog::*,
 };
 use dioxus::prelude::*;
 
 #[component]
 pub fn DialogDemo() -> Element {
+    let mut reviewing = use_signal(|| false);
     rsx! {
         div { class: "flex flex-wrap gap-2",
             for (label, size) in [("Small", DialogSize::Sm), ("Medium", DialogSize::Md), ("Large", DialogSize::Lg), ("Extra large", DialogSize::Xl)] {
@@ -29,6 +31,23 @@ pub fn DialogDemo() -> Element {
                             }
                         }
                         DialogFooter { DialogClose { "Close" } }
+                    }
+                }
+            }
+            Button { variant: ButtonVariant::Outline, onclick: move |_| reviewing.set(true), "Controlled dialog" }
+            ModalDialog {
+                id: "gallery-controlled-dialog",
+                label: "Review connection",
+                open: reviewing(),
+                on_cancel: move |_| reviewing.set(false),
+                DialogBody {
+                    DialogHeader { class: "text-start",
+                        DialogTitle { "Review connection" }
+                        DialogDescription { "Confirm the selected settings for Orders to ERP." }
+                    }
+                    DialogFooter {
+                        Button { variant: ButtonVariant::Outline, onclick: move |_| reviewing.set(false), "Cancel" }
+                        Button { onclick: move |_| reviewing.set(false), "Confirm" }
                     }
                 }
             }

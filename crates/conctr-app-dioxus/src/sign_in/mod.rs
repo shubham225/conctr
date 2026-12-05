@@ -4,7 +4,7 @@ use crate::Route;
 mod form;
 mod recovery_form;
 mod scenes;
-use conctr_api_dioxus::{SessionInfo, current_session};
+use conctr_api_dioxus::{SessionInfo, current_session, renew_session};
 use conctr_ui_dioxus::{
     assets::images,
     composed::loading::ConctrLoader,
@@ -15,6 +15,7 @@ use conctr_ui_dioxus::{
 };
 use dioxus::prelude::*;
 use form::LoginForm;
+use web_time::{Duration, Instant};
 
 #[css_module("/src/sign_in/style.css")]
 struct Styles;
@@ -35,16 +36,16 @@ pub(super) fn SessionGate() -> Element {
         document::Stylesheet { href: CSS }
         document::Title { "Sign in · Conctr" }
         ThemeProvider { theme: Theme::Light,
-            div { class: Styles::screen.inner,
+            div { class: "flex min-h-svh flex-col bg-card",
                 {titlebar}
                 if !ready() {
                   SessionCheck { ready }
                 } else {
-                  main { class: Styles::panel.inner,
+                  main { class: "grid flex-1 grid-cols-[minmax(0,1.42fr)_minmax(21rem,1fr)] [@media(max-width:46.25rem)]:grid-cols-1",
                     scenes::ScenePanel {}
-                    section { class: Styles::pane.inner,
-                      div { class: Styles::form_box.inner,
-                        img { class: Styles::mark.inner, alt: "", src: images::HUB }
+                    section { class: "grid place-items-center px-8 py-12 [@media(max-width:46.25rem)]:px-6 [@media(max-width:46.25rem)]:py-8 [&_h1]:text-2xl",
+                      div { class: "grid w-full max-w-[23rem] gap-6",
+                        img { class: "size-12", alt: "", src: images::HUB }
                         LoginForm {}
                       }
                     }
@@ -92,18 +93,82 @@ fn SessionCheck(mut ready: Signal<bool>) -> Element {
 
 #[component]
 fn SignedIn(remaining_seconds: u64) -> Element {
+    const ACTIVITY_INTERVAL: Duration = Duration::from_secs(30);
     let mut session = use_context::<SessionState>();
-    // Unmounting this component cancels its timer. The API independently
-    // checks the deadline on every request, even when this window is asleep.
+    let mut activity = use_signal(|| false);
+
+    // One task serializes renewals. Idle tabs also recheck at expiry, since
+    // another tab may have renewed the same cookie.
     use_future(move || async move {
-        #[cfg(target_arch = "wasm32")]
-        gloo_timers::future::TimeoutFuture::new(
-            (remaining_seconds.saturating_mul(1000)).min(u32::MAX as u64) as u32,
-        )
-        .await;
-        #[cfg(not(target_arch = "wasm32"))]
-        tokio::time::sleep(std::time::Duration::from_secs(remaining_seconds)).await;
-        session.set(None);
+        let mut deadline = Instant::now() + Duration::from_secs(remaining_seconds);
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            // Leave time to renew a nearly expired cookie, including after a reload.
+            let lead = Duration::from_secs(240);
+            let delay = if remaining > lead {
+                (remaining - lead).min(ACTIVITY_INTERVAL)
+            } else {
+                remaining
+            };
+            wait(delay).await;
+
+            let active = *activity.peek();
+            if active {
+                activity.set(false);
+                match renew_session().await {
+                    Ok(info) => {
+                        deadline = Instant::now() + Duration::from_secs(info.remaining_seconds);
+                        continue;
+                    }
+                    Err(ServerFnError::ServerError { code: 401, .. }) => {
+                        session.set(None);
+                        break;
+                    }
+                    Err(_) => {
+                        // Retry activity after transient network failures.
+                        activity.set(true);
+                    }
+                }
+            }
+            if Instant::now() >= deadline {
+                match current_session().await {
+                    Ok(Some(info)) if info.remaining_seconds > 0 => {
+                        deadline = Instant::now() + Duration::from_secs(info.remaining_seconds);
+                    }
+                    _ => {
+                        // Input received during the check can only renew a valid cookie.
+                        session.set(None);
+                        break;
+                    }
+                }
+            }
+        }
     });
-    rsx! { Router::<Route> {} }
+
+    rsx! {
+        div {
+            class: "contents",
+            onkeydown: move |_| activity.set(true),
+            onpointerdown: move |_| activity.set(true),
+            onpointermove: move |_| {
+                if !*activity.peek() {
+                    activity.set(true);
+                }
+            },
+            onwheel: move |_| activity.set(true),
+            Router::<Route> {}
+        }
+    }
+}
+
+async fn wait(duration: Duration) {
+    #[cfg(target_arch = "wasm32")]
+    gloo_timers::future::TimeoutFuture::new(
+        u32::try_from(duration.as_millis())
+            .unwrap_or(u32::MAX)
+            .max(1),
+    )
+    .await;
+    #[cfg(not(target_arch = "wasm32"))]
+    tokio::time::sleep(duration).await;
 }

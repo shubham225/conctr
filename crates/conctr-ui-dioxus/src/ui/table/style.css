@@ -1,5 +1,3 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · depth: full · signature: quiet data rows · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S3 R5 V3 · weakest: S; row actions and content lead, with the header and selection on distinct surfaces. */
 .cn-body [data-name="TableWrapper"], .cn-body [data-name="DataGrid"], .cn-data-panel {
   min-width:0; overflow:auto; background:var(--cn-surface); color:var(--cn-text);
   border:1px solid var(--cn-border); border-radius:var(--cn-radius-lg);

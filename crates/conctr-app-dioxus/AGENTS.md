@@ -6,8 +6,10 @@
 - Use `conctr-api-dioxus` for management requests. Keep session presentation in
   the app and authorization checks on the server. Pass OS controls in through
   the launcher's title-bar slot.
-- Reuse library controls and compositions. For page-specific styles, follow the
-  [sign-in example](src/sign_in/style.css) and [theming guide](../../docs/development/theming.md).
+- Use `conctr-ui-dioxus` controls and compositions with their built-in styling.
+  Compose pages with Tailwind utilities and shared theme tokens. Add any missing
+  reusable controls to the UI library. Follow the
+  [theming guide](../../docs/development/theming.md) for the shared Tailwind build.
 - Verify direct navigation through sign-in and the affected page after login.
   For shell changes, check the sidebar, narrow layout and theme switch. Confirm
   callers before removing routes or public app entry points.

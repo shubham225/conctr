@@ -61,17 +61,6 @@ Escape a literal colon as `\:` and a backslash as `\\`. Verify the connection
 with `psql -X -w -h 127.0.0.1 -U conctr-admin -d conctr -c 'SELECT current_user'`.
 Restart Conctr. SQLx applies schema migrations automatically.
 
-### Switching database engines
-
-Conctr requires `CONCTR_DATABASE_URL`. To use MariaDB, provision a database and
-user with schema and data privileges, set the URL to
-`mysql://USER:PASSWORD@HOST:3306/DATABASE` in the private server environment,
-and restart. URL-encode special characters in credentials embedded in a URL.
-The URL selects the SQLx driver and matching migrations. Transfer current account
-records, including IDs, roles and password hashes, when moving an existing
-installation between engines. The target installation must also retain its
-provisioning state from `conctr_auth_installation`.
-
 Accounts are stored in the selected database. The OS user's Conctr configuration
 directory holds the private initial-admin invitation and temporary password
 recovery handoffs.
@@ -82,7 +71,7 @@ trusted reverse proxy, and keep the backend private. Allow only the product's
 origin to call the API from browsers. Never log password request bodies, cookies
 or password handoff contents. Keep handoffs outside public assets.
 
-For a packaged desktop or mobile launcher, set `CONCTR_NATIVE_API_ORIGIN` in the
+For a packaged desktop launcher, set `CONCTR_NATIVE_API_ORIGIN` in the
 workspace-root `.env` or build environment to the HTTPS address of this same
 fullstack server. The native build includes only this public setting from the file.
 Native release launchers require this setting. Native debug builds also support
@@ -112,7 +101,7 @@ account's previous sessions. Other accounts keep their sessions.
    the Argon2id hash on a blocking worker. Each process allows two concurrent
    verifications. Each rolling minute permits ten attempts per username and
    120 attempts across the installation.
-2. Conctr issues a signed, 15-minute JWT in a host-only, Secure, HttpOnly,
+2. Conctr issues a signed JWT with a 15-minute idle window in a host-only, Secure, HttpOnly,
    SameSite=Strict cookie. The session lookup returns the username and remaining lifetime. Dioxus
    attaches its custom request header, and browsers send their origin on POST.
    The server checks both for browser calls. A native HTTP client uses its cookie jar.
@@ -121,7 +110,7 @@ account's previous sessions. Other accounts keep their sessions.
    The client calls `/api/v1/auth/session` to restore the UI after a refresh.
 4. Log out calls `/api/v1/auth/logout`, revokes the session ID and clears the
    cookie. Restarting the server rotates its randomly generated signing key and
-   clears every session. Expiry requires signing in again.
+   clears every session. An idle session requires signing in again.
 
 The Dioxus client calls the management router hosted by the product launcher.
 Other frontends can use the same cookie and JSON endpoints. See the
