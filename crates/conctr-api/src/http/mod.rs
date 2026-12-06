@@ -70,8 +70,7 @@ async fn handle_request(State(workspace): State<Workspace>, req: Request, next: 
         http.response.status_code = tracing::field::Empty,
         duration_ms = tracing::field::Empty,
     );
-    let request_span = span.clone();
-    async move {
+    let mut response = async move {
         let mut response = if request::allowed(req.headers(), workspace.public_origin.as_deref()) {
             next.run(req).await
         } else {
@@ -99,29 +98,32 @@ async fn handle_request(State(workspace): State<Workspace>, req: Request, next: 
             }
         }
         response
-            .headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-        let status = response.status().as_u16();
-        let duration_ms = (started.elapsed().as_secs_f64() * 1_000_000.0).round() / 1_000.0;
-        request_span.record("http.response.status_code", status);
-        request_span.record("duration_ms", duration_ms);
-        let request_id = id.to_str().unwrap_or_default();
-        let route = route.as_ref().map_or("unmatched", MatchedPath::as_str);
-        if response.status().is_server_error() {
-            tracing::error!(request_id, http.request.method = %method, http.route = route,
-                http.response.status_code = status, duration_ms, "management.request.failed");
-        } else if response.status().is_client_error() {
-            tracing::warn!(request_id, http.request.method = %method, http.route = route,
-                http.response.status_code = status, duration_ms, "management.request.rejected");
-        } else {
-            tracing::info!(request_id, http.request.method = %method, http.route = route,
-                http.response.status_code = status, duration_ms, "management.request.completed");
-        }
-        response.headers_mut().insert("x-request-id", id);
-        response
     }
-    .instrument(span)
-    .await
+    .instrument(span.clone())
+    .await;
+
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    let status = response.status().as_u16();
+    let duration_ms = (started.elapsed().as_secs_f64() * 1_000_000.0).round() / 1_000.0;
+    span.record("http.response.status_code", status);
+    span.record("duration_ms", duration_ms);
+    // The summary carries its own fields for log formatters.
+    let request_id = id.to_str().unwrap_or_default();
+    let route = route.as_ref().map_or("unmatched", MatchedPath::as_str);
+    if response.status().is_server_error() {
+        tracing::error!(request_id, http.request.method = %method, http.route = route,
+            http.response.status_code = status, duration_ms, "management.request.failed");
+    } else if response.status().is_client_error() {
+        tracing::warn!(request_id, http.request.method = %method, http.route = route,
+            http.response.status_code = status, duration_ms, "management.request.rejected");
+    } else {
+        tracing::info!(request_id, http.request.method = %method, http.route = route,
+            http.response.status_code = status, duration_ms, "management.request.completed");
+    }
+    response.headers_mut().insert("x-request-id", id);
+    response
 }
 
 // Password hashing and file operations run off the async executor. Carry the

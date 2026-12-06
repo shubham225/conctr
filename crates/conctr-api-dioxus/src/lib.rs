@@ -66,7 +66,7 @@ async fn data<T: DeserializeOwned>(path: &str, body: impl Serialize) -> Result<T
 pub async fn login(username: String, password: String) -> Result<LoginOutcome, ServerFnError> {
     data("/auth/login", Login { username, password }).await
 }
-/// Redeem the installation invitation and start the admin session.
+/// Redeem a temporary password and start a session for the named account.
 pub async fn first_password(
     username: String,
     temporary: String,
@@ -75,7 +75,7 @@ pub async fn first_password(
     post(
         "/auth/first-password",
         FirstPassword {
-            username: Some(username),
+            username,
             temporary,
             password,
         },

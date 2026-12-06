@@ -35,8 +35,7 @@ fn exports_quoted_paths_and_transform_configuration() {
         id: "one".into(),
         source: s.fields[0].path.clone(),
         target: t.fields[0].path.clone(),
-        transform: Some(FieldTransform::ToNumber),
-        transforms: vec![],
+        transforms: vec!["to_number".into()],
     }];
     let yaml = mapping_yaml(&s, &t, &links).unwrap();
     assert!(yaml.contains("apiVersion: conctr.dev/v1alpha1"));
@@ -119,8 +118,7 @@ fn draft() -> MappingDraft {
             id: "one".into(),
             source: source.fields[0].path.clone(),
             target: target.fields[0].path.clone(),
-            transform: Some(FieldTransform::Trim),
-            transforms: vec!["custom:format".into(), "uppercase".into()],
+            transforms: vec!["trim".into(), "custom:format".into(), "uppercase".into()],
         }],
         source,
         target,
@@ -173,14 +171,21 @@ fn rejects_empty_or_duplicate_nodes_and_keeps_custom_transform_order() {
             )
             .is_err()
     );
-    let pipeline = d.links[0].pipeline();
-    assert_eq!(pipeline, vec!["trim", "custom:format", "uppercase"]);
+    assert_eq!(
+        d.links[0].transforms,
+        vec!["trim", "custom:format", "uppercase"]
+    );
     let yaml = mapping_yaml(&d.source, &d.target, &d.links).unwrap();
     assert!(yaml.find("\"trim\"").unwrap() < yaml.find("\"custom:format\"").unwrap());
-    let decoded: FieldLink =
-        serde_json::from_str(r#"{"id":"old","source":"a","target":"b","transform":"trim"}"#)
-            .unwrap();
-    assert_eq!(decoded.pipeline(), vec!["trim"]);
+    let encoded = serde_json::to_string(&d.links[0]).unwrap();
+    let decoded: FieldLink = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(decoded, d.links[0]);
+    assert!(
+        serde_json::from_str::<FieldLink>(
+            r#"{"id":"old","source":"a","target":"b","transform":"trim"}"#
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -197,7 +202,6 @@ fn editor_updates_paths_and_reorders_without_changing_link_semantics() {
             id: "stable".into(),
             source: old.clone(),
             target: destination,
-            transform: None,
             transforms: vec!["custom".into(), "trim".into()],
         }],
     };
@@ -224,7 +228,7 @@ fn editor_updates_paths_and_reorders_without_changing_link_semantics() {
         )
         .unwrap();
     assert_eq!(draft.source.fields.last().unwrap().path, node.path);
-    assert_eq!(draft.links[0].pipeline(), ["custom", "trim"]);
+    assert_eq!(draft.links[0].transforms, ["custom", "trim"]);
     let encoded = serde_json::to_string(&draft).unwrap();
     assert_eq!(
         serde_json::from_str::<MappingDraft>(&encoded).unwrap(),

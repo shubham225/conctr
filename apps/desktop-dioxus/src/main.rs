@@ -1,49 +1,38 @@
-#[cfg(not(any(feature = "desktop", feature = "server")))]
-use conctr_app_dioxus::App;
-#[cfg(feature = "desktop")]
+#[cfg(all(feature = "desktop", not(feature = "server")))]
 use dioxus::prelude::*;
 
+#[cfg(feature = "server")]
 fn main() -> Result<(), String> {
-    #[cfg(feature = "server")]
-    {
-        let config = conctr_config::load_server().map_err(|err| err.to_string())?;
-        let _logging_guard =
-            conctr_observability::init(&config.logging).map_err(|err| err.to_string())?;
-        conctr_app_dioxus::serve_workspace(&config.workspace)
-    }
-    #[cfg(not(feature = "server"))]
-    {
-        #[cfg(not(target_arch = "wasm32"))]
-        let _logging_guard = {
-            let logging = conctr_config::load_logging().map_err(|err| err.to_string())?;
-            conctr_observability::init(&logging).map_err(|err| err.to_string())?
-        };
-        #[cfg(target_arch = "wasm32")]
-        dioxus::logger::initialize_default();
+    let config = conctr_config::load_server().map_err(|err| err.to_string())?;
+    let _logging_guard =
+        conctr_observability::init(&config.logging).map_err(|err| err.to_string())?;
+    conctr_app_dioxus::serve_workspace(&config.workspace)
+}
 
-        #[cfg(all(feature = "desktop", not(feature = "server")))]
-        conctr_app_dioxus::configure_native_api()?;
+#[cfg(all(feature = "desktop", not(feature = "server")))]
+fn main() -> Result<(), String> {
+    let logging = conctr_config::load_logging().map_err(|err| err.to_string())?;
+    let _logging_guard = conctr_observability::init(&logging).map_err(|err| err.to_string())?;
+    conctr_app_dioxus::configure_native_api()?;
 
-        #[cfg(feature = "desktop")]
-        dioxus::LaunchBuilder::desktop()
-            .with_cfg(
-                dioxus::desktop::Config::new().with_menu(None).with_window(
-                    dioxus::desktop::tao::window::WindowBuilder::new()
-                        .with_title("Conctr")
-                        .with_window_icon(Some(window_icon()?))
-                        .with_decorations(false)
-                        .with_inner_size(dioxus::desktop::tao::dpi::LogicalSize::new(1200.0, 800.0))
-                        .with_min_inner_size(dioxus::desktop::tao::dpi::LogicalSize::new(
-                            480.0, 400.0,
-                        )),
-                ),
-            )
-            .launch(DesktopApp);
+    dioxus::LaunchBuilder::desktop()
+        .with_cfg(
+            dioxus::desktop::Config::new().with_menu(None).with_window(
+                dioxus::desktop::tao::window::WindowBuilder::new()
+                    .with_title("Conctr")
+                    .with_window_icon(Some(window_icon()?))
+                    .with_decorations(false)
+                    .with_inner_size(dioxus::desktop::tao::dpi::LogicalSize::new(1200.0, 800.0))
+                    .with_min_inner_size(dioxus::desktop::tao::dpi::LogicalSize::new(480.0, 400.0)),
+            ),
+        )
+        .launch(DesktopApp);
+    Ok(())
+}
 
-        #[cfg(not(any(feature = "desktop", feature = "server")))]
-        dioxus::launch(App);
-        Ok(())
-    }
+#[cfg(not(any(feature = "desktop", feature = "server")))]
+fn main() -> Result<(), String> {
+    Err("Enable the desktop feature or launch with dx serve --platform desktop.".into())
 }
 
 #[cfg(all(feature = "desktop", not(feature = "server")))]
@@ -57,14 +46,14 @@ fn window_icon() -> Result<dioxus::desktop::tao::window::Icon, String> {
         .map_err(|error| format!("Could not create the Conctr window icon: {error}"))
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(all(feature = "desktop", not(feature = "server")))]
 #[component]
 fn DesktopApp() -> Element {
     rsx! { conctr_app_dioxus::AppWithTitlebar { window_titlebar: rsx! { WindowTitlebar {} } } }
 }
 
 /// Actual OS operations remain in the native adapter.
-#[cfg(feature = "desktop")]
+#[cfg(all(feature = "desktop", not(feature = "server")))]
 #[component]
 fn WindowTitlebar() -> Element {
     let window = dioxus::desktop::use_window();

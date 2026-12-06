@@ -53,7 +53,7 @@ pub(super) fn MappingConnections(
                                                 }
                                             },
                                         }
-                                        if !link.pipeline().is_empty() {
+                                        if !link.transforms.is_empty() {
                                             circle {
                                                 cx: "500",
                                                 cy: ((si + ti) * 20 + 20).to_string(),

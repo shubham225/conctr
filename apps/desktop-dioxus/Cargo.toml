@@ -9,8 +9,8 @@ repository = { workspace = true }
 
 [dependencies]
 conctr-app-dioxus = { workspace = true }
-dioxus            = { workspace = true, features = ["router", "fullstack"] }
-icons             = { version = "0.19", features = ["dioxus"] }
+dioxus            = { workspace = true, features = ["fullstack"] }
+icons             = { version = "0.19", features = ["dioxus"], optional = true }
 image             = { version = "0.25", default-features = false, features = ["png"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -22,6 +22,7 @@ default = []
 desktop = [
     "dioxus/desktop",
     "conctr-app-dioxus/native-client",
+    "dep:icons",
     "dep:image",
 ]
 server  = ["dioxus/server", "conctr-app-dioxus/server"]

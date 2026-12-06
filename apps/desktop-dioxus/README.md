@@ -17,7 +17,8 @@ dx serve --package conctr-desktop-dioxus --platform desktop
 ```
 
 The `desktop` feature enables the renderer and native API client. The `server`
-feature hosts the workspace API for fullstack development. Packaged release
+feature hosts the workspace API for fullstack development. Cargo requires one
+of these features to run the launcher directly. Packaged release
 clients need the HTTPS `CONCTR_NATIVE_API_ORIGIN` at build time. See the
 [configuration guide](../../crates/conctr-api-dioxus/README.md).
 

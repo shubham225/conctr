@@ -21,7 +21,6 @@ web-time          = "1"
 native-client = ["dep:dotenvy"]
 server        = [
     "dioxus/server",
-    "conctr-ui-dioxus/server",
     "conctr-api-dioxus/server",
     "dep:conctr-config",
 ]

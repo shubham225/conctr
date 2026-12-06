@@ -10,7 +10,7 @@ client sends `dioxus`, which is also accepted. Browser origin checks apply to bo
 | --- | --- |
 | `POST /api/v1/auth/login` | 200 with `{"data":"SignedIn"}` or `{"data":"SetPassword"}` |
 | `POST /api/v1/auth/forgot-password` | 204 for a recovery request with a username. The operator delivers the private temporary password. |
-| `POST /api/v1/auth/first-password` | 204 with a session cookie and empty body |
+| `POST /api/v1/auth/first-password` | 204 with a session cookie and empty body. Requires the username, temporary password, and replacement password. |
 | `POST /api/v1/auth/session` | 200 with a username and remaining lifetime in `data`, or `{"data":null}` |
 | `POST /api/v1/auth/session/renew` | 200 with session information and a renewed cookie. Requires an unexpired session. |
 | `POST /api/v1/auth/logout` | 204 with an expired cookie and empty body |

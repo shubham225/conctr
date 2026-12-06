@@ -51,11 +51,10 @@ pub fn mapping_yaml(
                 scalar(&link.source),
                 scalar(&link.target)
             ));
-            let pipeline = link.pipeline();
-            if !pipeline.is_empty() {
+            if !link.transforms.is_empty() {
                 yaml.push_str("    transforms:\n");
-                for id in pipeline {
-                    yaml.push_str(&format!("      - type: {}\n", scalar(&id)));
+                for id in &link.transforms {
+                    yaml.push_str(&format!("      - type: {}\n", scalar(id)));
                 }
             }
         }

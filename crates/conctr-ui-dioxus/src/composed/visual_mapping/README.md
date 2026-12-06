@@ -64,8 +64,8 @@ The connection inspector uses a searchable card picker rather than a long select
 Pass `transformers: Vec<TransformerDefinition>` to extend the catalog (stable unique
 ID, label, category, description). Search matches all presentation fields. Each
 selection appends a step to the ordered `FieldLink.transforms` list. The UI can move a step earlier or
-remove it. Repeated transformers are allowed. Legacy `FieldLink.transform` is
-retained on load as the first step; editing normalizes it into the ordered list.
+remove it. Repeated transformers are allowed. Field links store transformer IDs
+in `transforms` in execution order.
 YAML exports `transforms: [{type: ...}]` in that same order. These IDs are configuration,
 not transform execution or type-compatibility guarantees.
 

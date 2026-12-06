@@ -38,6 +38,7 @@ pub fn DialogDemo() -> Element {
             ModalDialog {
                 id: "gallery-controlled-dialog",
                 label: "Review connection",
+                class: "border-t-4 border-t-primary",
                 open: reviewing(),
                 on_cancel: move |_| reviewing.set(false),
                 DialogBody {

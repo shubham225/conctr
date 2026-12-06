@@ -93,7 +93,8 @@ fn SessionCheck(mut ready: Signal<bool>) -> Element {
 
 #[component]
 fn SignedIn(remaining_seconds: u64) -> Element {
-    const ACTIVITY_INTERVAL: Duration = Duration::from_secs(30);
+    const ACTIVITY_INTERVAL: Duration = Duration::from_secs(5 * 60);
+    const EXPIRY_LEAD: Duration = Duration::from_secs(30);
     let mut session = use_context::<SessionState>();
     let mut activity = use_signal(|| false);
 
@@ -104,9 +105,8 @@ fn SignedIn(remaining_seconds: u64) -> Element {
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
             // Leave time to renew a nearly expired cookie, including after a reload.
-            let lead = Duration::from_secs(240);
-            let delay = if remaining > lead {
-                (remaining - lead).min(ACTIVITY_INTERVAL)
+            let delay = if remaining > EXPIRY_LEAD {
+                (remaining - EXPIRY_LEAD).min(ACTIVITY_INTERVAL)
             } else {
                 remaining
             };

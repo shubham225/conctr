@@ -10,6 +10,10 @@ The [management API](../conctr-api/README.md) handles the HTTP transport.
 Follow the [accounts and permissions guide](../conctr-api-dioxus/README.md#accounts-and-permissions)
 for the `conctr-account` command, supported roles and password handoff.
 
+New and reset passwords use bcrypt at cost 12 with a random salt. Choose at
+least 15 characters and at most 71 UTF-8 bytes. Development databases with
+older password hashes need accounts reprovisioned with bcrypt before startup.
+
 ## Use workspace sessions
 
 Call `WorkspaceAuth::session_principal` to read owned identity metadata,

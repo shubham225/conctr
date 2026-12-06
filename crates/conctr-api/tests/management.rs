@@ -110,7 +110,7 @@ async fn management_contract_child() {
     let (status, headers, _) = call(
         &router,
         "auth/first-password",
-        json!({"temporary":secret,"password":password}).to_string(),
+        json!({"username":"admin","temporary":secret,"password":password}).to_string(),
         "",
     )
     .await;
@@ -276,6 +276,15 @@ async fn trace_records_request_metadata_without_recording_input() {
     assert_eq!(event["level"], "WARN");
     let fields = &event["fields"];
     assert_eq!(fields["message"], "management.request.rejected");
+    for field in [
+        "request_id",
+        "http.request.method",
+        "http.route",
+        "http.response.status_code",
+        "duration_ms",
+    ] {
+        assert_eq!(line.matches(&format!("\"{field}\":")).count(), 1, "{field}");
+    }
     assert_eq!(fields["request_id"], "trace-contract");
     assert_eq!(fields["http.request.method"], "POST");
     assert_eq!(fields["http.route"], "/api/v1/auth/login");

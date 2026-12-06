@@ -309,6 +309,7 @@ mod tests {
         ));
         let stored = crate::AccountStore::load(&store).unwrap();
         assert_eq!(stored[0].id, id);
+        assert!(stored[0].password_hash.starts_with("$2b$12$"));
         assert!(matches!(
             open().login("member", old),
             Err(AuthError::InvalidCredentials)

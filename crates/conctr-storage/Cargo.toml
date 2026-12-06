@@ -16,14 +16,16 @@ tempfile         = "3"
 uuid             = { version = "1", features = ["v7"] }
 zeroize          = "1"
 futures-executor = "0.3"
-sqlx             = { version = "0.8.6",
-                     default-features = false,
-                     features = [
-                        "runtime-tokio",
-                        "tls-rustls-ring-native-roots",
-                        "postgres",
-                        "uuid",
-                        "migrate",
-                        "macros"]
-                    }
 tokio            = { version = "1", features = ["rt-multi-thread"] }
+
+[dependencies.sqlx]
+version          = "0.8.6"
+default-features = false
+features         = [
+    "runtime-tokio",
+    "tls-rustls-ring-native-roots",
+    "postgres",
+    "uuid",
+    "migrate",
+    "macros",
+]

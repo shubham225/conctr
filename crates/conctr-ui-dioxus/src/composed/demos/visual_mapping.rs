@@ -14,7 +14,6 @@ fn initial() -> (MappingSchema, MappingSchema, Vec<FieldLink>) {
         id: "customer-id".into(),
         source: "$[\"customer\"][\"id\"]".into(),
         target: "$[\"account\"][\"number\"]".into(),
-        transform: None,
         transforms: vec![],
     }];
     (source, target, links)

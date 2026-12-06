@@ -97,7 +97,7 @@ pub(super) fn LoginForm() -> Element {
                         },
                         Err(ServerFnError::ServerError { code: 403, .. }) => message.set("Open the address provided by your workspace administrator and try again."),
                         Err(ServerFnError::ServerError { code: 503, .. }) => message.set("Sign-in is temporarily unavailable. Try again or contact your workspace administrator."),
-                        Err(ServerFnError::ServerError { code: 422, .. }) => message.set("Choose a different password with at least 15 characters and at most 1024 bytes."),
+                        Err(ServerFnError::ServerError { code: 422, .. }) => message.set("Choose a different password with at least 15 characters and at most 71 bytes."),
                         Err(ServerFnError::ServerError { code: 401, .. }) if setting_password => message.set("Refresh the page and sign in again with a valid temporary password."),
                         Err(ServerFnError::ServerError { code: 401, .. }) => message.set("Incorrect username or password."),
                         Err(ServerFnError::ServerError { code: 429, .. }) => message.set("Too many attempts. Try again in a minute."),
@@ -118,7 +118,7 @@ pub(super) fn LoginForm() -> Element {
                     aria_describedby: if mismatch() { "password-rule password-mismatch" } else { "password-rule" },
                     oninput: move |_| mismatch.set(false),
                     legend { class: "sr-only", "Choose a new password" }
-                    p { id: "password-rule", class: "text-sm text-muted-foreground", "Use at least 15 characters." }
+                    p { id: "password-rule", class: "text-sm text-muted-foreground", "Use at least 15 characters and at most 71 bytes." }
                     PasswordField { name: "new-password", label: "New password", autocomplete: "new-password" }
                     PasswordField { name: "confirm-password", label: "Confirm new password", autocomplete: "new-password" }
                     if mismatch() {

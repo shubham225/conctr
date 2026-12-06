@@ -66,7 +66,7 @@ pub(crate) fn Shell() -> Element {
                             id: "workspace-content",
                             tabindex: "-1",
                             class: "min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
-                            div { class: "mx-auto w-full max-w-[90rem]",
+                            div { class: if route == (Route::Credentials {}) { "w-full" } else { "mx-auto w-full max-w-[90rem]" },
                                 Outlet::<Route> {}
                             }
                         }

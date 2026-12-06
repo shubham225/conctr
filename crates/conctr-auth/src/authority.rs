@@ -1,7 +1,9 @@
 #[cfg(test)]
 use crate::Role;
-use crate::{Account, Principal, account::hash_password};
-use argon2::{Argon2, PasswordHash, PasswordVerifier};
+use crate::{
+    Account, Principal,
+    account::{hash_password, validate_password_hash, verify_password},
+};
 use jsonwebtoken::{
     Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode, get_current_timestamp,
 };
@@ -49,23 +51,15 @@ impl std::fmt::Display for AuthError {
 impl std::error::Error for AuthError {}
 
 /// One workspace server owns one account directory and its active sessions.
-pub struct Authority {
+pub(crate) struct Authority {
     accounts: Vec<Account>,
     signing_key: [u8; 32],
     sessions: Mutex<HashMap<String, (u64, String)>>,
 }
 
 impl Authority {
-    /// Load trusted operator configuration once at startup (or first request).
-    /// Each process generates a new signing key, so restarting signs everyone out.
-    pub fn from_json(json: &[u8]) -> Result<Self, AuthError> {
-        let accounts: Vec<Account> =
-            serde_json::from_slice(json).map_err(|_| AuthError::Unavailable)?;
-        Self::from_accounts(accounts)
-    }
-
     /// Validate persisted identities and create a fresh session authority.
-    pub fn from_accounts(accounts: Vec<Account>) -> Result<Self, AuthError> {
+    pub(crate) fn from_accounts(accounts: Vec<Account>) -> Result<Self, AuthError> {
         Self::validate_accounts(&accounts)?;
         let mut signing_key = [0; 32];
         OsRng
@@ -79,17 +73,13 @@ impl Authority {
     }
 
     /// Validate the persisted identities before activating them.
-    pub fn validate_accounts(accounts: &[Account]) -> Result<(), AuthError> {
+    pub(crate) fn validate_accounts(accounts: &[Account]) -> Result<(), AuthError> {
         if accounts.is_empty() {
             return Err(AuthError::Unavailable);
         }
         for (index, account) in accounts.iter().enumerate() {
-            let hash =
-                PasswordHash::new(&account.password_hash).map_err(|_| AuthError::Unavailable)?;
-            if hash.algorithm.as_str() != "argon2id"
-                || hash.hash.is_none()
-                || hash.salt.is_none()
-                || account.username.trim().is_empty()
+            validate_password_hash(&account.password_hash)?;
+            if account.username.trim().is_empty()
                 || account.username.len() > 128
                 || account.id.trim().is_empty()
                 || accounts[..index]
@@ -152,8 +142,12 @@ impl Authority {
 
     /// Run on a blocking thread. Unknown usernames still incur a password hash
     /// check to avoid an obvious timing difference that reveals existing users.
-    pub fn password_login(&self, username: &str, password: &str) -> Result<String, AuthError> {
-        if username.len() > 128 || password.len() > 1024 || password.is_empty() {
+    pub(crate) fn password_login(
+        &self,
+        username: &str,
+        password: &str,
+    ) -> Result<String, AuthError> {
+        if username.len() > 128 || password.is_empty() {
             return Err(AuthError::InvalidCredentials);
         }
         let account = self.accounts.iter().find(|a| a.username == username);
@@ -161,10 +155,9 @@ impl Authority {
             .or_else(|| self.accounts.first())
             .ok_or(AuthError::Unavailable)?
             .password_hash;
-        let hash = PasswordHash::new(encoded).map_err(|_| AuthError::Unavailable)?;
-        Argon2::default()
-            .verify_password(password.as_bytes(), &hash)
-            .map_err(|_| AuthError::InvalidCredentials)?;
+        if !verify_password(encoded, password)? {
+            return Err(AuthError::InvalidCredentials);
+        }
         self.issue_session(account.ok_or(AuthError::InvalidCredentials)?)
     }
 
@@ -246,7 +239,7 @@ impl Authority {
     }
 
     /// Return only the identity, role and expiry needed by the application.
-    pub fn principal(&self, token: &str) -> Result<Principal<'_>, AuthError> {
+    pub(crate) fn principal(&self, token: &str) -> Result<Principal<'_>, AuthError> {
         let claims = self.verify(token)?;
         let account = self
             .accounts
@@ -261,7 +254,7 @@ impl Authority {
     }
 
     /// Revoke the individual login, including any copies of its cookie.
-    pub fn logout(&self, token: &str) -> Result<(), AuthError> {
+    pub(crate) fn logout(&self, token: &str) -> Result<(), AuthError> {
         let claims = self.verify(token)?;
         self.sessions
             .lock()
@@ -274,23 +267,10 @@ impl Authority {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use argon2::{PasswordHasher, password_hash::SaltString};
-
     fn authority() -> Authority {
-        let hash = Argon2::default()
-            .hash_password(
-                b"temporary test password",
-                &SaltString::generate(&mut OsRng),
-            )
-            .unwrap()
-            .to_string();
-        let account = Account {
-            id: "local-id".into(),
-            username: "operator".into(),
-            role: Role::Member,
-            password_hash: hash,
-        };
-        Authority::from_json(&serde_json::to_vec(&[account]).unwrap()).unwrap()
+        let account =
+            Account::new("operator".into(), Role::Member, "temporary test password").unwrap();
+        Authority::from_accounts(vec![account]).unwrap()
     }
 
     #[test]

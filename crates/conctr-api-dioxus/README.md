@@ -79,7 +79,7 @@ the Dioxus local development server.
 
 ## Accounts and permissions
 
-To generate another account's ID and Argon2id hash, run
+To generate another account's ID and bcrypt hash, run
 `cargo run -p conctr-auth --bin conctr-account -- USERNAME member` in a private
 terminal. Insert the generated fields into `conctr_accounts` using a parameterized
 database client. Restart Conctr after administrative account edits.
@@ -98,7 +98,7 @@ account's previous sessions. Other accounts keep their sessions.
 ## How a request is checked
 
 1. The login form posts credentials to `/api/v1/auth/login`. The server verifies
-   the Argon2id hash on a blocking worker. Each process allows two concurrent
+   the stored password hash on a blocking worker. Each process allows two concurrent
    verifications. Each rolling minute permits ten attempts per username and
    120 attempts across the installation.
 2. Conctr issues a signed JWT with a 15-minute idle window in a host-only, Secure, HttpOnly,

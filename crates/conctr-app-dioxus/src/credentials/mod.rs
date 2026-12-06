@@ -1,5 +1,5 @@
 use conctr_api_dioxus::{CredentialId, CredentialKind, CredentialSummary, credentials};
-use conctr_ui_dioxus::composed::table_view::{TablePanel, TableSearch, TableToolbar};
+use conctr_ui_dioxus::composed::table_view::TableSearch;
 use conctr_ui_dioxus::ui::{
     alert::{Alert, AlertVariant},
     badge::{Badge, BadgeVariant},
@@ -41,11 +41,11 @@ pub(crate) fn CredentialCatalog() -> Element {
         "New credential"
     };
     rsx! {
-        div { class: "grid gap-6",
-            header { class: "flex flex-wrap items-start justify-between gap-4",
+        div { class: "grid min-w-0 gap-6",
+            header { class: "flex flex-wrap items-end justify-between gap-4",
                 div { class: "grid gap-2",
-                    h1 { class: "text-balance text-3xl font-semibold", "Credentials" }
-                    p { class: "text-pretty text-muted-foreground", "Manage authentication for outbound endpoints" }
+                    h1 { class: "font-heading text-2xl font-semibold sm:text-3xl", "Credentials" }
+                    p { class: "text-pretty text-muted-foreground", "Manage the authentication your outbound endpoints use." }
                 }
                 Button { disabled: !available, onclick: move |_| editor.set(Some(Editor::Create)),
                     span { aria_hidden: "true", icons::Plus { class: "size-4" } }
@@ -53,17 +53,19 @@ pub(crate) fn CredentialCatalog() -> Element {
                 }
             }
             if let Some(message) = notice() {
-                p { class: "text-sm text-muted-foreground", role: "status", "{message}" }
+                p { class: "rounded-md border border-border bg-card px-4 py-3 text-sm", role: "status", "{message}" }
             }
-            TablePanel { title: "Saved credentials", description: "Authentication shared by outbound endpoints",
-                form { method: "post",
+            section { class: "min-w-0 overflow-hidden rounded-lg border border-border bg-card", aria_labelledby: "saved-credentials",
+                form { class: "flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6",
+                    method: "post", role: "search", aria_label: "Credentials",
                     onsubmit: move |event| {
                         event.prevent_default();
                         search.set(search_input.peek().trim().to_owned());
                         pages.set(vec![None]);
                         notice.set(None);
                     },
-                    TableToolbar { label: "Credential search",
+                    h2 { id: "saved-credentials", class: "font-heading text-lg font-semibold", "Saved credentials" }
+                    div { class: "flex w-full flex-wrap items-center gap-2 [&_.cn-data-search]:min-w-32 [&_.cn-data-search]:flex-1 sm:w-auto",
                         TableSearch { id: "credential-search", label: "Search by name", value: search_input(),
                             on_change: move |value| search_input.set(value)
                         }
@@ -88,13 +90,16 @@ pub(crate) fn CredentialCatalog() -> Element {
                     Some(Ok(page)) => {
                         let next = page.next;
                         rsx! {
-                            TableWrapper {
-                                Table {
+                            TableWrapper { class: "max-h-none rounded-none! border-0! border-t!",
+                                Table { class: "max-w-none table-fixed sm:table-auto [&_td]:h-14! [&_td]:px-3! [&_th]:h-12! [&_th]:px-3! sm:[&_td]:px-6! sm:[&_th]:px-6!",
                                     TableHeader {
                                         TableRow {
-                                            TableHead { "Name" }
-                                            TableHead { class: "whitespace-normal!", "Authentication method" }
-                                            TableHead { span { class: "sr-only", "Actions" } }
+                                            TableHead { class: "sm:w-1/2", "Name" }
+                                            TableHead { class: "w-[38%] whitespace-normal! sm:w-auto",
+                                                span { class: "sm:hidden", "Method" }
+                                                span { class: "hidden sm:inline", "Authentication method" }
+                                            }
+                                            TableHead { class: "w-20 text-end! sm:w-px", "Actions" }
                                         }
                                     }
                                     TableBody {
@@ -107,8 +112,8 @@ pub(crate) fn CredentialCatalog() -> Element {
                                 }
                             }
                             if page.items.is_empty() {
-                                div { class: "grid justify-items-center gap-2 border-t border-border px-4 py-10 text-center text-sm text-muted-foreground",
-                                    span { aria_hidden: "true", icons::KeyRound { class: "size-5" } }
+                                div { class: "grid justify-items-center gap-2 px-4 py-12 text-center text-sm text-muted-foreground",
+                                    span { class: "mb-2 grid size-12 place-items-center rounded-lg bg-muted text-primary", aria_hidden: "true", icons::KeyRound { class: "size-5" } }
                                     if !search.read().is_empty() {
                                         strong { class: "font-medium text-foreground", "No matching credentials" }
                                         p { "Try another name or clear the search." }
@@ -120,7 +125,7 @@ pub(crate) fn CredentialCatalog() -> Element {
                                     }
                                 }
                             }
-                            footer { class: "flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground",
+                            footer { class: "flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-4 py-3 text-sm text-muted-foreground tabular-nums sm:px-6",
                                 span { aria_live: "polite",
                                     if page.items.len() == 1 { "1 credential on this page" }
                                     else { "{page.items.len()} credentials on this page" }
@@ -146,6 +151,7 @@ pub(crate) fn CredentialCatalog() -> Element {
             ModalDialog {
                 id: "credential-dialog",
                 label: dialog_label,
+                class: "w-[min(36rem,calc(100%-2rem))]! p-0 sm:p-0",
                 open: open.is_some(),
                 busy: busy(),
                 on_cancel: move |_| editor.set(None),
@@ -172,16 +178,16 @@ pub(crate) fn CredentialCatalog() -> Element {
 fn CredentialRow(entry: CredentialSummary, on_edit: EventHandler<CredentialSummary>) -> Element {
     let label = format!("Edit {}", entry.name);
     rsx! {
-        TableRow {
+        TableRow { class: "focus-within:bg-muted",
             TableCell {
-                div { class: "flex min-w-24 items-center gap-2",
-                    span { class: "shrink-0 text-muted-foreground", aria_hidden: "true", icons::KeyRound { class: "size-4" } }
+                div { class: "flex min-w-0 items-center gap-3",
+                    span { class: "hidden size-9 shrink-0 place-items-center rounded-md bg-muted text-primary sm:grid", aria_hidden: "true", icons::KeyRound { class: "size-4" } }
                     span { class: "font-medium wrap-anywhere", "{entry.name}" }
                 }
             }
-            TableCell { Badge { variant: BadgeVariant::Outline, "{kind_label(entry.kind)}" } }
-            TableCell { class: "w-px text-right",
-                Button { variant: ButtonVariant::Ghost, size: ButtonSize::Sm, aria_label: label,
+            TableCell { Badge { variant: BadgeVariant::Secondary, class: "wrap-anywhere whitespace-normal text-start", "{kind_label(entry.kind)}" } }
+            TableCell { class: "w-px text-end",
+                Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, class: "pointer-coarse:min-h-11", aria_label: label,
                     onclick: move |_| on_edit.call(entry.clone()), "Edit"
                 }
             }

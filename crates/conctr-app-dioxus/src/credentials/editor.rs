@@ -4,7 +4,8 @@ use conctr_api_dioxus::{
     create_credential, delete_credential, update_credential,
 };
 use conctr_ui_dioxus::ui::{
-    alert::{Alert, AlertVariant},
+    alert::{Alert, AlertDescription, AlertTitle, AlertVariant},
+    badge::{Badge, BadgeVariant},
     button::{Button, ButtonVariant},
     dialog::{DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle},
     input::InputType,
@@ -34,43 +35,59 @@ pub(super) fn CredentialEditor(
     let kind = method();
 
     rsx! {
-        DialogBody {
-            DialogHeader { class: "text-start",
-                DialogTitle {
-                    if id.is_some() { "Edit credential" } else { "New credential" }
+        DialogBody { class: "gap-0",
+            DialogHeader { class: "flex-row items-start gap-3 border-b border-border bg-background px-4 py-5 text-start sm:px-6",
+                span { class: "grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary", aria_hidden: "true",
+                    icons::KeyRound { class: "size-5" }
                 }
-                DialogDescription {
-                    if id.is_some() { "Rename this credential or replace its saved authentication details." }
-                    else { "Choose how the target accepts authentication." }
+                div { class: "grid gap-1",
+                    DialogTitle { class: "font-heading text-xl leading-normal",
+                        if confirming() { "Delete credential?" }
+                        else if id.is_some() { "Edit credential" }
+                        else { "New credential" }
+                    }
+                    DialogDescription {
+                        if confirming() { "Review the impact before deleting this credential." }
+                        else if id.is_some() { "Update the name or replace the authentication details." }
+                        else { "Save authentication details for an outbound endpoint." }
+                    }
                 }
             }
             if let Some(error) = failure.read().as_deref() {
-                Alert { variant: AlertVariant::Destructive, "{error}" }
+                div { class: "px-4 pt-4 sm:px-6",
+                    Alert { variant: AlertVariant::Destructive, "{error}" }
+                }
             }
             if confirming() {
-                div { class: "grid gap-4", role: "alert",
-                    p { class: "wrap-anywhere text-sm", "Delete {initial_name}? An endpoint using this credential will lose access." }
-                    DialogFooter {
-                        Button { variant: ButtonVariant::Destructive, disabled: busy(), onclick: move |_| {
-                            let Some(id) = id else { return; };
-                            if busy() { return; }
-                            busy.set(true);
-                            failure.set(None);
-                            spawn(async move {
-                                match delete_credential(id).await {
-                                    Ok(()) => on_saved.call("Credential deleted."),
-                                    Err(error) => {
-                                        failure.set(Some(message(&error).to_owned()));
-                                        busy.set(false);
-                                    }
-                                }
-                            });
-                        }, if busy() { "Deleting…" } else { "Delete credential" } }
-                        Button { variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| confirming.set(false), "Go back" }
+                div { class: "px-4 py-5 sm:px-6",
+                    Alert { variant: AlertVariant::Destructive,
+                        AlertTitle { class: "wrap-anywhere", "{initial_name}" }
+                        AlertDescription { "Any endpoint using this credential will lose access." }
                     }
                 }
+                DialogFooter { class: "flex-col border-t border-border bg-background px-4 py-4 sm:px-6",
+                    Button { variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| {
+                        failure.set(None);
+                        confirming.set(false);
+                    }, "Go back" }
+                    Button { variant: ButtonVariant::Destructive, disabled: busy(), onclick: move |_| {
+                        let Some(id) = id else { return; };
+                        if busy() { return; }
+                        busy.set(true);
+                        failure.set(None);
+                        spawn(async move {
+                            match delete_credential(id).await {
+                                Ok(()) => on_saved.call("Credential deleted."),
+                                Err(error) => {
+                                    failure.set(Some(message(&error).to_owned()));
+                                    busy.set(false);
+                                }
+                            }
+                        });
+                    }, if busy() { "Deleting…" } else { "Delete credential" } }
+                }
             } else {
-                form { class: "grid gap-4", method: "post",
+                form { method: "post",
                     onsubmit: move |event| {
                         event.prevent_default();
                         if busy() { return; }
@@ -95,66 +112,74 @@ pub(super) fn CredentialEditor(
                             }
                         });
                     },
-                    div { class: "grid gap-2",
-                        Label { html_for: "credential-name", "Name" }
-                        InputGroup {
-                            InputGroupInput { id: "credential-name", name: "credential-name",
-                                value: initial_name, readonly: busy(), autocomplete: "off", required: true }
+                    div { class: "grid gap-5 px-4 py-5 sm:px-6",
+                        div { class: "grid gap-2",
+                            Label { html_for: "credential-name", "Credential name" }
+                            InputGroup {
+                                InputGroupInput { id: "credential-name", name: "credential-name",
+                                    value: initial_name, readonly: busy(), autocomplete: "off", required: true }
+                            }
                         }
-                    }
-                    if show_material {
-                        fieldset { class: "grid min-w-0 gap-2", disabled: busy(),
-                            legend { class: "mb-2 text-sm font-medium", "Authentication method" }
-                            Select { class: "w-full", default_value: kind_label(initial_kind),
-                                on_change: move |value: Option<String>| {
-                                    if !busy() && let Some(kind) = CredentialKind::ALL.into_iter()
-                                        .find(|kind| value.as_deref() == Some(kind_label(*kind))) {
-                                        method.set(kind);
+                        section { class: "grid min-w-0 gap-4 rounded-lg border border-border bg-background p-4", aria_labelledby: "credential-authentication",
+                            h4 { id: "credential-authentication", class: "font-heading text-sm font-semibold", "Authentication" }
+                            if show_material {
+                                fieldset { class: "grid min-w-0 gap-2", disabled: busy(),
+                                    legend { class: "mb-2 text-sm font-medium", "Authentication method" }
+                                    Select { class: "w-full", default_value: kind_label(initial_kind),
+                                        on_change: move |value: Option<String>| {
+                                            if !busy() && let Some(kind) = CredentialKind::ALL.into_iter()
+                                                .find(|kind| value.as_deref() == Some(kind_label(*kind))) {
+                                                method.set(kind);
+                                            }
+                                        },
+                                        SelectTrigger {
+                                            span { class: "sr-only", "Authentication method" }
+                                            SelectValue {}
+                                        }
+                                        SelectContent { class: "w-full data-[state=closed]:hidden",
+                                            for option in CredentialKind::ALL {
+                                                SelectOption { key: "{option.as_str()}", value: kind_label(option), "{kind_label(option)}" }
+                                            }
+                                        }
                                     }
-                                },
-                                SelectTrigger {
-                                    span { class: "sr-only", "Authentication method" }
-                                    SelectValue {}
                                 }
-                                SelectContent { class: "w-full",
-                                    for option in CredentialKind::ALL {
-                                        SelectOption { key: "{option.as_str()}", value: kind_label(option), "{kind_label(option)}" }
+                            } else {
+                                div { class: "grid justify-items-start gap-3",
+                                    Badge { variant: BadgeVariant::Secondary, class: "whitespace-normal", "{kind_label(initial_kind)}" }
+                                    p { class: "text-sm text-muted-foreground", "Saved authentication values are hidden." }
+                                    Button { button_type: "button", variant: ButtonVariant::Outline,
+                                        disabled: busy(), onclick: move |_| rotate.set(true), "Replace authentication details"
                                     }
                                 }
                             }
-                        }
-                    } else {
-                        div { class: "grid gap-2 border-t border-border pt-4",
-                            p { class: "text-sm text-muted-foreground", "{kind_label(initial_kind)} authentication" }
-                            Button { button_type: "button", variant: ButtonVariant::Outline,
-                                disabled: busy(), onclick: move |_| rotate.set(true), "Replace authentication details"
-                            }
-                        }
-                    }
-                    if show_material {
-                        fieldset { key: "{kind.as_str()}", class: "grid min-w-0 gap-3", disabled: busy(),
-                            legend { class: "sr-only", "Authentication details" }
-                            for &(field, label, secret, required) in fields(kind) {
-                                div { key: "{field}", class: "grid gap-2",
-                                    Label { html_for: field, "{label}" }
-                                    InputGroup {
-                                        InputGroupInput { id: field, name: field,
-                                            r#type: if secret { InputType::Password } else { InputType::Text },
-                                            autocomplete: if secret { "new-password" } else { "off" },
-                                            required,
+                            if show_material {
+                                fieldset { key: "{kind.as_str()}", class: "grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2", disabled: busy(),
+                                    legend { class: "sr-only", "Authentication details" }
+                                    for &(field, label, secret, required) in fields(kind) {
+                                        div { key: "{field}", class: if field == "token-url" || fields(kind).len() == 1 { "grid min-w-0 gap-2 sm:col-span-2" } else { "grid min-w-0 gap-2" },
+                                            Label { html_for: field, "{label}" }
+                                            InputGroup {
+                                                InputGroupInput { id: field, name: field,
+                                                    r#type: if secret { InputType::Password } else { InputType::Text },
+                                                    autocomplete: if secret { "new-password" } else { "off" },
+                                                    required,
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    DialogFooter { class: "border-t border-border pt-4",
-                        Button { button_type: "submit", disabled: busy(), if busy() { "Saving…" } else { "Save credential" } }
-                        Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
+                    DialogFooter { class: "flex-col gap-2 border-t border-border bg-background px-4 py-4 sm:px-6",
                         if id.is_some() {
-                            Button { button_type: "button", variant: ButtonVariant::Ghost, class: "text-destructive",
+                            Button { button_type: "button", variant: ButtonVariant::Ghost, class: "text-destructive sm:me-auto",
                                 disabled: busy(), onclick: move |_| { failure.set(None); confirming.set(true); }, "Delete"
                             }
+                        }
+                        Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
+                        Button { button_type: "submit", disabled: busy(),
+                            if busy() { "Saving…" } else if id.is_some() { "Save changes" } else { "Add credential" }
                         }
                     }
                 }

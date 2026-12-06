@@ -5,9 +5,11 @@ mod attempts;
 mod authority;
 pub mod local_accounts;
 
-pub use account::{Account, Principal, Role};
+pub(crate) use account::Principal;
+pub use account::{Account, Role};
 pub use attempts::LoginAttempts;
-pub use authority::{AuthError, Authority, SESSION_SECONDS};
+pub(crate) use authority::Authority;
+pub use authority::{AuthError, SESSION_SECONDS};
 
 mod recovery;
 mod store;

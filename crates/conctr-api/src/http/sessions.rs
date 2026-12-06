@@ -79,18 +79,13 @@ async fn first_password(
     Json(input): Json<FirstPassword>,
 ) -> Result<Response, Problem> {
     let workspace = workspace.auth()?.clone();
-    let username = input.username.as_deref().unwrap_or("admin");
-    if username.len() > 128 {
+    if input.username.len() > 128 {
         return Err(AuthError::InvalidCredentials.into());
     }
-    let permit = throttle::acquire(username)?;
+    let permit = throttle::acquire(&input.username)?;
     let token = super::run_blocking(move || {
         let _permit = permit;
-        workspace.set_password(
-            input.username.as_deref().unwrap_or("admin"),
-            &input.temporary,
-            &input.password,
-        )
+        workspace.set_password(&input.username, &input.temporary, &input.password)
     })
     .await
     .map_err(|_| AuthError::Unavailable)?

@@ -37,12 +37,14 @@ pub fn DialogContent(
 }
 
 /// A controlled native modal. Use a unique DOM ID and set `open` to false
-/// after handling cancellation or completing the dialog's action.
+/// after handling cancellation or completing the dialog's action. The optional
+/// `class` styles the native panel.
 #[component]
 pub fn ModalDialog(
     id: &'static str,
     label: &'static str,
     open: bool,
+    #[props(into, optional)] class: Option<String>,
     #[props(default)] busy: bool,
     on_cancel: EventHandler<()>,
     children: Element,
@@ -63,12 +65,17 @@ pub fn ModalDialog(
         }
     }));
 
+    let class = tw_merge::tw_merge!(
+        "cn-dialog-md m-auto max-h-[calc(100dvh-2rem)] max-w-none rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg backdrop:bg-(--cn-scrim) sm:p-6",
+        class.as_deref().unwrap_or("")
+    );
+
     rsx! {
         dialog {
             id,
             aria_label: label,
             "data-name": "DialogContent",
-            class: "cn-dialog-md m-auto max-h-[calc(100dvh-2rem)] max-w-none rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg backdrop:bg-(--cn-scrim) sm:p-6",
+            class: "{class}",
             onmounted: move |_| mounted.set(true),
             oncancel: move |event| {
                 event.prevent_default();

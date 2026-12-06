@@ -21,14 +21,16 @@ to every product page. See [account setup and API security](../conctr-api-dioxus
 | User menu | Profile (`/profile`), Notifications (`/notifications`) |
 
 Dashboard displays live system details. Credentials lets workspace administrators
-search saved outbound authentication in a table. Use **New credential** or
+search saved outbound authentication in a full-width workspace table. Use **New credential** or
 **Edit** to open the dialog for creating, renaming, rotating or deleting
 credentials. Saved values are write-only in the editor. The remaining named destinations are under
 development. The login URL redirects to Dashboard, where the session gate handles
 access. See the [routes](src/routes.rs) and [app entry points](src/lib.rs).
 
-Keyboard, pointer and scroll activity renews the workspace session. Sessions
-expire after 15 minutes without renewal.
+The app checks for keyboard, pointer and scroll activity every five minutes and
+renews the workspace session if it detected activity since the last check. It
+can check sooner when the session is close to expiry. Sessions expire after 15
+minutes without renewal.
 
 Session-check failures appear in the shared toast viewport on the sign-in screen.
 

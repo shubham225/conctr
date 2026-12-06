@@ -143,7 +143,6 @@ pub fn VisualFieldMapper(
                     id: id.clone(),
                     source: from,
                     target: path,
-                    transform: None,
                     transforms: vec![],
                 });
                 selected.set(Some(id));
@@ -226,7 +225,7 @@ pub fn VisualFieldMapper(
                             let mut index=1;
                             while next.iter().any(|l|l.id==format!("link-{index}")) { index+=1; }
                             let id=format!("link-{index}");
-                            next.push(FieldLink {id:id.clone(),source:path,target:to,transform:None,transforms:vec![]});
+                            next.push(FieldLink {id:id.clone(),source:path,target:to,transforms:vec![]});
                             selected.set(Some(id));
                         }
                         node.set(None); pending.set(None); on_change.call(next);
@@ -251,7 +250,7 @@ pub fn VisualFieldMapper(
                                 let normalize=|v:&str|v.chars().filter(|c|c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
                                 if let Some(source)=auto_source.fields.iter().find(|f|!f.ignored && f.data_type==target.data_type && normalize(&f.label)==normalize(&target.label)) {
                                     let mut n=1;while next.iter().any(|l|l.id==format!("link-{n}")){n+=1;}
-                                    next.push(FieldLink{id:format!("link-{n}"), source:source.path.clone(),target:target.path.clone(),transform:None,transforms:vec![]});count+=1;
+                                    next.push(FieldLink{id:format!("link-{n}"), source:source.path.clone(),target:target.path.clone(),transforms:vec![]});count+=1;
                                 }
                             }
                             on_change.call(next);notice.set(format!("Auto-mapped {count} fields by matching name and type."));
@@ -388,10 +387,10 @@ pub fn VisualFieldMapper(
                         code { "{link.source}" }
                         icons::ArrowRight { class: "size-4" }
                         code { "{link.target}" }
-                        for id in link.pipeline() {
+                        for id in &link.transforms {
                             span {
                                 {
-                                    transformers.iter().find(|t| t.id == id).map(|t| t.label.as_str()).unwrap_or(&id)
+                                    transformers.iter().find(|t| t.id == *id).map(|t| t.label.as_str()).unwrap_or(id)
                                 }
                             }
                         }
@@ -441,7 +440,7 @@ pub fn VisualFieldMapper(
                     }
                     super::transform_picker::TransformPicker {
                         key: "{link.id}",
-                        steps: link.pipeline(),
+                        steps: link.transforms.clone(),
                         catalog: transformers.clone(),
                         read_only,
                         on_change: {
@@ -449,7 +448,6 @@ pub fn VisualFieldMapper(
                             move |steps| {
                                 let mut next = new_links.clone();
                                 if let Some(link) = next.iter_mut().find(|l| l.id == id) {
-                                    link.transform = None;
                                     link.transforms = steps;
                                     on_change.call(next);
                                 }

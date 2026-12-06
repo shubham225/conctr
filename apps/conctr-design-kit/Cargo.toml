@@ -15,4 +15,4 @@ icons            = { version = "0.19", features = ["dioxus"] }
 [features]
 default = ["web"]
 web     = ["dioxus/web"]
-server  = ["dioxus/server", "conctr-ui-dioxus/server"]
+server  = ["dioxus/server"]

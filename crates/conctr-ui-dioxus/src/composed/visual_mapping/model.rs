@@ -45,44 +45,12 @@ pub struct MappingSchema {
     #[serde(default)]
     pub namespaces: BTreeMap<String, String>,
 }
-/// Optional transform configuration, not executable code.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FieldTransform {
-    Trim,
-    Lowercase,
-    Uppercase,
-    ToNumber,
-}
-impl FieldTransform {
-    pub const ALL: [Self; 4] = [Self::Trim, Self::Lowercase, Self::Uppercase, Self::ToNumber];
-    pub fn id(self) -> &'static str {
-        match self {
-            Self::Trim => "trim",
-            Self::Lowercase => "lowercase",
-            Self::Uppercase => "uppercase",
-            Self::ToNumber => "to_number",
-        }
-    }
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Trim => "Trim whitespace",
-            Self::Lowercase => "Lowercase",
-            Self::Uppercase => "Uppercase",
-            Self::ToNumber => "To number",
-        }
-    }
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|t| t.id() == id)
-    }
-}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FieldLink {
     pub id: String,
     pub source: String,
     pub target: String,
-    #[serde(default)]
-    pub transform: Option<FieldTransform>,
     #[serde(default)]
     pub transforms: Vec<String>,
 }
@@ -222,30 +190,20 @@ pub struct TransformerDefinition {
     pub category: String,
 }
 pub fn default_transformers() -> Vec<TransformerDefinition> {
-    FieldTransform::ALL
-        .into_iter()
-        .map(|t| TransformerDefinition {
-            id: t.id().into(),
-            label: t.label().into(),
-            description: format!("Apply {} to the mapped value.", t.label().to_lowercase()),
-            category: if t == FieldTransform::ToNumber {
-                "Conversion"
-            } else {
-                "Text"
-            }
-            .into(),
-        })
-        .collect()
-}
-impl FieldLink {
-    /// Legacy single transforms remain first when opening older drafts.
-    pub fn pipeline(&self) -> Vec<String> {
-        self.transform
-            .into_iter()
-            .map(|t| t.id().into())
-            .chain(self.transforms.iter().cloned())
-            .collect()
-    }
+    [
+        ("trim", "Trim whitespace", "Text"),
+        ("lowercase", "Lowercase", "Text"),
+        ("uppercase", "Uppercase", "Text"),
+        ("to_number", "To number", "Conversion"),
+    ]
+    .into_iter()
+    .map(|(id, label, category)| TransformerDefinition {
+        id: id.into(),
+        label: label.into(),
+        description: format!("Apply {} to the mapped value.", label.to_lowercase()),
+        category: category.into(),
+    })
+    .collect()
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MappingDraft {

@@ -40,8 +40,8 @@ pub mod demos;
 
 pub mod visual_mapping;
 pub use visual_mapping::{
-    FieldLink, FieldTransform, MappingSchema, PayloadFormat, SchemaField, VisualFieldMapper,
-    mapping_yaml, schema_from_json,
+    FieldLink, MappingSchema, PayloadFormat, SchemaField, VisualFieldMapper, mapping_yaml,
+    schema_from_json,
 };
 
 pub mod loading;

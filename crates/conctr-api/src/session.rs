@@ -22,8 +22,7 @@ pub struct Login {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct FirstPassword {
-    #[serde(default)]
-    pub username: Option<String>,
+    pub username: String,
     pub temporary: String,
     pub password: String,
 }

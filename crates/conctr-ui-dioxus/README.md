@@ -102,8 +102,9 @@ Pass full dates in `unavailable` to show booked days as disabled.
 `on_change` after the second selection. Select again to begin another range.
 `ui::dialog::DialogContent` accepts `size: DialogSize::Sm`, `Md` (default),
 `Lg` or `Xl`. Use `ui::dialog::ModalDialog` for an editor whose open state is
-owned by the caller. It uses the browser’s native modal, and `busy` prevents
-Escape dismissal during an in-flight action. Use
+owned by the caller. It uses the browser’s native modal. Pass `class` to
+style the panel, and set `busy` to prevent Escape dismissal during an in-flight
+action. Use
 `composed::loading::ConctrLoader` for loading progress.
 
 ## Authoring workspaces
