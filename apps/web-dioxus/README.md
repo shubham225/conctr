@@ -18,8 +18,9 @@ dx serve --package conctr-web-dioxus
 ```
 
 Use the [sign-in guide](../../crates/conctr-api-dioxus/README.md) for first login,
-recovery and server settings. Workspace administrators manage outbound secrets
-under **Connectivity → Credentials**. See
+recovery and server settings. Use the header breadcrumb to create or switch workspaces.
+Open **Connectivity → Credentials** in the selected workspace to manage
+outbound authentication or share credential use with another workspace. See
 [credential storage](../../crates/conctr-storage/README.md#credential-storage)
 for key backup and restore.
 

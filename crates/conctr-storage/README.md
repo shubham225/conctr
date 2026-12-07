@@ -8,12 +8,22 @@ Versioned schemas live in [migrations/](migrations/).
 Use the [account storage guide](../conctr-api-dioxus/README.md#postgresql-account-storage)
 to configure a development server.
 
+## Workspace storage
+
+`SqlWorkspaces` stores workspace ownership, installation teams, and direct user
+and team grants. The session identifies an account by its persistent local ID.
+The repository reads effective permissions from current workspace grants and team
+membership. The workspace migration places any existing credentials in a private
+Default workspace owned by an installation administrator. Workspace avatar colors
+are stored with workspace metadata and default to indigo.
+
 ## Credential storage
 
 `SqlCredentials` shares the PostgreSQL pool with `SqlAccounts` and owns
-credential queries. The catalog returns stable IDs and display metadata. The
-server-side repository resolves a credential ID into authentication material
-for future endpoint execution.
+credential queries. The catalog returns stable IDs and display metadata. Each credential has a single
+owning workspace. For future endpoint execution, the server-side resolver requires
+the source workspace, credential ID, and consumer workspace. It resolves a shared
+credential only while the recipient has a corresponding share row.
 
 Conctr stores credential material encrypted in PostgreSQL. Back up
 `credentials.key` from the private Conctr configuration directory separately

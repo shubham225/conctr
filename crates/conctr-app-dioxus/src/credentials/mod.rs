@@ -1,4 +1,7 @@
-use conctr_api_dioxus::{CredentialId, CredentialKind, CredentialSummary, credentials};
+use conctr_api_dioxus::{
+    CredentialCatalogEntry, CredentialId, CredentialKind, CredentialShareChange, CredentialSummary,
+    Permission, WorkspaceId, credential_catalog, set_credential_share,
+};
 use conctr_ui_dioxus::composed::table_view::TableSearch;
 use conctr_ui_dioxus::ui::{
     alert::{Alert, AlertVariant},
@@ -10,6 +13,7 @@ use conctr_ui_dioxus::ui::{
 use dioxus::prelude::*;
 
 mod editor;
+mod sharing;
 use editor::CredentialEditor;
 
 #[derive(Clone, PartialEq)]
@@ -19,26 +23,64 @@ enum Editor {
 }
 
 #[component]
-pub(crate) fn CredentialCatalog() -> Element {
+pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permission>) -> Element {
     let mut search = use_signal(String::new);
     let mut search_input = use_signal(String::new);
     let mut pages = use_signal(|| vec![None::<CredentialId>]);
     let mut editor = use_signal(|| None::<Editor>);
     let mut busy = use_signal(|| false);
     let mut notice = use_signal(|| None::<&'static str>);
+    let mut sharing = use_signal(|| None::<CredentialSummary>);
+    let mut share_busy = use_signal(|| false);
+    let mut share_error = use_signal(|| None::<String>);
     let mut catalog = use_resource(move || {
         let filter = search();
         let after = pages.read().last().copied().flatten();
-        async move { credentials(&filter, after).await }
+        async move { credential_catalog(workspace, &filter, after).await }
+    });
+
+    let change_share = use_callback(move |(credential_id, recipient, enabled)| {
+        if share_busy() {
+            return;
+        }
+        share_busy.set(true);
+        share_error.set(None);
+        notice.set(None);
+        spawn(async move {
+            match set_credential_share(
+                workspace,
+                CredentialShareChange {
+                    credential_id,
+                    recipient,
+                    enabled,
+                },
+            )
+            .await
+            {
+                Ok(()) => {
+                    sharing.set(None);
+                    catalog.restart();
+                    notice.set(Some(if enabled {
+                        "Credential shared for use."
+                    } else {
+                        "Credential share revoked."
+                    }));
+                }
+                Err(error) => share_error.set(Some(message(&error).to_owned())),
+            }
+            share_busy.set(false);
+        });
     });
 
     let state = catalog.read();
     let open = editor.read();
     let available = matches!(&*state, Some(Ok(_)));
-    let dialog_label = if matches!(open.as_ref(), Some(Editor::Edit(_))) {
-        "Edit credential"
-    } else {
-        "New credential"
+    let can_update = permissions.contains(&Permission::UpdateCredentials);
+    let can_delete = permissions.contains(&Permission::DeleteCredentials);
+    let dialog_label = match open.as_ref() {
+        Some(Editor::Edit(_)) if can_update => "Edit credential",
+        Some(Editor::Edit(_)) => "Delete credential",
+        _ => "New credential",
     };
     rsx! {
         div { class: "grid min-w-0 gap-6",
@@ -47,13 +89,18 @@ pub(crate) fn CredentialCatalog() -> Element {
                     h1 { class: "font-heading text-2xl font-semibold sm:text-3xl", "Credentials" }
                     p { class: "text-pretty text-muted-foreground", "Manage the authentication your outbound endpoints use." }
                 }
+                if permissions.contains(&Permission::CreateCredentials) {
                 Button { disabled: !available, onclick: move |_| editor.set(Some(Editor::Create)),
                     span { aria_hidden: "true", icons::Plus { class: "size-4" } }
                     "New credential"
                 }
+                }
             }
             if let Some(message) = notice() {
                 p { class: "rounded-md border border-border bg-card px-4 py-3 text-sm", role: "status", "{message}" }
+            }
+            if sharing.read().is_none() {
+                if let Some(error) = share_error() { Alert { variant: AlertVariant::Destructive, "{error}" } }
             }
             section { class: "min-w-0 overflow-hidden rounded-lg border border-border bg-card", aria_labelledby: "saved-credentials",
                 form { class: "flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6",
@@ -91,20 +138,25 @@ pub(crate) fn CredentialCatalog() -> Element {
                         let next = page.next;
                         rsx! {
                             TableWrapper { class: "max-h-none rounded-none! border-0! border-t!",
-                                Table { class: "max-w-none table-fixed sm:table-auto [&_td]:h-14! [&_td]:px-3! [&_th]:h-12! [&_th]:px-3! sm:[&_td]:px-6! sm:[&_th]:px-6!",
+                                Table { class: "min-w-[32rem] max-w-none table-auto [&_td]:h-14! [&_td]:px-3! [&_th]:h-12! [&_th]:px-3! sm:[&_td]:px-6! sm:[&_th]:px-6!",
                                     TableHeader {
                                         TableRow {
-                                            TableHead { class: "sm:w-1/2", "Name" }
-                                            TableHead { class: "w-[38%] whitespace-normal! sm:w-auto",
+                                            TableHead { "Name" }
+                                            TableHead { class: "whitespace-normal!",
                                                 span { class: "sm:hidden", "Method" }
                                                 span { class: "hidden sm:inline", "Authentication method" }
                                             }
-                                            TableHead { class: "w-20 text-end! sm:w-px", "Actions" }
+                                            TableHead { "Info" }
+                                            TableHead { class: "text-end!", "Actions" }
                                         }
                                     }
                                     TableBody {
                                         for entry in &page.items {
-                                            CredentialRow { key: "{entry.id}", entry: entry.clone(),
+                                            CredentialRow { key: "{entry.credential.id}", item: entry.clone(), workspace, can_update, can_delete,
+                                                can_share: permissions.contains(&Permission::ShareCredentials),
+                                                share_busy: share_busy(),
+                                                on_share: move |entry| { share_error.set(None); sharing.set(Some(entry)); },
+                                                on_revoke: move |(id, recipient)| change_share.call((id, recipient, false)),
                                                 on_edit: move |entry| editor.set(Some(Editor::Edit(entry)))
                                             }
                                         }
@@ -148,6 +200,10 @@ pub(crate) fn CredentialCatalog() -> Element {
                     }
                 }
             }
+            sharing::ShareDialog { workspace, entry: sharing(), error: share_error(), busy: share_busy(),
+                on_cancel: move |_| { share_error.set(None); sharing.set(None); },
+                on_select: move |(id, recipient)| change_share.call((id, recipient, true))
+            }
             ModalDialog {
                 id: "credential-dialog",
                 label: dialog_label,
@@ -156,7 +212,7 @@ pub(crate) fn CredentialCatalog() -> Element {
                 busy: busy(),
                 on_cancel: move |_| editor.set(None),
                 if let Some(edit) = open.as_ref() {
-                    CredentialEditor { edit: edit.clone(), busy,
+                    CredentialEditor { edit: edit.clone(), busy, workspace, can_update, can_delete,
                         on_cancel: move |_| editor.set(None),
                         on_saved: move |message| {
                             busy.set(false);
@@ -175,8 +231,23 @@ pub(crate) fn CredentialCatalog() -> Element {
 }
 
 #[component]
-fn CredentialRow(entry: CredentialSummary, on_edit: EventHandler<CredentialSummary>) -> Element {
-    let label = format!("Edit {}", entry.name);
+fn CredentialRow(
+    item: CredentialCatalogEntry,
+    workspace: WorkspaceId,
+    can_update: bool,
+    can_delete: bool,
+    can_share: bool,
+    share_busy: bool,
+    on_share: EventHandler<CredentialSummary>,
+    on_revoke: EventHandler<(CredentialId, WorkspaceId)>,
+    on_edit: EventHandler<CredentialSummary>,
+) -> Element {
+    let owned = item.source == workspace;
+    let entry = item.credential;
+    let id = entry.id;
+    let action = if can_update { "Edit" } else { "Delete" };
+    let label = format!("{action} {}", entry.name);
+    let share_entry = entry.clone();
     rsx! {
         TableRow { class: "focus-within:bg-muted",
             TableCell {
@@ -186,9 +257,44 @@ fn CredentialRow(entry: CredentialSummary, on_edit: EventHandler<CredentialSumma
                 }
             }
             TableCell { Badge { variant: BadgeVariant::Secondary, class: "wrap-anywhere whitespace-normal text-start", "{kind_label(entry.kind)}" } }
+            TableCell { class: "min-w-32 whitespace-normal! text-sm text-muted-foreground",
+                if !owned {
+                    span { "Shared by {item.source_name}" }
+                } else if item.shared_with.is_empty() {
+                    span { "Owned here" }
+                } else {
+                    span { "Shared with" }
+                    ul { class: "grid gap-1",
+                        for recipient in &item.shared_with {
+                            li { key: "{recipient.id}", class: "flex flex-wrap items-center gap-x-2",
+                                span { class: "wrap-anywhere", "{recipient.name}" }
+                                if can_share {
+                                    Button { variant: ButtonVariant::Ghost, size: ButtonSize::Sm, disabled: share_busy,
+                                        aria_label: "Revoke {share_entry.name} for {recipient.name}",
+                                        onclick: { let recipient = recipient.id; move |_| on_revoke.call((id, recipient)) }, "Revoke"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             TableCell { class: "w-px text-end",
-                Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, class: "pointer-coarse:min-h-11", aria_label: label,
-                    onclick: move |_| on_edit.call(entry.clone()), "Edit"
+                if owned {
+                    div { class: "flex flex-wrap justify-end gap-1",
+                        if can_update || can_delete {
+                            Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, class: "pointer-coarse:min-h-11", aria_label: label,
+                                onclick: move |_| on_edit.call(entry.clone()), "{action}"
+                            }
+                        }
+                        if can_share {
+                            Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, class: "pointer-coarse:min-h-11", disabled: share_busy,
+                                aria_label: "Share {share_entry.name}", onclick: move |_| on_share.call(share_entry.clone()), "Share"
+                            }
+                        }
+                    }
+                } else {
+                    span { class: "text-sm text-muted-foreground", "Use only" }
                 }
             }
         }
@@ -210,10 +316,12 @@ fn kind_label(kind: CredentialKind) -> &'static str {
 fn message(error: &ServerFnError) -> &str {
     match error {
         ServerFnError::ServerError {
-            code: 422, message, ..
+            code: 409 | 422,
+            message,
+            ..
         } => message,
         ServerFnError::ServerError { code: 403, .. } => {
-            "Workspace administrator access is required."
+            "This action requires additional credential access."
         }
         ServerFnError::ServerError { code: 401, .. } => "Your session expired. Sign in again.",
         ServerFnError::ServerError { code: 404, .. } => {

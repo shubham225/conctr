@@ -76,6 +76,15 @@ impl AccountStore for SqlAccounts {
         })
     }
 
+    fn create_member(&self, account: &Account) -> Result<(), SetupError> {
+        wait(async {
+            let mut tx = self.db.pool.begin().await.map_err(unavailable)?;
+            insert(&mut tx, account).await?;
+            tx.commit().await.map_err(unavailable)
+        })?;
+        Ok(())
+    }
+
     fn create_first(&self, account: &Account) -> Result<(), SetupError> {
         let claimed = wait(async {
             let mut tx = self.db.pool.begin().await.map_err(unavailable)?;

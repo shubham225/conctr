@@ -118,21 +118,49 @@ pub async fn forgot_password(username: String) -> Result<(), ServerFnError> {
 }
 
 pub use conctr_api::credentials::{
-    CreateCredential, CredentialId, CredentialKind, CredentialMaterial, CredentialSummary, Secret,
-    UpdateCredential,
+    CreateCredential, CredentialCatalogEntry, CredentialId, CredentialKind, CredentialMaterial,
+    CredentialSummary, Secret, UpdateCredential,
 };
 
 /// Credential summaries and the continuation cursor.
-pub struct CredentialPage {
-    pub items: Vec<CredentialSummary>,
+pub struct CredentialPage<T = CredentialSummary> {
+    pub items: Vec<T>,
     pub next: Option<CredentialId>,
 }
 
 /// Fetch a page of credential summaries, optionally filtered by name.
 pub async fn credentials(
+    workspace: WorkspaceId,
     search: &str,
     after: Option<CredentialId>,
 ) -> Result<CredentialPage, ServerFnError> {
+    credential_page(
+        &format!("/workspaces/{workspace}/credentials"),
+        search,
+        after,
+    )
+    .await
+}
+
+/// Fetch a page containing both owned and shared credentials.
+pub async fn credential_catalog(
+    workspace: WorkspaceId,
+    search: &str,
+    after: Option<CredentialId>,
+) -> Result<CredentialPage<CredentialCatalogEntry>, ServerFnError> {
+    credential_page(
+        &format!("/workspaces/{workspace}/credentials/catalog"),
+        search,
+        after,
+    )
+    .await
+}
+
+async fn credential_page<T: DeserializeOwned>(
+    path: &str,
+    search: &str,
+    after: Option<CredentialId>,
+) -> Result<CredentialPage<T>, ServerFnError> {
     let mut query = url::form_urlencoded::Serializer::new(String::new());
     if !search.is_empty() {
         query.append_pair("search", search);
@@ -142,16 +170,16 @@ pub async fn credentials(
     }
     let query = query.finish();
     let path = if query.is_empty() {
-        "/credentials".into()
+        path.to_owned()
     } else {
-        format!("/credentials?{query}")
+        format!("{path}?{query}")
     };
     let response = ClientRequest::new(http::Method::GET, api_path(&path), &())
         .send_empty_body()
         .await?;
     let response = checked(response)
         .await?
-        .json::<ApiResponse<Vec<CredentialSummary>>>()
+        .json::<ApiResponse<Vec<T>>>()
         .await?;
     let next = response
         .meta
@@ -168,19 +196,21 @@ pub async fn credentials(
 
 /// Create a credential and return its public summary.
 pub async fn create_credential(
+    workspace: WorkspaceId,
     input: CreateCredential,
 ) -> Result<CredentialSummary, ServerFnError> {
-    data("/credentials", input).await
+    data(&format!("/workspaces/{workspace}/credentials"), input).await
 }
 
 /// Rename or replace a credential and return its public summary.
 pub async fn update_credential(
+    workspace: WorkspaceId,
     id: CredentialId,
     input: UpdateCredential,
 ) -> Result<CredentialSummary, ServerFnError> {
     let response = ClientRequest::new(
         http::Method::PUT,
-        api_path(&format!("/credentials/{id}")),
+        api_path(&format!("/workspaces/{workspace}/credentials/{id}")),
         &(),
     )
     .send_json(&input)
@@ -193,13 +223,19 @@ pub async fn update_credential(
 }
 
 /// Remove a credential from the catalog.
-pub async fn delete_credential(id: CredentialId) -> Result<(), ServerFnError> {
+pub async fn delete_credential(
+    workspace: WorkspaceId,
+    id: CredentialId,
+) -> Result<(), ServerFnError> {
     let response = ClientRequest::new(
         http::Method::DELETE,
-        api_path(&format!("/credentials/{id}")),
+        api_path(&format!("/workspaces/{workspace}/credentials/{id}")),
         &(),
     )
     .send_empty_body()
     .await?;
     checked(response).await.map(drop)
 }
+
+mod workspaces;
+pub use workspaces::*;

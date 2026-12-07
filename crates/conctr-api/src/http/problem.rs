@@ -14,6 +14,7 @@ pub(super) enum Kind {
     Origin,
     Forbidden,
     Missing,
+    CredentialNameConflict,
     Method,
     Validation,
     RateLimited,
@@ -35,6 +36,11 @@ impl Kind {
             Self::Session => (S::UNAUTHORIZED, "SESSION_REQUIRED", "Session required"),
             Self::Forbidden => (S::FORBIDDEN, "FORBIDDEN", "Access denied"),
             Self::Origin => (S::FORBIDDEN, "ORIGIN_DENIED", "Request origin denied"),
+            Self::CredentialNameConflict => (
+                S::CONFLICT,
+                "CREDENTIAL_NAME_CONFLICT",
+                "Credential name already in use",
+            ),
             Self::Missing => (S::NOT_FOUND, "NOT_FOUND", "Resource not found"),
             Self::Method => (
                 S::METHOD_NOT_ALLOWED,

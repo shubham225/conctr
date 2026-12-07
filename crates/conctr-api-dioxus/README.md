@@ -34,7 +34,17 @@ at startup. See the
 [configuration and logging guide](../../docs/development/configuration.md) for
 the optional TOML file, environment precedence and log controls.
 
-### PostgreSQL account storage
+### Workspaces and access
+
+Use the sidebar to create or switch workspaces after signing in. The installation
+administrator can provision members under **Settings → Users** and manage
+teams under **Settings → Teams**.
+Installation administrators manage user and team permissions in workspace settings.
+Workspace and directory requests use the same session and HTTP client as sign-in.
+The server resolves grants against local account IDs, independently of the login
+method. See the [management contracts](../../docs/architecture/api-and-events.md).
+
+## PostgreSQL account storage
 
 On Ubuntu, install the service and client. For a fresh installation run:
 
@@ -79,10 +89,12 @@ the Dioxus local development server.
 
 ## Accounts and permissions
 
-To generate another account's ID and bcrypt hash, run
+Installation administrators can provision members under **Settings → Users**.
+For offline administration, run
 `cargo run -p conctr-auth --bin conctr-account -- USERNAME member` in a private
-terminal. Insert the generated fields into `conctr_accounts` using a parameterized
-database client. Restart Conctr after administrative account edits.
+terminal to generate a bcrypt hash. When replacing an unsupported hash in an existing
+account, update only `password_hash` in its existing `conctr_accounts` row using a
+parameterized database client. Retain the account ID and restart Conctr.
 
 For password recovery, choose **Forgot password?** and submit the workspace
 username. For a provisioned account, the server writes a private JSON handoff

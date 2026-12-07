@@ -1,11 +1,12 @@
 //! Mountable management API. All routes run the same origin and correlation checks.
 mod credentials;
+mod installation;
 mod problem;
 mod request;
 mod sessions;
 mod system;
 mod throttle;
-mod workspace;
+mod workspaces;
 use axum::{
     Router,
     extract::{MatchedPath, Request, State},
@@ -13,14 +14,14 @@ use axum::{
     middleware::{self, Next},
     response::{IntoResponse, Response},
 };
+use installation::Installation;
 use problem::{Kind, Problem};
 use tracing::Instrument;
-use workspace::Workspace;
 
 /// Build an unconfigured management router for contract checks without a database.
 /// Requests that require workspace storage return service unavailable.
 pub fn router() -> Router {
-    routes(Workspace::default())
+    routes(Installation::default())
 }
 
 /// Prepare the workspace and mount management endpoints under the shared API prefix.
@@ -30,14 +31,15 @@ pub fn router() -> Router {
 /// Returns a startup error when workspace storage or accounts cannot be prepared.
 #[tracing::instrument(skip_all, level = "debug")]
 pub fn initialize(settings: &conctr_config::WorkspaceConfig) -> Result<Router, String> {
-    Ok(routes(Workspace::open(settings)?))
+    Ok(routes(Installation::open(settings)?))
 }
 
-fn routes(workspace: Workspace) -> Router {
+fn routes(workspace: Installation) -> Router {
     let routes = Router::new()
         .nest("/auth", sessions::router())
         .nest("/system", system::router())
-        .nest("/credentials", credentials::router())
+        .nest("/workspaces", workspaces::router())
+        .nest("/directory", workspaces::directory_router())
         .fallback(|| async { Problem::new(Kind::Missing, "Unknown API endpoint.") })
         .layer(middleware::from_fn_with_state(
             workspace.clone(),
@@ -47,7 +49,11 @@ fn routes(workspace: Workspace) -> Router {
     Router::new().nest(&crate::api_path(""), routes)
 }
 
-async fn handle_request(State(workspace): State<Workspace>, req: Request, next: Next) -> Response {
+async fn handle_request(
+    State(workspace): State<Installation>,
+    req: Request,
+    next: Next,
+) -> Response {
     let id = req
         .headers()
         .get("x-request-id")

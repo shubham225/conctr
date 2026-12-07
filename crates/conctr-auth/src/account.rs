@@ -14,6 +14,7 @@ pub enum Role {
 
 /// Values an application may use after a successful session check.
 pub(crate) struct Principal<'a> {
+    pub account_id: &'a str,
     pub username: &'a str,
     pub role: Role,
     pub remaining_seconds: u64,

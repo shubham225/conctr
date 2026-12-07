@@ -1,8 +1,8 @@
 use super::{
     Kind, Problem,
+    installation::Installation,
     request::{cookie, token},
     throttle,
-    workspace::Workspace,
 };
 use crate::session::{FirstPassword, Login};
 use crate::{
@@ -16,25 +16,28 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use conctr_auth::{
-    AuthError, PasswordLogin, Role, SESSION_SECONDS, WorkspaceAuth, local_accounts::SetupError,
+    AuthError, PasswordLogin, SESSION_SECONDS, SessionPrincipal, WorkspaceAuth,
+    local_accounts::SetupError,
 };
 
-pub(super) async fn principal(workspace: &Workspace, headers: &HeaderMap) -> Result<(), Problem> {
-    role(workspace, headers).await.map(drop)
+pub(super) async fn principal(
+    workspace: &Installation,
+    headers: &HeaderMap,
+) -> Result<(), Problem> {
+    actor(workspace, headers).await.map(drop)
 }
 
-pub(super) async fn role(workspace: &Workspace, headers: &HeaderMap) -> Result<Role, Problem> {
+pub(super) async fn actor(
+    workspace: &Installation,
+    headers: &HeaderMap,
+) -> Result<SessionPrincipal, Problem> {
     let token = token(headers).ok_or(AuthError::InvalidSession)?;
-    Ok(
-        with_session(workspace, token, WorkspaceAuth::session_principal)
-            .await?
-            .role,
-    )
+    Ok(with_session(workspace, token, WorkspaceAuth::session_principal).await?)
 }
 
 // Session reads can wait for a password change holding the authority write lock.
 async fn with_session<T: Send + 'static>(
-    workspace: &Workspace,
+    workspace: &Installation,
     token: &str,
     operation: impl FnOnce(&WorkspaceAuth, &str) -> Result<T, AuthError> + Send + 'static,
 ) -> Result<T, AuthError> {
@@ -47,7 +50,7 @@ async fn with_session<T: Send + 'static>(
 
 #[tracing::instrument(skip_all, level = "debug")]
 async fn login(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     Json(input): Json<Login>,
 ) -> Result<Response, Problem> {
     if input.username.len() > 128 {
@@ -75,7 +78,7 @@ async fn login(
 
 #[tracing::instrument(skip_all, level = "debug")]
 async fn first_password(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     Json(input): Json<FirstPassword>,
 ) -> Result<Response, Problem> {
     let workspace = workspace.auth()?.clone();
@@ -101,12 +104,13 @@ async fn first_password(
         .into_response())
 }
 async fn current(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Option<SessionInfo>>>, Problem> {
     let info = if let Some(token) = token(&headers) {
         match with_session(&workspace, token, WorkspaceAuth::session_principal).await {
             Ok(p) => Some(SessionInfo {
+                installation_admin: p.role == conctr_auth::Role::Admin,
                 username: p.username,
                 remaining_seconds: p.remaining_seconds,
             }),
@@ -119,7 +123,7 @@ async fn current(
     Ok(Json(ApiResponse::new(info)))
 }
 async fn renew(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     headers: HeaderMap,
 ) -> Result<Response, Problem> {
     let token = token(&headers).ok_or(AuthError::InvalidSession)?;
@@ -131,6 +135,7 @@ async fn renew(
             cookie(&renewed.token, remaining_seconds),
         )],
         Json(ApiResponse::new(SessionInfo {
+            installation_admin: renewed.principal.role == conctr_auth::Role::Admin,
             username: renewed.principal.username,
             remaining_seconds,
         })),
@@ -139,7 +144,7 @@ async fn renew(
 }
 
 async fn logout(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     headers: HeaderMap,
 ) -> Result<Response, Problem> {
     if let Some(token) = token(&headers) {
@@ -157,7 +162,7 @@ async fn logout(
 
 #[tracing::instrument(skip_all, level = "debug")]
 async fn forgot_password(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     Json(input): Json<crate::session::RecoveryRequest>,
 ) -> Result<StatusCode, Problem> {
     if input.username.len() <= 128 {
@@ -184,7 +189,7 @@ async fn forgot_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub(super) fn router() -> axum::Router<Workspace> {
+pub(super) fn router() -> axum::Router<Installation> {
     use axum::routing::post;
     axum::Router::new()
         .route("/login", post(login))

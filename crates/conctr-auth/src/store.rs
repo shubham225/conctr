@@ -11,6 +11,10 @@ pub trait AccountStore: Send + Sync {
     fn load(&self) -> io::Result<Vec<Account>>;
     /// Atomically provision the first account if the store is still fresh.
     fn create_first(&self, account: &Account) -> Result<(), SetupError>;
+    /// Persist a new local account after installation setup.
+    fn create_member(&self, _account: &Account) -> Result<(), SetupError> {
+        Err(SetupError::Storage)
+    }
     /// Replace the hash only while the persisted record matches the caller's copy.
     fn replace_hash(&self, previous: &Account, hash: &str) -> Result<(), SetupError>;
 }

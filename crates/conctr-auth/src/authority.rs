@@ -2,7 +2,7 @@
 use crate::Role;
 use crate::{
     Account, Principal,
-    account::{hash_password, validate_password_hash, verify_password},
+    account::{validate_password_hash, verify_password},
 };
 use jsonwebtoken::{
     Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode, get_current_timestamp,
@@ -59,12 +59,12 @@ pub(crate) struct Authority {
 
 impl Authority {
     /// Validate persisted identities and create a fresh session authority.
-    pub(crate) fn from_accounts(accounts: Vec<Account>) -> Result<Self, AuthError> {
+    pub(crate) fn from_accounts(accounts: Vec<Account>) -> Result<Self, &'static str> {
         Self::validate_accounts(&accounts)?;
         let mut signing_key = [0; 32];
         OsRng
             .try_fill_bytes(&mut signing_key)
-            .map_err(|_| AuthError::Unavailable)?;
+            .map_err(|_| "Cannot initialize the session signing key.")?;
         Ok(Self {
             accounts,
             signing_key,
@@ -72,13 +72,11 @@ impl Authority {
         })
     }
 
-    /// Validate the persisted identities before activating them.
-    pub(crate) fn validate_accounts(accounts: &[Account]) -> Result<(), AuthError> {
+    fn validate_accounts(accounts: &[Account]) -> Result<(), &'static str> {
         if accounts.is_empty() {
-            return Err(AuthError::Unavailable);
+            return Err("The account store is marked provisioned but contains no accounts.");
         }
         for (index, account) in accounts.iter().enumerate() {
-            validate_password_hash(&account.password_hash)?;
             if account.username.trim().is_empty()
                 || account.username.len() > 128
                 || account.id.trim().is_empty()
@@ -86,8 +84,11 @@ impl Authority {
                     .iter()
                     .any(|other| other.id == account.id || other.username == account.username)
             {
-                return Err(AuthError::Unavailable);
+                return Err("The account store contains an invalid or duplicate account identity.");
             }
+            validate_password_hash(&account.password_hash).map_err(|_| {
+                "A provisioned account has an unsupported password hash. Conctr requires bcrypt with cost 10 to 14. Replace the hash while retaining the account ID."
+            })?;
         }
         Ok(())
     }
@@ -98,11 +99,35 @@ impl Authority {
             .find(|account| account.username == username)
     }
 
-    pub(crate) fn replace_password(
+    pub(crate) fn create_member(
+        &mut self,
+        store: &dyn crate::AccountStore,
+        account: Account,
+    ) -> Result<String, crate::local_accounts::SetupError> {
+        use crate::local_accounts::SetupError;
+        if self.account(&account.username).is_some() {
+            return Err(SetupError::Invalid("Choose an unused username."));
+        }
+        if let Err(error) = store.create_member(&account) {
+            // Reconcile a lost acknowledgement before publishing an account in memory.
+            if !store
+                .load()
+                .ok()
+                .is_some_and(|rows| rows.iter().any(|row| row.id == account.id))
+            {
+                return Err(error);
+            }
+        }
+        let id = account.id.clone();
+        self.accounts.push(account);
+        Ok(id)
+    }
+
+    pub(crate) fn replace_password_hash(
         &mut self,
         store: &dyn crate::AccountStore,
         username: &str,
-        password: &str,
+        hash: String,
     ) -> Result<String, crate::local_accounts::SetupError> {
         use crate::local_accounts::SetupError;
         let account = self
@@ -110,7 +135,6 @@ impl Authority {
             .iter_mut()
             .find(|a| a.username == username)
             .ok_or(SetupError::Denied)?;
-        let hash = hash_password(password).map_err(SetupError::Invalid)?;
         let sessions = self.sessions.get_mut().map_err(|_| SetupError::Storage)?;
         if let Err(error) = store.replace_hash(account, &hash) {
             tracing::warn!("auth.password_write.reconciling");
@@ -231,6 +255,7 @@ impl Authority {
         Ok((
             token,
             Principal {
+                account_id: &account.id,
                 username: &account.username,
                 role: account.role,
                 remaining_seconds: claims.exp - now,
@@ -247,6 +272,7 @@ impl Authority {
             .find(|a| a.id == claims.sub)
             .ok_or(AuthError::InvalidSession)?;
         Ok(Principal {
+            account_id: &account.id,
             username: &account.username,
             role: account.role,
             remaining_seconds: claims.exp.saturating_sub(get_current_timestamp()),
@@ -274,6 +300,22 @@ mod tests {
     }
 
     #[test]
+    fn unsupported_password_hash_reports_policy_without_account_fields() {
+        let account = Account {
+            id: "private-account-id".into(),
+            username: "private-account-name".into(),
+            role: Role::Admin,
+            password_hash: "$argon2id$unsupported-fixture".into(),
+        };
+        let Err(message) = Authority::from_accounts(vec![account]) else {
+            panic!("unsupported password hash must prevent session startup");
+        };
+        assert!(message.contains("requires bcrypt"));
+        assert!(!message.contains("private-account"));
+        assert!(!message.contains("unsupported-fixture"));
+    }
+
+    #[test]
     fn password_login_and_per_session_logout() {
         let auth = authority();
         for (name, password) in [
@@ -292,10 +334,11 @@ mod tests {
         assert!(matches!(
             auth.principal(&first),
             Ok(Principal {
+                account_id,
                 username: "operator",
                 role: Role::Member,
                 ..
-            })
+            }) if account_id == auth.accounts[0].id
         ));
         auth.logout(&first).unwrap();
         assert!(matches!(

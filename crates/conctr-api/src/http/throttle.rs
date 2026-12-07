@@ -19,6 +19,16 @@ pub(super) fn acquire_recovery(
     static RECOVERY: LazyLock<Mutex<LoginAttempts>> = LazyLock::new(Mutex::default);
     reserve(username, &RECOVERY)
 }
+pub(super) fn acquire_password_worker()
+-> Result<tokio::sync::SemaphorePermit<'static>, super::Problem> {
+    WORKERS.try_acquire().map_err(|_| {
+        super::Problem::new(
+            super::Kind::RateLimited,
+            "Password processing is busy. Try again in a minute.",
+        )
+    })
+}
+
 fn reserve(
     username: &str,
     attempts: &Mutex<LoginAttempts>,
@@ -29,7 +39,7 @@ fn reserve(
             "Too many sign-in attempts. Try again in a minute.",
         )
     };
-    let permit = WORKERS.try_acquire().map_err(|_| busy())?;
+    let permit = acquire_password_worker()?;
     {
         let mut attempts = attempts
             .lock()

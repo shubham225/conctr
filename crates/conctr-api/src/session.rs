@@ -2,6 +2,8 @@
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SessionInfo {
     pub username: String,
+    /// Whether to show installation administration controls.
+    pub installation_admin: bool,
     /// Calculated by the server so client clock skew cannot prevent sign-in.
     pub remaining_seconds: u64,
 }
@@ -15,12 +17,14 @@ pub enum LoginOutcome {
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Login {
     pub username: String,
     pub password: String,
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct FirstPassword {
     pub username: String,
     pub temporary: String,
@@ -28,6 +32,7 @@ pub struct FirstPassword {
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecoveryRequest {
     pub username: String,
 }

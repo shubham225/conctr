@@ -122,6 +122,7 @@ async fn management_contract_child() {
         .next()
         .unwrap();
     credential_contract(&router, cookie).await;
+    workspace_access_contract(&router, cookie).await;
     let (status, _, body) = call(&router, "system/details", "".into(), cookie).await;
     assert_eq!(status, 200);
     assert_eq!(body["data"]["version"], env!("CARGO_PKG_VERSION"));
@@ -139,7 +140,17 @@ async fn management_contract_child() {
 
 #[cfg(unix)]
 async fn credential_contract(router: &axum::Router, cookie: &str) {
-    let list = "credentials";
+    let (status, _, source) = call(
+        router,
+        "workspaces",
+        json!({"name":"ERP-CRM"}).to_string(),
+        cookie,
+    )
+    .await;
+    assert_eq!(status, 201);
+    assert_eq!(source["data"]["public"], false);
+    let source = source["data"]["id"].as_str().unwrap();
+    let list = &format!("workspaces/{source}/credentials");
     assert_eq!(
         call_method(router, "GET", list, String::new(), "").await.0,
         401
@@ -164,11 +175,11 @@ async fn credential_contract(router: &axum::Router, cookie: &str) {
         assert_eq!(body["data"].as_object().unwrap().len(), 3);
         assert!(!body.to_string().contains("fixture-secret"));
         let id = body["data"]["id"].as_str().unwrap();
-        let path = format!("credentials/{id}");
+        let path = format!("{list}/{id}");
         let (_, _, body) = call_method(
             router,
             "GET",
-            "credentials?search=invoice",
+            &format!("{list}?search=invoice"),
             String::new(),
             cookie,
         )
@@ -294,4 +305,431 @@ async fn trace_records_request_metadata_without_recording_input() {
     if let Some((_, decimals)) = duration_ms.to_string().split_once('.') {
         assert!(decimals.len() <= 3);
     }
+}
+
+#[cfg(unix)]
+async fn workspace_access_contract(router: &axum::Router, admin: &str) {
+    let (_, _, source) = call(
+        router,
+        "workspaces",
+        json!({"name":"Source"}).to_string(),
+        admin,
+    )
+    .await;
+    let (_, _, target) = call(
+        router,
+        "workspaces",
+        json!({"name":"Recipient"}).to_string(),
+        admin,
+    )
+    .await;
+    let source = source["data"]["id"].as_str().unwrap();
+    let target = target["data"]["id"].as_str().unwrap();
+    let source_path = format!("workspaces/{source}");
+    let target_path = format!("workspaces/{target}");
+    let (status, _, user) = call(
+        router,
+        "directory/users",
+        json!({"username":"ravi","password":"member test password"}).to_string(),
+        admin,
+    )
+    .await;
+    assert_eq!(status, 201);
+    let uid = user["data"]["id"].as_str().unwrap();
+    let (_, _, team) = call(
+        router,
+        "directory/teams",
+        json!({"name":"CRM"}).to_string(),
+        admin,
+    )
+    .await;
+    let team = team["data"]["id"].as_str().unwrap();
+    let (status, headers, _) = call(
+        router,
+        "auth/login",
+        json!({"username":"ravi","password":"member test password"}).to_string(),
+        "",
+    )
+    .await;
+    assert_eq!(status, 200);
+    let member = headers["set-cookie"]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap();
+    let membership = format!("directory/teams/{team}/members");
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &membership,
+            json!({"account_id":uid,"enabled":true}).to_string(),
+            admin
+        )
+        .await
+        .0,
+        204
+    );
+    for permission in ["workspace.read", "credential.use"] {
+        assert_eq!(call_method(router, "PUT", &format!("{target_path}/access"),
+            json!({"recipient":"team","recipient_id":team,"permission":permission,"enabled":true}).to_string(), admin).await.0, 204);
+    }
+    assert_eq!(
+        call_method(router, "GET", &source_path, String::new(), member)
+            .await
+            .0,
+        404
+    );
+    assert_eq!(
+        call_method(router, "GET", &target_path, String::new(), member)
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "GET",
+            &format!("{target_path}/credentials"),
+            String::new(),
+            member
+        )
+        .await
+        .0,
+        403
+    );
+    let (_, _, credential) = call(
+        router,
+        &format!("{source_path}/credentials"),
+        json!({"name":"ERP","material":{"kind":"bearer","token":"test-erp-secret"}}).to_string(),
+        admin,
+    )
+    .await;
+    let cid = credential["data"]["id"].as_str().unwrap();
+    let (_, _, workspaces) = call_method(router, "GET", "workspaces", String::new(), member).await;
+    assert_eq!(workspaces["data"].as_array().unwrap().len(), 1);
+    assert_eq!(workspaces["data"][0]["id"], target);
+    let source_credentials = format!("{source_path}/credentials");
+    let target_credentials = format!("{target_path}/credentials");
+    let credential_input = |name| {
+        json!({"name":name,"material":{"kind":"bearer","token":"test-catalog-token"}}).to_string()
+    };
+    assert_eq!(
+        call(
+            router,
+            &source_credentials,
+            credential_input(" erp "),
+            admin
+        )
+        .await
+        .0,
+        409
+    );
+    let (status, _, conflicting) =
+        call(router, &target_credentials, credential_input("erp"), admin).await;
+    assert_eq!(status, 201);
+    let conflicting_id = conflicting["data"]["id"].as_str().unwrap();
+    let share = json!({"credential_id":cid,"recipient":target,"enabled":true}).to_string();
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &format!("{source_path}/credential-shares"),
+            share.clone(),
+            admin
+        )
+        .await
+        .0,
+        409
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "DELETE",
+            &format!("{target_credentials}/{conflicting_id}"),
+            String::new(),
+            admin
+        )
+        .await
+        .0,
+        204
+    );
+    let (status, _, target_owned) = call(
+        router,
+        &target_credentials,
+        credential_input("Recipient only"),
+        admin,
+    )
+    .await;
+    assert_eq!(status, 201);
+    let target_owned_id = target_owned["data"]["id"].as_str().unwrap();
+    let (first, second) = tokio::join!(
+        call(
+            router,
+            &source_credentials,
+            credential_input("Concurrent name"),
+            admin
+        ),
+        call(
+            router,
+            &source_credentials,
+            credential_input("concurrent NAME"),
+            admin
+        ),
+    );
+    let mut outcomes = [first.0, second.0];
+    outcomes.sort_unstable();
+    assert_eq!(outcomes, [201, 409]);
+    let inbound = format!("{target_path}/credential-shares");
+    let outbound = format!("{source_path}/credential-shares");
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &outbound,
+            json!({"credential_id":cid,"recipient":target,"enabled":true}).to_string(),
+            admin
+        )
+        .await
+        .0,
+        204
+    );
+    assert_eq!(
+        call_method(router, "PUT", &outbound, share, admin).await.0,
+        204
+    );
+    assert_eq!(
+        call(router, &target_credentials, credential_input("ERP"), admin)
+            .await
+            .0,
+        409
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &format!("{target_credentials}/{target_owned_id}"),
+            json!({"name":"ERP"}).to_string(),
+            admin
+        )
+        .await
+        .0,
+        409
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &format!("{source_credentials}/{cid}"),
+            json!({"name":"recipient only"}).to_string(),
+            admin
+        )
+        .await
+        .0,
+        409
+    );
+    let (status, _, catalog) = call_method(
+        router,
+        "GET",
+        &format!("{target_credentials}/catalog"),
+        String::new(),
+        admin,
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(catalog["data"].as_array().unwrap().len(), 2);
+    let (status, _, incoming) = call_method(
+        router,
+        "GET",
+        &format!("{target_credentials}/catalog"),
+        String::new(),
+        member,
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(incoming["data"].as_array().unwrap().len(), 1);
+    assert_eq!(incoming["data"][0]["credential"]["id"], cid);
+    assert_eq!(incoming["data"][0]["source_name"], "Source");
+    assert!(!incoming.to_string().contains("test-erp-secret"));
+    let (status, _, outgoing) = call_method(
+        router,
+        "GET",
+        &format!("{source_credentials}/catalog?search=erp"),
+        String::new(),
+        admin,
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(outgoing["data"].as_array().unwrap().len(), 1);
+    assert_eq!(outgoing["data"][0]["shared_with"][0]["id"], target);
+    let (status, _, shares) = call_method(router, "GET", &inbound, String::new(), member).await;
+    assert_eq!(status, 200);
+    assert_eq!(shares["data"]["incoming"][0]["credential"]["id"], cid);
+    assert!(!shares.to_string().contains("test-erp-secret"));
+    assert_eq!(
+        call_method(
+            router,
+            "DELETE",
+            &format!("{target_path}/credentials/{cid}"),
+            String::new(),
+            admin
+        )
+        .await
+        .0,
+        404
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &outbound,
+            json!({"credential_id":cid,"recipient":target,"enabled":false}).to_string(),
+            admin
+        )
+        .await
+        .0,
+        204
+    );
+    let (_, _, shares) = call_method(router, "GET", &inbound, String::new(), member).await;
+    assert_eq!(shares["data"]["incoming"], json!([]));
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &membership,
+            json!({"account_id":uid,"enabled":false}).to_string(),
+            admin
+        )
+        .await
+        .0,
+        204
+    );
+    assert_eq!(
+        call_method(router, "GET", &target_path, String::new(), member)
+            .await
+            .0,
+        404
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "PATCH",
+            &target_path,
+            json!({"public":true}).to_string(),
+            admin
+        )
+        .await
+        .0,
+        200
+    );
+    let (_, _, visible) = call_method(router, "GET", "workspaces", String::new(), member).await;
+    assert_eq!(visible["data"][0]["can_open"], false);
+    assert_eq!(
+        call_method(router, "GET", &target_path, String::new(), member)
+            .await
+            .0,
+        404
+    );
+
+    let (status, _, created) = call(
+        router,
+        "workspaces",
+        json!({"name":"Member-owned"}).to_string(),
+        member,
+    )
+    .await;
+    assert_eq!(status, 201);
+    let owned = format!("workspaces/{}", created["data"]["id"].as_str().unwrap());
+    let (_, _, details) = call_method(router, "GET", &owned, String::new(), member).await;
+    assert_eq!(details["data"]["can_transfer"], false);
+    let permissions = details["data"]["permissions"].as_array().unwrap();
+    for reserved in [
+        "workspace.update",
+        "workspace.visibility.update",
+        "workspace.access.manage",
+    ] {
+        assert!(!permissions.contains(&json!(reserved)));
+    }
+    assert!(permissions.contains(&json!("credential.create")));
+    let (_, _, accounts) =
+        call_method(router, "GET", "directory/users", String::new(), admin).await;
+    let administrator = accounts["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["name"] == "admin")
+        .unwrap();
+    assert_eq!(administrator["installation_admin"], true);
+    let admin_id = administrator["id"].as_str().unwrap();
+    let access = format!("{owned}/access");
+    for (recipient, recipient_id) in [("user", admin_id), ("user", uid), ("team", team)] {
+        let grant = json!({"recipient":recipient,"recipient_id":recipient_id,"permission":"workspace.read","enabled":true});
+        assert_eq!(
+            call_method(router, "PUT", &access, grant.to_string(), member)
+                .await
+                .0,
+            403
+        );
+    }
+    for enabled in [false, true] {
+        let change = json!({"recipient":"user","recipient_id":admin_id,"permission":"workspace.read","enabled":enabled});
+        assert_eq!(
+            call_method(router, "PUT", &access, change.to_string(), admin)
+                .await
+                .0,
+            403
+        );
+    }
+    for enabled in [true, true, false, false] {
+        let change = json!({"recipient":"user","recipient_id":uid,"permission":"workspace.read","enabled":enabled});
+        assert_eq!(
+            call_method(router, "PUT", &access, change.to_string(), admin)
+                .await
+                .0,
+            204
+        );
+    }
+    assert_eq!(
+        call_method(router, "GET", &access, String::new(), member)
+            .await
+            .0,
+        403
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "PATCH",
+            &owned,
+            json!({"name":"Changed","public":true,"color":"teal"}).to_string(),
+            member
+        )
+        .await
+        .0,
+        403
+    );
+    assert_eq!(
+        call_method(
+            router,
+            "PUT",
+            &format!("{owned}/owner"),
+            json!({"account_id":admin_id}).to_string(),
+            member
+        )
+        .await
+        .0,
+        403
+    );
+    assert_eq!(call_method(router, "PUT", &access, json!({"recipient":"user","recipient_id":uid,"permission":"workspace.access.manage","enabled":true}).to_string(), admin).await.0, 422);
+    let (status, _, updated) = call_method(
+        router,
+        "PATCH",
+        &owned,
+        json!({"name":"Approved name","color":"teal"}).to_string(),
+        admin,
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(updated["data"]["name"], "Approved name");
+    assert_eq!(updated["data"]["color"], "teal");
 }

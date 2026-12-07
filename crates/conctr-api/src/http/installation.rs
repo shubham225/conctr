@@ -3,13 +3,14 @@ use conctr_config::WorkspaceConfig;
 use std::sync::Arc;
 
 #[derive(Clone, Default)]
-pub(super) struct Workspace {
+pub(super) struct Installation {
     auth: Option<Arc<WorkspaceAuth>>,
+    pub(super) workspaces: Option<conctr_storage::SqlWorkspaces>,
     pub(super) credentials: Option<Arc<conctr_storage::SqlCredentials>>,
     pub(super) public_origin: Option<String>,
 }
 
-impl Workspace {
+impl Installation {
     pub(super) fn open(settings: &WorkspaceConfig) -> Result<Self, String> {
         let directory = LocalAccounts::handoff_directory()
             .map_err(|_| "Cannot resolve the private password handoff directory")?;
@@ -27,10 +28,11 @@ impl Workspace {
                 path.display()
             );
         }
-        let credentials = conctr_storage::SqlCredentials::open(database, &credential_key)
+        let credentials = conctr_storage::SqlCredentials::open(database.clone(), &credential_key)
             .map_err(|_| "Cannot open the credential store. Verify the private credentials.key file and database access.")?;
         Ok(Self {
             auth: Some(Arc::new(auth)),
+            workspaces: Some(conctr_storage::SqlWorkspaces::new(database)),
             credentials: Some(Arc::new(credentials)),
             public_origin: settings.public_origin.clone(),
         })
@@ -88,8 +90,9 @@ mod tests {
             panic!("a provisioned account must receive a session");
         };
         let original_cookie = format!("__Host-conctr-session={token}");
-        let router = super::super::routes(Workspace {
+        let router = super::super::routes(Installation {
             auth: Some(Arc::new(auth)),
+            workspaces: None,
             credentials: None,
             public_origin: None,
         });
@@ -103,15 +106,17 @@ mod tests {
         let forbidden = router
             .clone()
             .oneshot(
-                Request::get(crate::api_path("/credentials"))
-                    .header("x-request-client", "conctr")
-                    .header(header::COOKIE, &original_cookie)
-                    .body(Body::empty())
-                    .unwrap(),
+                Request::get(crate::api_path(
+                    "/workspaces/00000000-0000-4000-8000-000000000001/credentials",
+                ))
+                .header("x-request-client", "conctr")
+                .header(header::COOKIE, &original_cookie)
+                .body(Body::empty())
+                .unwrap(),
             )
             .await
             .unwrap();
-        assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
+        assert_eq!(forbidden.status(), StatusCode::SERVICE_UNAVAILABLE);
         let renewed = router
             .clone()
             .oneshot(request("/auth/session/renew", &original_cookie))
@@ -144,8 +149,9 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let accounts =
             LocalAccounts::with_store(directory.path().into(), Box::new(TestStore(None))).unwrap();
-        let router = super::super::routes(Workspace {
+        let router = super::super::routes(Installation {
             auth: Some(Arc::new(WorkspaceAuth::new(accounts))),
+            workspaces: None,
             credentials: None,
             public_origin: None,
         });

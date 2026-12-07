@@ -11,8 +11,9 @@ Follow the [accounts and permissions guide](../conctr-api-dioxus/README.md#accou
 for the `conctr-account` command, supported roles and password handoff.
 
 New and reset passwords use bcrypt at cost 12 with a random salt. Choose at
-least 15 characters and at most 71 UTF-8 bytes. Development databases with
-older password hashes need accounts reprovisioned with bcrypt before startup.
+least 15 characters and at most 71 UTF-8 bytes. If startup reports an unsupported
+password hash, replace the affected account's stored hash with a supported bcrypt
+hash. Keep the account ID so its workspace ownership and grants stay attached.
 
 ## Use workspace sessions
 

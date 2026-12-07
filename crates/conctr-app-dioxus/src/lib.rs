@@ -4,6 +4,7 @@ mod dashboard;
 mod routes;
 mod shell;
 mod sign_in;
+mod workspaces;
 use shell::Shell;
 
 /// Host the management router alongside the server-rendered product app.

@@ -54,17 +54,51 @@ fn first_login_recovery_and_restart(url: &str) {
 #[ignore = "requires DATABASE_URL for a disposable PostgreSQL instance"]
 async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
     use conctr_core::CredentialMaterial;
-    use conctr_storage::SqlCredentials;
+    use conctr_storage::{SqlCredentials, SqlWorkspaces};
 
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("credentials.key");
     let db = Database::connect(pool.connect_options().to_url_lossy().as_str()).unwrap();
+    let auth = workspace(
+        pool.connect_options().to_url_lossy().as_str(),
+        directory.path(),
+    );
+    let invitation = fs::read_to_string(auth.initialize().unwrap().unwrap()).unwrap();
+    let session = auth
+        .first_password(&invitation, "test administrator password")
+        .unwrap();
+    let actor = auth.session_principal(&session).unwrap().account_id;
+    let spaces = SqlWorkspaces::new(db.clone());
+    let source = spaces
+        .create(
+            &actor,
+            "ERP-CRM",
+            "",
+            false,
+            conctr_core::WorkspaceColor::Indigo,
+        )
+        .await
+        .unwrap()
+        .0
+        .into();
+    let consumer = spaces
+        .create(
+            &actor,
+            "ERP-SYSX",
+            "",
+            false,
+            conctr_core::WorkspaceColor::Teal,
+        )
+        .await
+        .unwrap()
+        .0
+        .into();
     let repository = SqlCredentials::open(db.clone(), &path).unwrap();
     let material = CredentialMaterial::Bearer {
         token: String::from("test-token-value").into(),
     };
     let entry = repository
-        .create("Invoice target", &material)
+        .create(source, "Invoice target", &material)
         .await
         .unwrap();
     let ciphertext: Vec<u8> =
@@ -82,12 +116,46 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
 
     assert!(SqlCredentials::open(db.clone(), &directory.path().join("wrong.key")).is_err());
     let repository = SqlCredentials::open(db, &path).unwrap();
-    let CredentialMaterial::Bearer { token } =
-        repository.material(entry.id).await.unwrap().unwrap()
+    assert!(
+        repository
+            .material(consumer, source, entry.id)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        repository
+            .grant_use(source, entry.id, consumer, &actor)
+            .await
+            .unwrap()
+    );
+    assert!(!repository.delete(consumer, entry.id).await.unwrap());
+    let CredentialMaterial::Bearer { token } = repository
+        .material(consumer, source, entry.id)
+        .await
+        .unwrap()
+        .unwrap()
     else {
         panic!("unexpected method");
     };
     assert_eq!(token.expose(), "test-token-value");
-    assert!(repository.delete(entry.id).await.unwrap());
-    assert!(repository.material(entry.id).await.unwrap().is_none());
+    repository
+        .revoke_use(source, entry.id, consumer)
+        .await
+        .unwrap();
+    assert!(
+        repository
+            .material(source, source, entry.id)
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert!(repository.delete(source, entry.id).await.unwrap());
+    assert!(
+        repository
+            .material(consumer, source, entry.id)
+            .await
+            .unwrap()
+            .is_none()
+    );
 }

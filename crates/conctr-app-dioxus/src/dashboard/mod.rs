@@ -1,5 +1,5 @@
 //! Dashboard and its server details panel.
-use conctr_api_dioxus::system_details;
+use conctr_api_dioxus::{WorkspaceId, system_details};
 use conctr_ui_dioxus::ui::{
     button::{Button, ButtonVariant},
     card::{Card, CardContent, CardHeader, CardSize},
@@ -7,12 +7,17 @@ use conctr_ui_dioxus::ui::{
 use dioxus::prelude::*;
 
 #[component]
-pub(crate) fn Dashboard() -> Element {
+pub(crate) fn Dashboard(#[props(optional)] id: Option<WorkspaceId>) -> Element {
     let mut details = use_resource(system_details);
 
     rsx! {
         div { class: "grid max-w-3xl gap-6",
             h1 { class: "text-balance text-3xl font-semibold", "Dashboard" }
+            if let Some(id) = id {
+                crate::workspaces::WorkspaceOverview { id }
+            } else {
+                Link { to: crate::Route::Workspaces {}, class: "w-fit text-primary underline", "Browse workspaces" }
+            }
             section { aria_labelledby: "system-details-heading",
                 Card { size: CardSize::Sm, class: "gap-0 shadow-none",
                     CardHeader { class: "pb-3",

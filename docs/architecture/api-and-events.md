@@ -14,16 +14,45 @@ client sends `dioxus`, which is also accepted. Browser origin checks apply to bo
 | `POST /api/v1/auth/session` | 200 with a username and remaining lifetime in `data`, or `{"data":null}` |
 | `POST /api/v1/auth/session/renew` | 200 with session information and a renewed cookie. Requires an unexpired session. |
 | `POST /api/v1/auth/logout` | 204 with an expired cookie and empty body |
-| `GET /api/v1/credentials` | 200 with credential summaries in `data` and the continuation cursor in `meta.page`. Supports `search` and `after`. |
-| `POST /api/v1/credentials` | 201 with the created summary in `data`. |
-| `PUT /api/v1/credentials/{id}` | 200 with the updated summary in `data`. Omitting material preserves the stored value. |
-| `DELETE /api/v1/credentials/{id}` | 204 with an empty body. |
-| `GET /api/v1/system/details` | 200 with server build version, operating system and architecture in `data`. Requires a workspace session. |
+| `GET /api/v1/workspaces` | 200 with visible workspaces and a continuation cursor. Supports `search` and `after`. |
+| `POST /api/v1/workspaces` | 201 with the created workspace. The caller owns it. Optional `color` defaults to `indigo`. Accepted values are `indigo`, `teal`, `coral`, `pink`, `blue`, and `violet`. |
+| `GET /api/v1/workspaces/{workspace}` | 200 with workspace details and the caller's effective permissions. |
+| `PATCH /api/v1/workspaces/{workspace}` | 200 with updated name, description, discovery or color. Requires installation administrator access. |
+| `GET /api/v1/workspaces/{workspace}/access` | 200 with the user and team directory and direct grants. Requires installation administrator access. |
+| `PUT /api/v1/workspaces/{workspace}/access` | 204 after enabling or removing the specified user or team permission. Requires installation administrator access. |
+| `PUT /api/v1/workspaces/{workspace}/owner` | 204 after transferring ownership to an existing account. Requires installation administrator access. |
+| `GET, POST /api/v1/workspaces/{workspace}/credentials` | 200 with credential summaries and a continuation cursor, or 201 with the created summary. |
+| `GET /api/v1/workspaces/{workspace}/credentials/catalog` | 200 with a searchable page of visible owned and incoming credential summaries. Outgoing share metadata requires share permission. |
+| `PUT, DELETE /api/v1/workspaces/{workspace}/credentials/{id}` | 200 with the updated summary, or 204 after deletion. Omitting material on update preserves the stored value. |
+| `GET, PUT /api/v1/workspaces/{workspace}/credential-shares` | 200 with visible incoming and outgoing shares, or 204 after granting or revoking use. |
+| `GET, POST /api/v1/directory/users` | 200 with account summaries, or 201 after provisioning a local member. |
+| `GET, POST /api/v1/directory/teams` | 200 with team summaries, or 201 with the named team. |
+| `GET, PUT /api/v1/directory/teams/{id}/members` | 200 with member account IDs, or 204 after changing membership. |
+| `GET /api/v1/system/details` | 200 with server build version, operating system and architecture. Requires a session. |
 
-Credential routes require a workspace administrator session. Responses contain
-only the stable ID, name and authentication method for each credential. The
-server accepts material on create or replacement and encrypts it before
-persistence. No management route returns saved authentication material.
+Private is the default. Public discovery provides signed-in users with summary
+metadata. Opening a workspace requires ownership, installation admin authority,
+or an effective `workspace.read` grant on that workspace. Direct and team grants
+combine, and applicable actions also require their respective permission.
+Only installation administrators can update workspace settings, manage user and
+team grants, transfer ownership, or administer the installation directory.
+Workspace ownership and existing grants do not confer these capabilities. The
+grant endpoint rejects new grants for administrator-only permissions and changes
+to an installation administrator’s direct grants. User directory entries expose
+`installation_admin` for permission displays.
+
+Credential names are trimmed and compared case-insensitively within each
+workspace, including incoming shares. Creating, renaming, or sharing a
+credential returns `409 CREDENTIAL_NAME_CONFLICT` when the operation would
+add another credential with the same name to any affected workspace.
+
+Credential operations validate both the workspace and credential IDs. The server
+encrypts authentication material before persistence. Management responses include
+only metadata. Credential shares apply to a named recipient workspace visible to
+the grantor at creation. Source credential updates apply to subsequent server-side
+uses through the share. Revoking the share or deleting the source credential stops
+subsequent resolution by the recipient. The integration runtime must enforce
+destination-side use permission before requesting authentication material.
 
 The root router mounts feature routers under a shared version prefix. Each feature
 registers its own HTTP methods and relative paths. The Rust client uses the same

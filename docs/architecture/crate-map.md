@@ -13,15 +13,15 @@ small support binary, as authentication does for account provisioning.
 | [apps/web-dioxus](../../apps/web-dioxus/) | Launch the shared web app and host its management API in the fullstack server. |
 | [apps/desktop-dioxus](../../apps/desktop-dioxus/) | Launch the shared app with native window integration. |
 | [apps/conctr-design-kit](../../apps/conctr-design-kit/) | Exercise reusable controls and themes with gallery examples. |
-| [conctr-app-dioxus](../../crates/conctr-app-dioxus/) | Shared login UI, routes, navigation and Dashboard. Dashboard reads authenticated server details. Most destinations currently render a heading. |
+| [conctr-app-dioxus](../../crates/conctr-app-dioxus/) | Shared sign-in, workspace navigation, settings, directory administration, credential management, and Dashboard. |
 | [conctr-ui-dioxus](../../crates/conctr-ui-dioxus/) | Reusable controls, compositions, themes, icons, fonts and bundled styles. |
 | [conctr-api-dioxus](../../crates/conctr-api-dioxus/) | Dioxus client for the management HTTP API. Reuses the server's contract types. |
 | [conctr-api](../../crates/conctr-api/) | Framework-independent management contracts and an optional Axum HTTP server. |
 | [conctr-auth](../../crates/conctr-auth/) | Local accounts, password setup and recovery, session issuance and revocation. |
 | [conctr-config](../../crates/conctr-config/) | Resolve startup sources, interpolate environment variables and validate typed settings. |
 | [conctr-observability](../../crates/conctr-observability/) | Compose and install the process tracing subscriber from logging settings. |
-| [conctr-core](../../crates/conctr-core/) | Outbound credential types and validation rules. |
-| [conctr-storage](../../crates/conctr-storage/) | Shared SQLx pool, account and credential repositories, and versioned PostgreSQL migrations. Implements the account-store interface owned by authentication. |
+| [conctr-core](../../crates/conctr-core/) | Workspace identities and permission keys, outbound credential types and validation rules. |
+| [conctr-storage](../../crates/conctr-storage/) | SQLx pool and PostgreSQL migrations, account and workspace repositories, team and user grants, and encrypted credentials with workspace shares. |
 
 A working example crosses these boundaries on Dashboard. The page requests system
 details through the Dioxus client. The HTTP handler checks the session and returns

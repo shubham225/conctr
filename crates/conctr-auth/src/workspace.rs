@@ -16,6 +16,8 @@ pub struct WorkspaceAuth {
 
 /// Owned session metadata that can outlive the authority read lock.
 pub struct SessionPrincipal {
+    /// Stable local account identifier.
+    pub account_id: String,
     /// Current account name.
     pub username: String,
     /// Current workspace role.
@@ -27,6 +29,7 @@ pub struct SessionPrincipal {
 impl From<Principal<'_>> for SessionPrincipal {
     fn from(principal: Principal<'_>) -> Self {
         Self {
+            account_id: principal.account_id.to_owned(),
             username: principal.username.to_owned(),
             role: principal.role,
             remaining_seconds: principal.remaining_seconds,
@@ -127,6 +130,30 @@ impl WorkspaceAuth {
         })
     }
 
+    /// Provision a member using an active installation administrator session.
+    pub fn create_member(
+        &self,
+        token: &str,
+        username: String,
+        password: &str,
+    ) -> Result<String, SetupError> {
+        if self
+            .session_principal(token)
+            .map_err(|_| SetupError::Denied)?
+            .role
+            != Role::Admin
+        {
+            return Err(SetupError::Denied);
+        }
+        let account =
+            crate::Account::new(username, Role::Member, password).map_err(SetupError::Invalid)?;
+        self.load()
+            .map_err(|_| SetupError::Storage)?
+            .write()
+            .map_err(|_| SetupError::Storage)?
+            .create_member(self.accounts.store.as_ref(), account)
+    }
+
     /// Revoke an issued session without accessing the account store.
     ///
     /// # Errors
@@ -204,12 +231,16 @@ impl WorkspaceAuth {
         if password == temporary {
             return Err(SetupError::Invalid("Choose a different password."));
         }
+        // Keep the recovery invitation reserved while hashing. Other sessions
+        // can still use the authority until the replacement is ready to write.
+        let hash = crate::account::hash_password(password).map_err(SetupError::Invalid)?;
         let mut authority = self
             .load()
             .map_err(|_| SetupError::Storage)?
             .write()
             .map_err(|_| SetupError::Storage)?;
-        let token = authority.replace_password(self.accounts.store.as_ref(), username, password)?;
+        let token =
+            authority.replace_password_hash(self.accounts.store.as_ref(), username, hash)?;
         recovery.consume(username);
         Ok(token)
     }
@@ -232,9 +263,7 @@ fn load_authority(store: &dyn crate::AccountStore) -> Result<Authority, String> 
     let accounts = store
         .load()
         .map_err(|_| "Cannot read provisioned accounts. Check the configured account store.")?;
-    Authority::from_accounts(accounts).map_err(|_| {
-        "Invalid provisioned accounts. Check account IDs, usernames and password hashes.".into()
-    })
+    Authority::from_accounts(accounts).map_err(str::to_owned)
 }
 
 #[cfg(test)]

@@ -1,6 +1,9 @@
-use super::{Kind, Problem, sessions, workspace::Workspace};
+use super::workspaces::authorize;
+use super::{Kind, Problem, installation::Installation};
 use crate::{
-    credentials::{CreateCredential, UpdateCredential},
+    credentials::{
+        CreateCredential, CredentialCatalogEntry, CredentialRecipient, UpdateCredential,
+    },
     response::{ApiResponse, PageMeta},
 };
 use axum::{
@@ -9,10 +12,11 @@ use axum::{
     http::{HeaderMap, StatusCode},
     routing::{get, put},
 };
-use conctr_auth::Role;
 use conctr_core::{CredentialId, CredentialMaterial, CredentialSummary, credential_name};
+use conctr_core::{Permission, WorkspaceId};
 use conctr_storage::SqlCredentials;
 use serde::Deserialize;
+use std::io;
 
 #[derive(Default, Deserialize)]
 struct ListQuery {
@@ -21,28 +25,37 @@ struct ListQuery {
     search: String,
 }
 
-pub(super) fn router() -> Router<Workspace> {
+pub(super) fn router() -> Router<Installation> {
     Router::new()
         .route("/", get(list).post(create))
+        .route("/catalog", get(catalog))
         .route("/{id}", put(update).delete(delete))
         .layer(DefaultBodyLimit::max(96 * 1024))
 }
 
 async fn repository<'a>(
-    workspace: &'a Workspace,
+    workspace: &'a Installation,
     headers: &HeaderMap,
+    id: WorkspaceId,
+    permission: Permission,
 ) -> Result<&'a SqlCredentials, Problem> {
-    if sessions::role(workspace, headers).await? != Role::Admin {
-        return Err(Problem::new(
-            Kind::Forbidden,
-            "Only workspace administrators can manage credentials.",
-        ));
-    }
+    authorize(workspace, headers, id, permission).await?;
     workspace.credentials.as_deref().ok_or_else(storage_problem)
 }
 
 fn storage_problem() -> Problem {
     Problem::new(Kind::Unavailable, "Credential storage is unavailable.")
+}
+
+pub(super) fn write_problem(error: io::Error) -> Problem {
+    if error.kind() == io::ErrorKind::AlreadyExists {
+        Problem::new(
+            Kind::CredentialNameConflict,
+            "This name is already used by a credential in one of the affected workspaces. Choose a different name.",
+        )
+    } else {
+        storage_problem()
+    }
 }
 
 fn missing() -> Problem {
@@ -60,16 +73,23 @@ fn validate<'a>(name: &'a str, material: Option<&CredentialMaterial>) -> Result<
 }
 
 async fn list(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     headers: HeaderMap,
+    Path(workspace_id): Path<WorkspaceId>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<ApiResponse<Vec<CredentialSummary>>>, Problem> {
-    let repository = repository(&workspace, &headers).await?;
+    let repository = repository(
+        &workspace,
+        &headers,
+        workspace_id,
+        Permission::ReadCredentials,
+    )
+    .await?;
     if query.search.len() > 400 {
         return Err(Problem::new(Kind::Validation, "Search is too long."));
     }
     let (items, next) = repository
-        .list(query.after, query.search.trim())
+        .list(workspace_id, query.after, query.search.trim())
         .await
         .map_err(|_| storage_problem())?;
     let mut response = ApiResponse::new(items);
@@ -80,44 +100,119 @@ async fn list(
     Ok(Json(response))
 }
 
-async fn create(
-    State(workspace): State<Workspace>,
+async fn catalog(
+    State(state): State<Installation>,
     headers: HeaderMap,
-    Json(input): Json<CreateCredential>,
-) -> Result<(StatusCode, Json<ApiResponse<CredentialSummary>>), Problem> {
-    let repository = repository(&workspace, &headers).await?;
-    let name = validate(&input.name, Some(&input.material))?;
-    let entry = repository
-        .create(name, &input.material)
+    Path(id): Path<WorkspaceId>,
+    Query(query): Query<ListQuery>,
+) -> Result<Json<ApiResponse<Vec<CredentialCatalogEntry>>>, Problem> {
+    let (_, access) = authorize(&state, &headers, id, Permission::Read).await?;
+    if ![
+        Permission::ReadCredentials,
+        Permission::UseCredentials,
+        Permission::ShareCredentials,
+    ]
+    .into_iter()
+    .any(|permission| access.allows(permission))
+    {
+        return Err(Problem::new(
+            Kind::Forbidden,
+            "Credential access is required.",
+        ));
+    }
+    if query.search.len() > 400 {
+        return Err(Problem::new(Kind::Validation, "Search is too long."));
+    }
+    let repository = state.credentials.as_deref().ok_or_else(storage_problem)?;
+    let (items, next) = repository
+        .catalog(id, query.after, query.search.trim(), |permission| {
+            access.allows(permission)
+        })
         .await
         .map_err(|_| storage_problem())?;
+    let mut response = ApiResponse::new(
+        items
+            .into_iter()
+            .map(|row| CredentialCatalogEntry {
+                credential: row.credential,
+                source: row.source,
+                source_name: row.source_name,
+                shared_with: row
+                    .shared_with
+                    .into_iter()
+                    .map(|(id, name)| CredentialRecipient { id, name })
+                    .collect(),
+            })
+            .collect(),
+    );
+    response.meta.page = Some(PageMeta {
+        next_cursor: next.map(|cursor| cursor.to_string()),
+        has_more: next.is_some(),
+    });
+    Ok(Json(response))
+}
+
+async fn create(
+    State(workspace): State<Installation>,
+    headers: HeaderMap,
+    Path(workspace_id): Path<WorkspaceId>,
+    Json(input): Json<CreateCredential>,
+) -> Result<(StatusCode, Json<ApiResponse<CredentialSummary>>), Problem> {
+    let repository = repository(
+        &workspace,
+        &headers,
+        workspace_id,
+        Permission::CreateCredentials,
+    )
+    .await?;
+    let name = validate(&input.name, Some(&input.material))?;
+    let entry = repository
+        .create(workspace_id, name, &input.material)
+        .await
+        .map_err(write_problem)?;
     Ok((StatusCode::CREATED, Json(ApiResponse::new(entry))))
 }
 
 async fn update(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     headers: HeaderMap,
-    Path(id): Path<CredentialId>,
+    Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
     Json(input): Json<UpdateCredential>,
 ) -> Result<Json<ApiResponse<CredentialSummary>>, Problem> {
-    let repository = repository(&workspace, &headers).await?;
+    let repository = repository(
+        &workspace,
+        &headers,
+        workspace_id,
+        Permission::UpdateCredentials,
+    )
+    .await?;
     let material = input.material.as_ref();
     let name = validate(&input.name, material)?;
     let entry = repository
-        .update(id, name, material)
+        .update(workspace_id, id, name, material)
         .await
-        .map_err(|_| storage_problem())?
+        .map_err(write_problem)?
         .ok_or_else(missing)?;
     Ok(Json(ApiResponse::new(entry)))
 }
 
 async fn delete(
-    State(workspace): State<Workspace>,
+    State(workspace): State<Installation>,
     headers: HeaderMap,
-    Path(id): Path<CredentialId>,
+    Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
 ) -> Result<StatusCode, Problem> {
-    let repository = repository(&workspace, &headers).await?;
-    if !repository.delete(id).await.map_err(|_| storage_problem())? {
+    let repository = repository(
+        &workspace,
+        &headers,
+        workspace_id,
+        Permission::DeleteCredentials,
+    )
+    .await?;
+    if !repository
+        .delete(workspace_id, id)
+        .await
+        .map_err(|_| storage_problem())?
+    {
         return Err(missing());
     }
     Ok(StatusCode::NO_CONTENT)

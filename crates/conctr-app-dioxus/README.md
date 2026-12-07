@@ -2,30 +2,47 @@
 
 The web and desktop launchers share a responsive sidebar and session theme toggle.
 Use the header control to collapse the sidebar or open the drawer on narrow screens.
-Select the Conctr logo to open Dashboard. The expanded sidebar also shows the app version.
-Dashboard loads server build details from `GET /api/v1/system/details`.
-The header breadcrumb shows the current page and links back to Dashboard from other
-destinations on larger screens. The first keyboard stop skips to the page content.
-The sidebar footer places Settings and Help above the account menu, which
-provides Profile, Notifications and Log out. The shared sign-in screen protects direct navigation
-to every product page. See [account setup and API security](../conctr-api-dioxus/README.md).
+The default sign-in destination is the workspace directory at `/workspaces`.
+Workspace deep links resume after sign-in. The header breadcrumb shows the
+active workspace. Open its switcher to change
+workspaces or open **View all workspaces**. The directory shows workspace cards
+and offers search when the list exceeds six entries. **Create workspace** opens
+a dialog with a live avatar preview and a color that is stored with the workspace.
+A direct visit to `/workspaces/new` opens the same dialog over the directory.
+The switcher keeps the current page when changing workspaces. If that page is
+unavailable in the destination, the app shows Page not found. Selecting a
+workspace in the directory opens its Dashboard, which shows the workspace
+summary and server build details from `GET /api/v1/system/details`. The first
+keyboard stop skips to the page content.
+Settings in the sidebar footer opens the active workspace's settings. Users
+without an active workspace can choose one from Settings. Installation
+administrators can change **General** settings and manage workspace grants in
+**Users** and **Teams**. Administrator permissions are always granted and
+read-only. Team membership uses searchable lists with Add and Remove actions.
+Other users can view General settings.
+The shared sign-in screen protects direct navigation to product pages.
+See [account setup and API security](../conctr-api-dioxus/README.md).
 
 | Navigation group | Destinations |
 | --- | --- |
-| Workspace | Dashboard (`/`) |
-| Connectivity | Credentials (`/credentials`), Connections (`/connections`), Endpoints (`/endpoints`) |
-| Message transformation | Field mappings (`/mappings`), Transformers (`/transformers`) |
-| Channels and routing | Channels and queues (`/queues`), Workflow pipeline (`/pipelines`) |
-| Operations | History (`/runs`) |
-| Sidebar footer | Settings (`/settings`), Help (`/help`) |
-| User menu | Profile (`/profile`), Notifications (`/notifications`) |
+| Installation | Dashboard (`/dashboard`), Workspaces (`/workspaces` and the `/` redirect), Create workspace (`/workspaces/new`) |
+| Workspace | Dashboard (`/workspaces/{id}`) |
+| Settings | Workspace chooser (`/settings/workspace`), Workspace (`/workspaces/{id}/settings`), Users (`/settings` or `/workspaces/{id}/settings/users`), Teams (`/settings/teams` or `/workspaces/{id}/settings/teams`) |
+| Connectivity | Credentials, Connections, Endpoints under `/workspaces/{id}` |
+| Message transformation | Field mappings and Transformers under `/workspaces/{id}` |
+| Channels and routing | Queues and Pipelines under `/workspaces/{id}` |
+| Operations | Run history under `/workspaces/{id}/runs` |
+| Account and support | Profile, Notifications and Help under `/workspaces/{id}` when a workspace is selected. Global routes `/profile`, `/notifications` and `/help` remain available. |
 
-Dashboard displays live system details. Credentials lets workspace administrators
-search saved outbound authentication in a full-width workspace table. Use **New credential** or
-**Edit** to open the dialog for creating, renaming, rotating or deleting
-credentials. Saved values are write-only in the editor. The remaining named destinations are under
-development. The login URL redirects to Dashboard, where the session gate handles
-access. See the [routes](src/routes.rs) and [app entry points](src/lib.rs).
+Workspace settings manage visibility, direct user and team grants, and ownership transfer.
+Credentials are scoped by the workspace in the URL. The credential catalog lists owned and
+shared entries together. Its Info column identifies the source or recipients.
+Authorized users can grant or revoke use by another workspace. A workspace
+uses one case-insensitive name namespace for owned credentials and incoming
+shares.
+Saved authentication values are write-only in the editor. Connections, endpoints,
+transformers, mappings, queues, pipelines, and run history have scoped navigation
+while their underlying features are under development.
 
 The app checks for keyboard, pointer and scroll activity every five minutes and
 renews the workspace session if it detected activity since the last check. It

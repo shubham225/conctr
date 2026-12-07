@@ -1,10 +1,15 @@
 use crate::{Database, database::wait};
-use conctr_core::{CredentialId, CredentialMaterial, CredentialSummary};
+use conctr_core::{CredentialId, CredentialMaterial, CredentialSummary, WorkspaceId};
 use std::{io, path::Path};
 use uuid::Uuid;
 
+mod catalog;
+mod names;
 mod seal;
+mod sharing;
+pub use catalog::CatalogRow;
 use seal::Seal;
+pub use sharing::ShareRow;
 
 /// PostgreSQL repository for target credentials, sharing the workspace pool.
 pub struct SqlCredentials {
@@ -54,16 +59,18 @@ impl SqlCredentials {
     /// Read a bounded catalog page and the cursor for the next page.
     pub async fn list(
         &self,
+        workspace: WorkspaceId,
         after: Option<CredentialId>,
         search: &str,
     ) -> io::Result<(Vec<CredentialSummary>, Option<CredentialId>)> {
         let rows = sqlx::query_as::<_, SummaryRow>(
             "SELECT id, name, kind FROM conctr_credentials
-             WHERE ($1::uuid IS NULL OR id < $1) AND ($2 = '' OR strpos(lower(name), lower($2)) > 0)
+             WHERE ($1::uuid IS NULL OR id < $1) AND workspace_id = $3 AND ($2 = '' OR strpos(lower(name), lower($2)) > 0)
              ORDER BY id DESC LIMIT 51",
         )
         .bind(after.map(Uuid::from))
         .bind(search)
+        .bind(Uuid::from(workspace))
         .fetch_all(&self.db.pool)
         .await
         .map_err(storage_error)?;
@@ -80,6 +87,7 @@ impl SqlCredentials {
     /// Create a catalog entry and encrypt its authentication material.
     pub async fn create(
         &self,
+        workspace: WorkspaceId,
         name: &str,
         material: &CredentialMaterial,
     ) -> io::Result<CredentialSummary> {
@@ -87,23 +95,28 @@ impl SqlCredentials {
         material.validate().map_err(io::Error::other)?;
         let id = Uuid::now_v7();
         let sealed = self.seal.encrypt(id.into(), material)?;
+        let mut transaction = self.name_transaction().await?;
+        names::check_name(&mut transaction, workspace, name, None, false).await?;
         let row = sqlx::query_as::<_, SummaryRow>(
-            "INSERT INTO conctr_credentials (id, name, kind, sealed_material)
-             VALUES ($1, $2, $3, $4) RETURNING id, name, kind",
+            "INSERT INTO conctr_credentials (id, name, kind, sealed_material, workspace_id)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id, name, kind",
         )
         .bind(id)
         .bind(name)
         .bind(material.kind().as_str())
         .bind(sealed)
-        .fetch_one(&self.db.pool)
+        .bind(Uuid::from(workspace))
+        .fetch_one(&mut *transaction)
         .await
         .map_err(storage_error)?;
+        transaction.commit().await.map_err(storage_error)?;
         summary(row)
     }
 
     /// Rename an entry and optionally replace its authentication material atomically.
     pub async fn update(
         &self,
+        workspace: WorkspaceId,
         id: CredentialId,
         name: &str,
         material: Option<&CredentialMaterial>,
@@ -118,30 +131,61 @@ impl SqlCredentials {
         } else {
             (None, None)
         };
-        sqlx::query_as::<_, SummaryRow>(
+        let mut transaction = self.name_transaction().await?;
+        let changed: Option<bool> = sqlx::query_scalar(
+            "SELECT lower(name) <> lower($3) FROM conctr_credentials WHERE id = $1 AND workspace_id = $2",
+        )
+        .bind(Uuid::from(id))
+        .bind(Uuid::from(workspace))
+        .bind(name)
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(storage_error)?;
+        let Some(changed) = changed else {
+            return Ok(None);
+        };
+        if changed {
+            names::check_name(&mut transaction, workspace, name, Some(id), true).await?;
+        }
+        let row = sqlx::query_as::<_, SummaryRow>(
             "UPDATE conctr_credentials SET name = $2, kind = COALESCE($3, kind),
-             sealed_material = COALESCE($4, sealed_material) WHERE id = $1 RETURNING id, name, kind",
+             sealed_material = COALESCE($4, sealed_material) WHERE id = $1 AND workspace_id = $5 RETURNING id, name, kind",
         )
         .bind(Uuid::from(id)).bind(name).bind(kind).bind(sealed)
-        .fetch_optional(&self.db.pool).await.map_err(storage_error)?
-        .map(summary).transpose()
+        .bind(Uuid::from(workspace))
+        .fetch_optional(&mut *transaction).await.map_err(storage_error)?;
+        transaction.commit().await.map_err(storage_error)?;
+        row.map(summary).transpose()
     }
 
     /// Delete a credential by its stable reference.
-    pub async fn delete(&self, id: CredentialId) -> io::Result<bool> {
-        sqlx::query("DELETE FROM conctr_credentials WHERE id = $1")
-            .bind(Uuid::from(id))
-            .execute(&self.db.pool)
-            .await
-            .map(|result| result.rows_affected() == 1)
-            .map_err(storage_error)
+    pub async fn delete(&self, workspace: WorkspaceId, id: CredentialId) -> io::Result<bool> {
+        let mut transaction = self.name_transaction().await?;
+        let result =
+            sqlx::query("DELETE FROM conctr_credentials WHERE id = $1 AND workspace_id = $2")
+                .bind(Uuid::from(id))
+                .bind(Uuid::from(workspace))
+                .execute(&mut *transaction)
+                .await
+                .map_err(storage_error)?;
+        transaction.commit().await.map_err(storage_error)?;
+        Ok(result.rows_affected() == 1)
     }
 
     /// Resolve an endpoint's credential reference for server-side execution.
-    pub async fn material(&self, id: CredentialId) -> io::Result<Option<CredentialMaterial>> {
+    pub async fn material(
+        &self,
+        consumer: WorkspaceId,
+        source: WorkspaceId,
+        id: CredentialId,
+    ) -> io::Result<Option<CredentialMaterial>> {
         let sealed: Option<Vec<u8>> =
-            sqlx::query_scalar("SELECT sealed_material FROM conctr_credentials WHERE id = $1")
+            sqlx::query_scalar("SELECT sealed_material FROM conctr_credentials c WHERE id = $1 AND workspace_id = $2
+                AND ($2 = $3 OR EXISTS (SELECT 1 FROM conctr_credential_shares s
+                    WHERE s.source_id = c.workspace_id AND s.credential_id = c.id AND s.recipient_id = $3))")
                 .bind(Uuid::from(id))
+                .bind(Uuid::from(source))
+                .bind(Uuid::from(consumer))
                 .fetch_optional(&self.db.pool)
                 .await
                 .map_err(storage_error)?;

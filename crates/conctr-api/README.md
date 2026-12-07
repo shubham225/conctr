@@ -1,7 +1,8 @@
 # `conctr-api`
 
 Defines the management HTTP contracts shared by clients and the server.
-Clients can use the session, system and response types without pulling in Axum.
+Clients can use the session, system, workspace, credential and response types
+without pulling in Axum.
 
 ## Features
 

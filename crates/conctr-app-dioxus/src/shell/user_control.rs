@@ -7,7 +7,7 @@ use conctr_ui_dioxus::ui::{
 use dioxus::prelude::*;
 
 #[component]
-pub(super) fn UserControl() -> Element {
+pub(super) fn UserControl(id: Option<conctr_api_dioxus::WorkspaceId>) -> Element {
     let mut session = use_context::<sign_in::SessionState>();
     let session_info = session.read();
     let username = session_info
@@ -43,7 +43,7 @@ pub(super) fn UserControl() -> Element {
                     DropdownMenuGroup {
                         for (route, icon) in [(Route::Profile {}, rsx! { icons::UserRound {} }), (Route::Notifications {}, rsx! { icons::Bell {} })] {
                             DropdownMenuItem { key: "{route}", class: "p-0",
-                                Link { to: route.clone(), class: "flex w-full items-center gap-2 px-2 py-2", "data-dropdown-close": "",
+                                Link { to: id.map_or_else(|| route.clone(), |id| route.in_workspace(id)), class: "flex w-full items-center gap-2 px-2 py-2", "data-dropdown-close": "",
                                     span { aria_hidden: "true", {icon} }
                                     "{route.label()}"
                                 }

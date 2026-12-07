@@ -1,0 +1,245 @@
+use super::*;
+use conctr_auth::{Role, local_accounts::SetupError};
+use uuid::Uuid;
+
+pub(in crate::http) fn directory_router() -> Router<Installation> {
+    Router::new()
+        .route("/users", get(users).post(create_user))
+        .route("/teams", get(teams).post(create_team))
+        .route("/teams/{id}/members", get(members).put(member))
+        .layer(DefaultBodyLimit::max(16 * 1024))
+}
+
+async fn admin(state: &Installation, headers: &HeaderMap) -> Result<SessionPrincipal, Problem> {
+    let actor = sessions::actor(state, headers).await?;
+    if actor.role != Role::Admin {
+        return Err(Problem::new(
+            Kind::Forbidden,
+            "Installation administrator access is required.",
+        ));
+    }
+    Ok(actor)
+}
+
+fn entry(id: impl ToString, name: String) -> DirectoryEntry {
+    DirectoryEntry {
+        id: id.to_string(),
+        name,
+        installation_admin: false,
+    }
+}
+
+fn account((id, name, installation_admin): (String, String, bool)) -> DirectoryEntry {
+    DirectoryEntry {
+        id,
+        name,
+        installation_admin,
+    }
+}
+
+async fn users(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+) -> Result<Json<ApiResponse<Vec<DirectoryEntry>>>, Problem> {
+    admin(&state, &headers).await?;
+    let rows = store(&state)?.users().await.map_err(|_| unavailable())?;
+    Ok(Json(ApiResponse::new(
+        rows.into_iter().map(account).collect(),
+    )))
+}
+
+async fn create_user(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+    Json(input): Json<CreateUser>,
+) -> Result<(StatusCode, Json<ApiResponse<DirectoryEntry>>), Problem> {
+    let actor = admin(&state, &headers).await?;
+    let auth = state.auth()?.clone();
+    let token = super::super::request::token(&headers)
+        .ok_or_else(forbidden)?
+        .to_owned();
+    let username = name(&input.username)?.to_owned();
+    let handle = username.clone();
+    let permit = super::super::throttle::acquire_password_worker()?;
+    let id = super::super::run_blocking(move || {
+        let _permit = permit;
+        auth.create_member(&token, handle, &input.password)
+    })
+    .await
+    .map_err(|_| unavailable())?
+    .map_err(|error| match error {
+        SetupError::Invalid(detail) => Problem::new(Kind::Validation, detail),
+        SetupError::Denied => forbidden(),
+        _ => unavailable(),
+    })?;
+    tracing::info!(
+        actor_id = actor.account_id,
+        account_id = id,
+        "directory.account.created"
+    );
+    Ok((
+        StatusCode::CREATED,
+        Json(ApiResponse::new(entry(id, username))),
+    ))
+}
+
+async fn teams(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+) -> Result<Json<ApiResponse<Vec<DirectoryEntry>>>, Problem> {
+    admin(&state, &headers).await?;
+    let rows = store(&state)?.teams().await.map_err(|_| unavailable())?;
+    Ok(Json(ApiResponse::new(
+        rows.into_iter().map(|(id, name)| entry(id, name)).collect(),
+    )))
+}
+
+async fn create_team(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+    Json(input): Json<CreateTeam>,
+) -> Result<(StatusCode, Json<ApiResponse<DirectoryEntry>>), Problem> {
+    admin(&state, &headers).await?;
+    let (id, name) = store(&state)?
+        .create_team(name(&input.name)?)
+        .await
+        .map_err(|_| unavailable())?;
+    Ok((StatusCode::CREATED, Json(ApiResponse::new(entry(id, name)))))
+}
+
+async fn members(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ApiResponse<Vec<String>>>, Problem> {
+    admin(&state, &headers).await?;
+    Ok(Json(ApiResponse::new(
+        store(&state)?
+            .team_members(id)
+            .await
+            .map_err(|_| unavailable())?,
+    )))
+}
+
+async fn member(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(input): Json<TeamMembership>,
+) -> Result<StatusCode, Problem> {
+    let actor = admin(&state, &headers).await?;
+    store(&state)?
+        .set_member(id, &input.account_id, input.enabled)
+        .await
+        .map_err(|_| unavailable())?;
+    tracing::info!(actor_id = actor.account_id, team_id = %id, account_id = input.account_id, enabled = input.enabled, "team.membership.changed");
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn access(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+    Path(id): Path<WorkspaceId>,
+) -> Result<Json<ApiResponse<AccessDirectory>>, Problem> {
+    authorize(&state, &headers, id, Permission::ManageAccess).await?;
+    let repo = store(&state)?;
+    let (users, teams, user_grants, team_grants) = tokio::try_join!(
+        repo.users(),
+        repo.teams(),
+        repo.user_grants(id),
+        repo.team_grants(id)
+    )
+    .map_err(|_| unavailable())?;
+    let grants = user_grants
+        .into_iter()
+        .map(|(id, key)| (RecipientKind::User, id, key))
+        .chain(
+            team_grants
+                .into_iter()
+                .map(|(id, key)| (RecipientKind::Team, id.to_string(), key)),
+        )
+        .filter_map(|(recipient, recipient_id, key)| {
+            let permission = Permission::ALL.iter().copied().find(|p| p.key() == key)?;
+            Some(GrantChange {
+                recipient,
+                recipient_id,
+                permission,
+                enabled: true,
+            })
+        })
+        .collect();
+    Ok(Json(ApiResponse::new(AccessDirectory {
+        users: users.into_iter().map(account).collect(),
+        teams: teams
+            .into_iter()
+            .map(|(id, name)| entry(id, name))
+            .collect(),
+        grants,
+    })))
+}
+
+pub(super) async fn grant(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+    Path(id): Path<WorkspaceId>,
+    Json(input): Json<GrantChange>,
+) -> Result<StatusCode, Problem> {
+    let (actor, _) = authorize(&state, &headers, id, Permission::ManageAccess).await?;
+    if input.enabled && input.permission.administrator_only() {
+        return Err(Problem::new(
+            Kind::Validation,
+            "Installation administrator permissions cannot be delegated.",
+        ));
+    }
+    let repo = store(&state)?;
+    match input.recipient {
+        RecipientKind::User => {
+            let editable = repo
+                .set_user_grant(id, &input.recipient_id, input.permission, input.enabled)
+                .await
+                .map_err(|_| unavailable())?;
+            if !editable {
+                return Err(Problem::new(
+                    Kind::Forbidden,
+                    "Only member accounts have editable workspace grants.",
+                ));
+            }
+        }
+        RecipientKind::Team => {
+            let team = input
+                .recipient_id
+                .parse()
+                .map_err(|_| Problem::new(Kind::Validation, "Invalid team identifier."))?;
+            repo.set_team_grant(id, team, input.permission, input.enabled)
+                .await
+                .map_err(|_| unavailable())?;
+        }
+    }
+    tracing::info!(actor_id = actor.account_id, workspace_id = %id, recipient_id = input.recipient_id,
+        permission = input.permission.key(), enabled = input.enabled, "workspace.access.changed");
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn transfer(
+    State(state): State<Installation>,
+    headers: HeaderMap,
+    Path(id): Path<WorkspaceId>,
+    Json(input): Json<TransferOwnership>,
+) -> Result<StatusCode, Problem> {
+    let (actor, access) = authorize(&state, &headers, id, Permission::Read).await?;
+    if !access.can_transfer_ownership() {
+        return Err(forbidden());
+    }
+    if !store(&state)?
+        .transfer(id, &actor.account_id, &input.account_id)
+        .await
+        .map_err(|_| unavailable())?
+    {
+        return Err(Problem::new(
+            Kind::Missing,
+            "Workspace or account not found.",
+        ));
+    }
+    tracing::info!(actor_id = actor.account_id, workspace_id = %id, new_owner_id = input.account_id, "workspace.owner.changed");
+    Ok(StatusCode::NO_CONTENT)
+}

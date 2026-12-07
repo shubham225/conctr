@@ -1,6 +1,6 @@
 use super::{Editor, kind_label, message};
 use conctr_api_dioxus::{
-    CreateCredential, CredentialKind, CredentialMaterial, Secret, UpdateCredential,
+    CreateCredential, CredentialKind, CredentialMaterial, Secret, UpdateCredential, WorkspaceId,
     create_credential, delete_credential, update_credential,
 };
 use conctr_ui_dioxus::ui::{
@@ -18,6 +18,9 @@ use dioxus::prelude::*;
 #[component]
 pub(super) fn CredentialEditor(
     edit: Editor,
+    workspace: WorkspaceId,
+    can_update: bool,
+    can_delete: bool,
     busy: Signal<bool>,
     on_cancel: EventHandler<()>,
     on_saved: EventHandler<&'static str>,
@@ -28,7 +31,7 @@ pub(super) fn CredentialEditor(
     };
     let mut method = use_signal(|| initial_kind);
     let mut rotate = use_signal(|| false);
-    let mut confirming = use_signal(|| false);
+    let mut confirming = use_signal(|| id.is_some() && !can_update && can_delete);
     let mut busy = busy;
     let mut failure = use_signal(|| None::<String>);
     let show_material = id.is_none() || rotate();
@@ -62,21 +65,25 @@ pub(super) fn CredentialEditor(
                 div { class: "px-4 py-5 sm:px-6",
                     Alert { variant: AlertVariant::Destructive,
                         AlertTitle { class: "wrap-anywhere", "{initial_name}" }
-                        AlertDescription { "Any endpoint using this credential will lose access." }
+                        AlertDescription { "This deletes the credential and revokes all of its workspace shares." }
                     }
                 }
                 DialogFooter { class: "flex-col border-t border-border bg-background px-4 py-4 sm:px-6",
                     Button { variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| {
-                        failure.set(None);
-                        confirming.set(false);
-                    }, "Go back" }
+                        if can_update {
+                            failure.set(None);
+                            confirming.set(false);
+                        } else {
+                            on_cancel.call(());
+                        }
+                    }, if can_update { "Go back" } else { "Cancel" } }
                     Button { variant: ButtonVariant::Destructive, disabled: busy(), onclick: move |_| {
                         let Some(id) = id else { return; };
                         if busy() { return; }
                         busy.set(true);
                         failure.set(None);
                         spawn(async move {
-                            match delete_credential(id).await {
+                            match delete_credential(workspace, id).await {
                                 Ok(()) => on_saved.call("Credential deleted."),
                                 Err(error) => {
                                     failure.set(Some(message(&error).to_owned()));
@@ -90,7 +97,7 @@ pub(super) fn CredentialEditor(
                 form { method: "post",
                     onsubmit: move |event| {
                         event.prevent_default();
-                        if busy() { return; }
+                        if busy() || (id.is_some() && !can_update) { return; }
                         let mut values = event.values();
                         let mut take = |name: &str| take_text(&mut values, name);
                         let name = take("credential-name");
@@ -99,8 +106,8 @@ pub(super) fn CredentialEditor(
                         busy.set(true);
                         spawn(async move {
                             let result = match (id, material) {
-                                (Some(id), material) => update_credential(id, UpdateCredential { name, material }).await,
-                                (None, Some(material)) => create_credential(CreateCredential { name, material }).await,
+                                (Some(id), material) => update_credential(workspace, id, UpdateCredential { name, material }).await,
+                                (None, Some(material)) => create_credential(workspace, CreateCredential { name, material }).await,
                                 (None, None) => unreachable!("new credentials always use authentication material"),
                             };
                             match result {
@@ -172,13 +179,13 @@ pub(super) fn CredentialEditor(
                         }
                     }
                     DialogFooter { class: "flex-col gap-2 border-t border-border bg-background px-4 py-4 sm:px-6",
-                        if id.is_some() {
+                        if id.is_some() && can_delete {
                             Button { button_type: "button", variant: ButtonVariant::Ghost, class: "text-destructive sm:me-auto",
                                 disabled: busy(), onclick: move |_| { failure.set(None); confirming.set(true); }, "Delete"
                             }
                         }
                         Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
-                        Button { button_type: "submit", disabled: busy(),
+                        Button { button_type: "submit", disabled: busy() || (id.is_some() && !can_update),
                             if busy() { "Saving…" } else if id.is_some() { "Save changes" } else { "Add credential" }
                         }
                     }
