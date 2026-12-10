@@ -60,6 +60,7 @@ pub mod menubar;
 pub mod message;
 pub mod multi_select;
 pub mod navigation_menu;
+mod native_modal;
 pub mod pagination;
 pub mod popover;
 pub mod pressable;

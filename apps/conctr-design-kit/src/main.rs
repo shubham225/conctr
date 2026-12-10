@@ -8,6 +8,7 @@ use conctr_ui_dioxus::{
     ui::{
         breadcrumb::*,
         command::{CommandDialogProvider, CommandDialogTrigger},
+        empty::{Empty, EmptyDescription, EmptyHeader},
         input::Input,
         kbd::Kbd,
         sidebar::*,
@@ -43,6 +44,10 @@ fn App() -> Element {
 #[component]
 fn Shell() -> Element {
     let mut dark = use_context::<Signal<bool>>();
+    let route = use_route::<Route>();
+    use_effect(use_reactive(&route, |_| {
+        document::eval("document.getElementById('gallery-main')?.scrollTo(0, 0)");
+    }));
     rsx! {
         SidebarProvider {
             div { "data-gallery-theme": if dark() { "dark" } else { "light" },
@@ -64,9 +69,9 @@ fn Shell() -> Element {
                         div { class: "cn-gallery-header-actions",
                             CommandDialogProvider { id: "documentation-search",
                                 CommandDialogTrigger { class: "cn-gallery-search-trigger",
-                                    icons::Search {}
-                                    span { "Search components" }
-                                    Kbd { "Ctrl K" }
+                                    span { class: "cn-gallery-search-icon", aria_hidden: "true", icons::Search {} }
+                                    span { class: "cn-gallery-search-label", "Search components" }
+                                    span { class: "cn-gallery-search-shortcut", aria_hidden: "true", Kbd { "Ctrl K" } }
                                 }
                             }
                             BrandThemeToggle { dark: dark(), on_change: move |value| dark.set(value) }
@@ -222,10 +227,7 @@ fn ComponentPage(slug: String) -> Element {
         .find(|entry| entry.slug == slug);
     let Some(entry) = entry else {
         return rsx! {
-            EmptyState {
-                title: "Example not found",
-                description: "Choose a component from the catalog.",
-            }
+            MissingPage { title: "Example not found" }
         };
     };
     let standalone = [
@@ -286,9 +288,19 @@ fn ComponentPage(slug: String) -> Element {
 #[component]
 fn NotFound(segments: Vec<String>) -> Element {
     rsx! {
-        EmptyState {
-            title: "Page not found",
-            description: "Choose a component from the catalog.",
+        MissingPage { title: "Page not found" }
+    }
+}
+
+#[component]
+fn MissingPage(title: String) -> Element {
+    rsx! {
+        Empty { class: "cn-gallery-missing",
+            EmptyHeader {
+                h1 { "{title}" }
+                EmptyDescription { "Use component search or return to the overview." }
+            }
+            Link { to: Route::Home {}, class: "cn-gallery-back cn-gallery-recovery", "Back to overview" }
         }
     }
 }

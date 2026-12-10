@@ -12,11 +12,11 @@ pub fn DrawerDemo() -> Element {
             DrawerContent { class: "cn-demo-delivery",
                 DrawerHeader {
                     DrawerTitle { "Webhook delivery" }
-                    DrawerDescription { "Shipment dispatched · Delivery #5821" }
+                    DrawerDescription { "Shipment dispatched, delivery #5821" }
                 }
-                DrawerBody {
+                DrawerBody { class: "max-w-none",
                     div { class: "cn-overlay-summary",
-                        div { class: "cn-overlay-symbol", icons::Check { class: "size-5" } }
+                        div { class: "cn-overlay-symbol", aria_hidden: "true", icons::Check { class: "size-5" } }
                         div { strong { "Delivery accepted" } p { "POST /webhooks/shipments" } }
                         Badge { variant: BadgeVariant::Success, "202 Accepted" }
                     }
@@ -25,7 +25,7 @@ pub fn DrawerDemo() -> Element {
                         dt { "Response time" } dd { "184 ms" }
                     }
                 }
-                DrawerFooter { DrawerClose { "Done" } }
+                DrawerFooter { DrawerClose { aria_label: "Close", "Close" } }
             }
         }
     }
@@ -40,15 +40,12 @@ pub fn SideDrawerDemo() -> Element {
                 div { class: "cn-drawer-title-row",
                     DrawerHeader {
                         DrawerTitle { "Field mapping" }
-                        DrawerDescription { "Customer directory · Data transformation" }
-                    }
-                    DrawerClose { class: "cn-drawer-icon-close", aria_label: "Close field mapping",
-                        icons::X { class: "size-4" }
+                        DrawerDescription { "Customer directory to ERP" }
                     }
                 }
                 DrawerBody {
                     div { class: "cn-overlay-summary",
-                        div { class: "cn-overlay-symbol", icons::Workflow { class: "size-5" } }
+                        div { class: "cn-overlay-symbol", aria_hidden: "true", icons::Workflow { class: "size-5" } }
                         div { strong { "Customer email" } p { "Copy the source value to the target field." } }
                     }
                     dl { class: "cn-overlay-details",
@@ -58,7 +55,7 @@ pub fn SideDrawerDemo() -> Element {
                         dt { "Missing value" } dd { "Skip record" }
                     }
                 }
-                DrawerFooter { DrawerClose { "Done" } }
+                DrawerFooter { DrawerClose { aria_label: "Close", "Close" } }
             }
         }
     }

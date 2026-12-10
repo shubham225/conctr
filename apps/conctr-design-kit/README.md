@@ -24,8 +24,11 @@ to see its Rust example.
 - Use **Search components** in the header, or press **Ctrl+K** / **Command+K**.
   Search covers Overview, Icons, and the component catalog. Use the arrow keys
   to choose a result, Enter to open it, and Escape to close the palette.
-- The component sidebar scrolls beside the preview on desktop. On narrow
-  screens, open it with the navigation button in the header. Open examples at
+  If an example has moved or been removed, use search or **Back to overview**
+  from the missing page.
+- The desktop component catalog and example pane scroll independently under
+  the header. On narrow screens, open the catalog with the navigation button
+  in the header. Open examples at
   `/components/<slug>`. The workflow canvas previews connections as you drag
   from a right handle to a left handle.
 - Open `/components/table` for the read-only integration backlog. On `/components/data-table`, combine search, status and issue type filters. On `/components/data-grid`, filter work items by status and edit a summary.
@@ -44,7 +47,9 @@ to see its Rust example.
 Use the existing server and one dedicated browser. The [development guide](../../docs/development/setup.md)
 gives the Node and Chrome requirements and the general browser check.
 The [scripts directory](scripts/) contains focused checks for the sidebar,
-component controls, data examples and visual mapping.
+component controls, data examples and visual mapping. Use
+`check-overlays-browser.mjs` for modal focus, compact layouts, gallery scrolling,
+and press-and-hold cancellation on route changes.
 
 ## Contributing
 

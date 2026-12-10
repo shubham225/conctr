@@ -14,11 +14,11 @@ pub fn SheetDemo() -> Element {
             SheetContent { class: "cn-demo-sheet",
                 SheetHeader {
                     SheetTitle { "Order sync" }
-                    SheetDescription { "Run #1042 · Production" }
+                    SheetDescription { "Production run #1042" }
                 }
                 SheetBody {
                     div { class: "cn-overlay-summary",
-                        div { class: "cn-overlay-symbol", icons::Check { class: "size-5" } }
+                        div { class: "cn-overlay-symbol", aria_hidden: "true", icons::Check { class: "size-5" } }
                         div { strong { "Delivery complete" } p { "128 orders delivered to the ERP" } }
                         Badge { variant: BadgeVariant::Success, "Succeeded" }
                     }
@@ -33,7 +33,7 @@ pub fn SheetDemo() -> Element {
                         }
                     }
                 }
-                SheetFooter { SheetClose { "Done" } }
+                SheetFooter { SheetClose { "Close" } }
             }
         }
     }
@@ -43,10 +43,10 @@ pub fn SheetDemo() -> Element {
 pub fn PopoverDemo() -> Element {
     rsx! {
         Popover {
-            PopoverTrigger { icons::Clock { class: "size-4" } "View sync schedule" }
+            PopoverTrigger { aria_label: "View sync schedule", icons::Clock { class: "size-4" } "View sync schedule" }
             PopoverContent { class: "cn-schedule-popover",
                 div { class: "cn-overlay-summary",
-                    div { class: "cn-overlay-symbol", icons::Calendar { class: "size-5" } }
+                    div { class: "cn-overlay-symbol", aria_hidden: "true", icons::Calendar { class: "size-5" } }
                     div {
                         PopoverTitle { class: "mb-1", "Order sync" }
                         PopoverDescription { "Production schedule" }
@@ -72,15 +72,15 @@ pub fn AlertDialogDemo() -> Element {
                 AlertDialogContent { class: "cn-demo-alert",
                     AlertDialogBody {
                         AlertDialogHeader { class: "text-start",
-                            div { class: "cn-overlay-symbol cn-overlay-warning", icons::Pause { class: "size-5" } }
+                            div { class: "cn-overlay-symbol cn-overlay-warning", aria_hidden: "true", icons::Pause { class: "size-5" } }
                             AlertDialogTitle { "Pause order sync?" }
                             AlertDialogDescription {
                                 "Scheduled runs will stop. Any run already in progress will finish."
                             }
                         }
                         div { class: "cn-overlay-summary",
-                            div { class: "cn-overlay-symbol", icons::Workflow { class: "size-5" } }
-                            div { strong { "Orders to ERP" } p { "Production · Every 30 minutes" } }
+                            div { class: "cn-overlay-symbol", aria_hidden: "true", icons::Workflow { class: "size-5" } }
+                            div { strong { "Orders to ERP" } p { "Runs every 30 minutes in production" } }
                         }
                         AlertDialogFooter { class: "cn-overlay-actions",
                             AlertDialogClose { class: "h-10", "Cancel" }
@@ -123,20 +123,20 @@ pub fn SheetDirectionsDemo() -> Element {
                         div { class: "cn-direction-sheet-inner",
                             SheetHeader { class: "p-0",
                                 SheetTitle { "Connection health" }
-                                SheetDescription { "Production · Orders to ERP" }
+                                SheetDescription { "Orders to ERP in production" }
                             }
                             SheetBody { class: "gap-0",
                                 div { class: "cn-overlay-summary",
-                                    div { class: "cn-overlay-symbol", icons::Check { class: "size-5" } }
+                                    div { class: "cn-overlay-symbol", aria_hidden: "true", icons::Check { class: "size-5" } }
                                     div { strong { "ERP endpoint reachable" } p { "Last checked at 09:30 UTC" } }
                                     Badge { variant: BadgeVariant::Success, "Healthy" }
                                 }
                                 dl { class: "cn-overlay-details",
                                     dt { "Check" } dd { code { "GET /health" } }
-                                    dt { "Response" } dd { "200 OK · 184 ms" }
+                                    dt { "Response" } dd { "200 OK in 184 ms" }
                                 }
                             }
-                            SheetFooter { class: "p-0 pt-4 items-end", SheetClose { "Done" } }
+                            SheetFooter { class: "p-0 pt-4 items-end", SheetClose { "Close" } }
                         }
                     }
                 }
@@ -167,7 +167,7 @@ pub fn ExperimentalSheetDemo() -> Element {
                 }
             }
             div { class: "cn-overlay-summary",
-                div { class: "cn-overlay-symbol", icons::Workflow { class: "size-5" } }
+                div { class: "cn-overlay-symbol", aria_hidden: "true", icons::Workflow { class: "size-5" } }
                 div { strong { "Orders to ERP" } p { "Salesforce → SAP S/4HANA" } }
                 Badge { variant: BadgeVariant::Success, "Healthy" }
             }
@@ -176,6 +176,63 @@ pub fn ExperimentalSheetDemo() -> Element {
                 dt { "Runs today" } dd { "24" }
                 dt { "Pending retries" } dd { "0" }
             }
+        }
+    }
+}
+
+#[component]
+pub fn ShareAlertDemo() -> Element {
+    let mut shared = use_signal(|| false);
+    rsx! {
+        div { class: "flex flex-wrap items-center gap-3",
+            AlertDialog {
+                AlertDialogTrigger { "Share project" }
+                AlertDialogContent { class: "cn-demo-alert",
+                    AlertDialogBody {
+                        AlertDialogHeader { class: "text-start",
+                            span { class: "cn-overlay-symbol", aria_hidden: "true",
+                                icons::Share2 { class: "size-5" }
+                            }
+                            AlertDialogTitle { "Share this project?" }
+                            AlertDialogDescription { "Anyone with the link will be able to view and edit this project." }
+                        }
+                        AlertDialogFooter { class: "cn-overlay-actions",
+                            AlertDialogClose { "Cancel" }
+                            div { class: "contents", onclick: move |_| shared.set(true),
+                                AlertDialogAction { "Share project" }
+                            }
+                        }
+                    }
+                }
+            }
+            span { role: "status", if shared() { "Project shared" } }
+        }
+    }
+}
+
+#[component]
+pub fn RtlAlertDemo() -> Element {
+    let mut deleted = use_signal(|| false);
+    rsx! {
+        div { dir: "rtl", lang: "ar", class: "flex flex-wrap items-center gap-3",
+            AlertDialog {
+                AlertDialogTrigger { "حذف المشروع" }
+                AlertDialogContent { class: "cn-demo-alert",
+                    AlertDialogBody {
+                        AlertDialogHeader { class: "text-start",
+                            AlertDialogTitle { "هل تريد حذف المشروع؟" }
+                            AlertDialogDescription { "سيُحذف المشروع نهائيًا. لا يمكن التراجع عن هذا الإجراء." }
+                        }
+                        AlertDialogFooter { class: "cn-overlay-actions",
+                            AlertDialogClose { "إلغاء" }
+                            div { class: "contents", onclick: move |_| deleted.set(true),
+                                AlertDialogAction { class: "bg-destructive! text-destructive-foreground!", "حذف المشروع" }
+                            }
+                        }
+                    }
+                }
+            }
+            span { role: "status", if deleted() { "تم حذف المشروع" } }
         }
     }
 }

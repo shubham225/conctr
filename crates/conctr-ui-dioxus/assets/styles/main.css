@@ -123,3 +123,6 @@
 .cn-workflow-canvas :has(> :is([data-testid="source-handle"], [data-testid="target-handle"])) > :first-child:has(> :nth-child(3)) > div {
   padding-block: var(--cn-space-1);
 }
+
+[data-cn-popover] > [data-name="PopoverContent"] { transition-property: opacity; }
+[data-cn-popover] > [data-name="PopoverContent"][data-state="closed"] { display: none; }

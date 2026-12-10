@@ -294,7 +294,7 @@ pub fn VisualFieldMapper(
                         }
                         span { class: Styles::bridge_label.inner,
                             icons::GitBranch { class: "size-4" }
-                            "{links.len()} links"
+                            if links.len() == 1 { "1 link" } else { "{links.len()} links" }
                         }
                         div {
                             strong { "{target.name}" }
@@ -429,7 +429,10 @@ pub fn VisualFieldMapper(
                         div {span {"Mapped"} b {"{links.len()}"}}
                         div {span {"Unfilled targets"} b {"{target.fields.iter().filter(|f|!f.ignored && !links.iter().any(|l|l.target==f.path)).count()}"}}
                     }
-                    p { "Select a wire or connection below the canvas to inspect its fields and compose an ordered transform pipeline." }
+                    p {
+                        if read_only { "Select a connection to see its fields and transforms." }
+                        else { "Select a connection to inspect its fields and edit its transforms." }
+                    }
                 }
             }
             if let Some(link) = active {

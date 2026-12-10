@@ -8,10 +8,10 @@ use conctr_ui_dioxus::ui::{
     badge::{Badge, BadgeVariant},
     button::{Button, ButtonVariant},
     dialog::{DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle},
+    field::FieldLabel,
     input::InputType,
-    input_group::{InputGroup, InputGroupInput},
+    input_group::{InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupInput},
     label::Label,
-    select::{Select, SelectContent, SelectOption, SelectTrigger, SelectValue},
 };
 use dioxus::prelude::*;
 
@@ -30,6 +30,7 @@ pub(super) fn CredentialEditor(
         Editor::Edit(entry) => (Some(entry.id), entry.name.as_str(), entry.kind),
     };
     let mut method = use_signal(|| initial_kind);
+    let mut revealed = use_signal(|| None::<&'static str>);
     let mut rotate = use_signal(|| false);
     let mut confirming = use_signal(|| id.is_some() && !can_update && can_delete);
     let mut busy = busy;
@@ -52,11 +53,11 @@ pub(super) fn CredentialEditor(
                     DialogDescription {
                         if confirming() { "Review the impact before deleting this credential." }
                         else if id.is_some() { "Update the name or replace the authentication details." }
-                        else { "Save authentication details for an outbound endpoint." }
+                        else { "Save authentication details to reuse across connections." }
                     }
                 }
             }
-            if let Some(error) = failure.read().as_deref() {
+            if confirming() && let Some(error) = failure.read().as_deref() {
                 div { class: "px-4 pt-4 sm:px-6",
                     Alert { variant: AlertVariant::Destructive, "{error}" }
                 }
@@ -101,7 +102,10 @@ pub(super) fn CredentialEditor(
                         let mut values = event.values();
                         let mut take = |name: &str| take_text(&mut values, name);
                         let name = take("credential-name");
-                        let material = show_material.then(|| material(kind, take));
+                        let material = show_material.then(|| {
+                            material(kind, |field| take(&format!("{}-{field}", kind.as_str())))
+                        });
+                        revealed.set(None);
                         failure.set(None);
                         busy.set(true);
                         spawn(async move {
@@ -132,20 +136,25 @@ pub(super) fn CredentialEditor(
                             if show_material {
                                 fieldset { class: "grid min-w-0 gap-2", disabled: busy(),
                                     legend { class: "mb-2 text-sm font-medium", "Authentication method" }
-                                    Select { class: "w-full", default_value: kind_label(initial_kind),
-                                        on_change: move |value: Option<String>| {
-                                            if !busy() && let Some(kind) = CredentialKind::ALL.into_iter()
-                                                .find(|kind| value.as_deref() == Some(kind_label(*kind))) {
-                                                method.set(kind);
-                                            }
-                                        },
-                                        SelectTrigger {
-                                            span { class: "sr-only", "Authentication method" }
-                                            SelectValue {}
-                                        }
-                                        SelectContent { class: "w-full data-[state=closed]:hidden",
-                                            for option in CredentialKind::ALL {
-                                                SelectOption { key: "{option.as_str()}", value: kind_label(option), "{kind_label(option)}" }
+                                    div { class: "grid gap-2 sm:grid-cols-2",
+                                        for option in CredentialKind::ALL {
+                                            FieldLabel { key: "{option.as_str()}",
+                                                class: "w-full cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 hover:border-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                                                input { r#type: "radio", name: "authentication-type",
+                                                    value: option.as_str(), checked: kind == option,
+                                                    class: "mt-0.5 size-4 shrink-0 accent-primary",
+                                                    aria_labelledby: "credential-kind-{option.as_str()}",
+                                                    aria_describedby: "credential-kind-help-{option.as_str()}",
+                                                    onchange: move |_| {
+                                                        method.set(option);
+                                                        revealed.set(None);
+                                                        failure.set(None);
+                                                    }
+                                                }
+                                                span { class: "grid gap-1",
+                                                    span { id: "credential-kind-{option.as_str()}", class: "leading-snug", "{kind_label(option)}" }
+                                                    span { id: "credential-kind-help-{option.as_str()}", class: "text-xs leading-snug font-normal text-muted-foreground", "{kind_description(option)}" }
+                                                }
                                             }
                                         }
                                     }
@@ -160,25 +169,38 @@ pub(super) fn CredentialEditor(
                                 }
                             }
                             if show_material {
-                                fieldset { key: "{kind.as_str()}", class: "grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2", disabled: busy(),
-                                    legend { class: "sr-only", "Authentication details" }
-                                    for &(field, label, secret, required) in fields(kind) {
-                                        div { key: "{field}", class: if field == "token-url" || fields(kind).len() == 1 { "grid min-w-0 gap-2 sm:col-span-2" } else { "grid min-w-0 gap-2" },
-                                            Label { html_for: field, "{label}" }
-                                            InputGroup {
-                                                InputGroupInput { id: field, name: field,
-                                                    r#type: if secret { InputType::Password } else { InputType::Text },
-                                                    autocomplete: if secret { "new-password" } else { "off" },
-                                                    required,
-                                                }
-                                            }
+                                if let Some((label, value, help)) = method_setting(kind) {
+                                    div { class: "grid gap-1 rounded-md border border-border bg-card px-3 py-2",
+                                        dl { class: "flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm",
+                                            dt { class: "text-muted-foreground", "{label}" }
+                                            dd { class: "font-medium", "{value}" }
+                                        }
+                                        p { class: "text-xs text-muted-foreground", "{help}" }
+                                    }
+                                }
+                                for option in CredentialKind::ALL {
+                                    fieldset { key: "{option.as_str()}",
+                                        class: if kind == option { "grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2" } else { "hidden" },
+                                        hidden: kind != option, disabled: busy() || kind != option,
+                                        legend { class: "sr-only", "{kind_label(option)} details" }
+                                        for &(field, label, secret, required) in fields(option) {
+                                            CredentialField { key: "{field}", option, field, label, secret, required, revealed }
                                         }
                                     }
+                                }
+                                div { class: "grid gap-1 rounded-md border border-dashed border-border bg-card px-3 py-2",
+                                    p { class: "text-xs text-muted-foreground", "Authentication preview" }
+                                    code { class: "wrap-anywhere font-mono text-xs", "{request_preview(kind)}" }
                                 }
                             }
                         }
                     }
-                    DialogFooter { class: "flex-col gap-2 border-t border-border bg-background px-4 py-4 sm:px-6",
+                    if let Some(error) = failure.read().as_deref() {
+                        div { class: "px-4 pb-4 sm:px-6",
+                            Alert { variant: AlertVariant::Destructive, "{error}" }
+                        }
+                    }
+                    DialogFooter { class: "sticky bottom-0 flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-4 sm:px-6",
                         if id.is_some() && can_delete {
                             Button { button_type: "button", variant: ButtonVariant::Ghost, class: "text-destructive sm:me-auto",
                                 disabled: busy(), onclick: move |_| { failure.set(None); confirming.set(true); }, "Delete"
@@ -186,12 +208,97 @@ pub(super) fn CredentialEditor(
                         }
                         Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
                         Button { button_type: "submit", disabled: busy() || (id.is_some() && !can_update),
-                            if busy() { "Saving…" } else if id.is_some() { "Save changes" } else { "Add credential" }
+                            if busy() { "Saving…" } else if id.is_some() { "Save changes" } else { "Create credential" }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+#[component]
+fn CredentialField(
+    option: CredentialKind,
+    field: &'static str,
+    label: &'static str,
+    secret: bool,
+    required: bool,
+    mut revealed: Signal<Option<&'static str>>,
+) -> Element {
+    let id = format!("credential-{}-{field}", option.as_str());
+    let visible = revealed() == Some(field);
+    let input_type = match field {
+        "token-url" => InputType::Url,
+        _ if secret && !visible => InputType::Password,
+        _ => InputType::Text,
+    };
+    let placeholder = match field {
+        "token-url" => Some("https://provider.example/oauth/token"),
+        "scope" => Some("e.g. read write"),
+        "header" => Some("X-API-Key"),
+        _ => None,
+    };
+    let wide = matches!(field, "token-url" | "scope") || fields(option).len() == 1;
+
+    rsx! {
+        div { class: if wide { "grid min-w-0 gap-2 sm:col-span-2" } else { "grid min-w-0 gap-2" },
+            Label { html_for: id.clone(), "{label}" }
+            InputGroup { class: "h-10",
+                InputGroupInput { id, name: format!("{}-{field}", option.as_str()), r#type: input_type,
+                    placeholder: placeholder.map(str::to_owned), autocomplete: if secret { "new-password" } else { "off" }, required }
+                if secret {
+                    InputGroupAddon { align: InputGroupAddonAlign::InlineEnd,
+                        Button { button_type: "button", variant: ButtonVariant::Ghost,
+                            class: "h-8 px-2 text-xs",
+                            aria_label: if visible { format!("Hide {label}") } else { format!("Show {label}") },
+                            onclick: move |_| revealed.set((!visible).then_some(field)),
+                            if visible { "Hide" } else { "Show" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn kind_description(kind: CredentialKind) -> &'static str {
+    match kind {
+        CredentialKind::OAuth1 => "Sign requests with key and token pairs",
+        CredentialKind::OAuth2 => "Get a token using client credentials",
+        CredentialKind::Jwt => "Use a pre-issued signed JWT",
+        CredentialKind::Bearer => "Use a fixed access token",
+        CredentialKind::ApiKey => "Send a key in a request header",
+        CredentialKind::Basic => "Send an HTTP Basic header",
+        CredentialKind::UsernamePassword => "Supply credentials to a connector",
+    }
+}
+
+fn method_setting(kind: CredentialKind) -> Option<(&'static str, &'static str, &'static str)> {
+    match kind {
+        CredentialKind::OAuth2 => Some((
+            "Grant type",
+            "Client credentials",
+            "The provider issues a token for the client without a user signing in.",
+        )),
+        CredentialKind::ApiKey => Some((
+            "Add to",
+            "Request header",
+            "Use the header name specified by your provider.",
+        )),
+        _ => None,
+    }
+}
+
+fn request_preview(kind: CredentialKind) -> &'static str {
+    match kind {
+        CredentialKind::OAuth1 => "Authorization: OAuth oauth_signature=…",
+        CredentialKind::OAuth2 => "Authorization: Bearer <provider access token>",
+        CredentialKind::Jwt => "Authorization: Bearer <signed JWT>",
+        CredentialKind::Bearer => "Authorization: Bearer ••••••••",
+        CredentialKind::ApiKey => "<header name>: ••••••••",
+        CredentialKind::Basic => "Authorization: Basic ••••••••",
+        CredentialKind::UsernamePassword => "The connector supplies the username and password.",
     }
 }
 
@@ -216,7 +323,7 @@ fn fields(kind: CredentialKind) -> &'static [Field] {
             ("token-url", "Token URL", false, true),
             ("client-id", "Client ID", false, true),
             ("client-secret", "Client secret", true, true),
-            ("scope", "Scope (optional)", false, false),
+            ("scope", "Scopes (optional)", false, false),
         ],
         CredentialKind::Jwt => &[("token", "Signed JWT", true, true)],
         CredentialKind::Bearer => &[("token", "Access token", true, true)],

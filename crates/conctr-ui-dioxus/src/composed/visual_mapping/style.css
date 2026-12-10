@@ -31,8 +31,9 @@
 .type_tag {font:500 var(--cn-fs-caption)/18px var(--cn-font-mono);padding:0 4px;background:var(--cn-sunken);color:var(--cn-text-muted);border:1px solid var(--cn-border);border-radius:var(--cn-radius-xs);}
 .port {position:absolute;top:12px;right:-8px;width:16px;height:16px;border:2px solid var(--cn-border-strong);border-radius:50%;background:var(--cn-surface);cursor:crosshair;z-index:2;touch-action:none;}
 .field[data-side="target"] .port {right:auto;left:-8px;}
+span.port {pointer-events:none;}
 .field[data-mapped="true"] .port {background:var(--cn-primary);border-color:var(--cn-primary);}
-.port:hover,.port:focus-visible {border-color:var(--cn-primary);box-shadow:var(--cn-focus-ring);}
+button.port:hover,button.port:focus-visible {border-color:var(--cn-primary);box-shadow:var(--cn-focus-ring);}
 .field[data-drop-ready="true"] {background:var(--cn-primary-soft);outline:2px dashed var(--cn-primary);outline-offset:-2px;}
 .field[data-ignored="true"] {opacity:.5;}
 .field[data-ignored="true"] .port {display:none;}

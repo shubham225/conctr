@@ -40,9 +40,11 @@ shared entries together. Its Info column identifies the source or recipients.
 Authorized users can grant or revoke use by another workspace. A workspace
 uses one case-insensitive name namespace for owned credentials and incoming
 shares.
-Saved authentication values are write-only in the editor. Connections, endpoints,
-transformers, mappings, queues, pipelines, and run history have scoped navigation
-while their underlying features are under development.
+The new credential dialog uses keyboard-selectable authentication cards and shows a
+masked request preview. OAuth 2.0 uses the client credentials grant, and API keys use
+a named request header. Saved authentication values are write-only in the editor.
+Connections, endpoints, transformers, mappings, queues, pipelines, and run history
+have scoped navigation while their underlying features are under development.
 
 The app checks for keyboard, pointer and scroll activity every five minutes and
 renews the workspace session if it detected activity since the last check. It

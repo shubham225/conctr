@@ -1022,8 +1022,16 @@ pub fn variants(slug: &str) -> Vec<Entry> {
             variant!(demo_alert_dialog, DemoAlertDialog, "dialog"),
         ],
         "alert-dialog" => vec![
-            variant!(demo_alert_dialog_media, DemoAlertDialogMedia, "media"),
-            variant!(demo_alert_dialog_rtl, DemoAlertDialogRtl, "rtl"),
+            Entry {
+                slug: "media",
+                source: include_str!("demo/overlays.rs"),
+                preview: || rsx! { crate::demo::overlays::ShareAlertDemo {} },
+            },
+            Entry {
+                slug: "rtl",
+                source: include_str!("demo/overlays.rs"),
+                preview: || rsx! { crate::demo::overlays::RtlAlertDemo {} },
+            },
         ],
         "animate" => vec![variant!(demo_animate_group, DemoAnimateGroup, "group")],
         "aspect-ratio" => vec![

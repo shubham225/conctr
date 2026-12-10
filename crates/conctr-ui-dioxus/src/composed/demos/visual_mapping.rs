@@ -155,6 +155,9 @@ pub fn ReadOnlyMappingDemo() -> Element {
             target,
             links,
             read_only: true,
+            toolbar: rsx! {
+                crate::ui::badge::Badge { variant: crate::ui::badge::BadgeVariant::Secondary, "Read only" }
+            },
             on_change: |_| {},
         }
     }

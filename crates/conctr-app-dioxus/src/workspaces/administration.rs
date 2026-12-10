@@ -60,7 +60,10 @@ pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Ele
                     }
                 }
             }
-            Button { onclick: move |_| creating.set(true), icons::Plus { class: "size-4" } "{create_label}" }
+            Button { onclick: move |_| creating.set(true),
+                span { aria_hidden: "true", icons::Plus { class: "size-4" } }
+                "{create_label}"
+            }
         }
         div { class: "grid max-w-sm gap-2",
             Label { html_for: "settings-people-search", class: "sr-only", "Search {title.to_lowercase()}" }
@@ -130,7 +133,7 @@ pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Ele
                                 }
                             }
                         }
-                        div { class: "border-t border-border px-4 py-3 text-sm text-muted-foreground",
+                        div { class: "border-t border-border px-4 py-3 text-sm text-muted-foreground", role: "status",
                             if visible == 0 {
                                 if filter.is_empty() { "No {title.to_lowercase()} yet." } else { "No matching {title.to_lowercase()}." }
                             } else if visible == total {

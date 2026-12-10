@@ -17,6 +17,8 @@ pub fn Drawer(#[props(into, optional)] class: Option<String>, children: Element)
                         const trigger = root.querySelector('[data-name="DrawerTrigger"]');
                         if (!dialog || !trigger) return;
                         root.dataset.ready='true';
+                        const title = dialog.querySelector('[data-name="DrawerTitle"]');
+                        if (title) dialog.setAttribute('aria-label', title.textContent.trim());
                         trigger.addEventListener('click', () => dialog.showModal());
                         dialog.addEventListener('click', event => {
                             if (event.target.closest('[data-name="DrawerClose"]')) dialog.close();

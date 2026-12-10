@@ -64,41 +64,48 @@ pub(crate) fn WorkspacePicker(
             match &*results.read() {
                 None => rsx! { p { role: "status", "Loading workspaces…" } },
                 Some(Err(error)) => rsx! { Alert { variant: AlertVariant::Destructive, "{error}" } },
-                Some(Ok(page)) => rsx! {
-                    if page.items.is_empty() {
-                        p { class: "text-sm text-muted-foreground",
-                            if directory && search().is_empty() { "No workspaces yet." } else { "No matching workspaces." }
-                        }
-                    }
-                    ul { class: if directory { "grid gap-3 sm:grid-cols-2" } else { "grid max-h-72 gap-2 overflow-auto" },
-                        aria_label: "Workspaces",
-                        for item in &page.items {
-                            if directory {
-                                WorkspaceCard { key: "{item.id}", item: item.clone(), current: current == Some(item.id) }
-                            } else if let Some(on_select) = on_select.filter(|_| !share_target || Some(item.id) != current) {
-                                WorkspaceChoice { key: "{item.id}", item: item.clone(), current, selectable: share_target || item.can_open, on_select }
+                Some(Ok(page)) => {
+                    let visible = page.items.iter().filter(|item| !share_target || Some(item.id) != current);
+                    let empty = visible.clone().next().is_none();
+                    rsx! {
+                        p { role: "status", class: if empty { "text-sm text-muted-foreground" } else { "sr-only" },
+                            if empty {
+                                if share_target && (page.next.is_some() || cursor().is_some()) { "No eligible workspaces on this page." }
+                                else if share_target && search().is_empty() { "There are no other workspaces to share with." }
+                                else if directory && search().is_empty() { "No workspaces yet." }
+                                else { "No matching workspaces." }
                             }
                         }
-                        if directory && search().is_empty() {
-                            li {
-                                Button { variant: ButtonVariant::Outline,
-                                    class: "h-full min-h-20 w-full justify-start gap-3 whitespace-normal rounded-lg border-dashed px-4 py-3 text-start",
-                                    onclick: move |_| navigation.creating.set(true),
-                                    span { class: "grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary", aria_hidden: "true", icons::Plus { class: "size-5" } }
-                                    span { class: "grid min-w-0 gap-1",
-                                        span { "Create workspace" }
-                                        span { class: "text-xs font-normal text-muted-foreground", "Start a new space for your team" }
+                        ul { class: if directory { "grid gap-3 sm:grid-cols-2" } else { "grid max-h-72 gap-2 overflow-auto" },
+                            aria_label: "Workspaces",
+                            for item in visible {
+                                if directory {
+                                    WorkspaceCard { key: "{item.id}", item: item.clone(), current: current == Some(item.id) }
+                                } else if let Some(on_select) = on_select {
+                                    WorkspaceChoice { key: "{item.id}", item: item.clone(), current, selectable: share_target || item.can_open, on_select }
+                                }
+                            }
+                            if directory && search().is_empty() {
+                                li {
+                                    Button { variant: ButtonVariant::Outline,
+                                        class: "h-full min-h-20 w-full justify-start gap-3 whitespace-normal rounded-lg border-dashed px-4 py-3 text-start",
+                                        onclick: move |_| navigation.creating.set(true),
+                                        span { class: "grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary", aria_hidden: "true", icons::Plus { class: "size-5" } }
+                                        span { class: "grid min-w-0 gap-1",
+                                            span { "Create workspace" }
+                                            span { class: "text-xs font-normal text-muted-foreground", "Start a new space for your team" }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    div { class: "flex gap-2",
-                        if cursor().is_some() {
-                            Button { button_type: "button", variant: ButtonVariant::Outline, onclick: move |_| cursor.set(None), "First page" }
-                        }
-                        if let Some(next) = page.next {
-                            Button { button_type: "button", variant: ButtonVariant::Outline, onclick: move |_| cursor.set(Some(next)), "Next page" }
+                        div { class: "flex flex-wrap gap-2",
+                            if cursor().is_some() {
+                                Button { button_type: "button", variant: ButtonVariant::Outline, onclick: move |_| cursor.set(None), "First page" }
+                            }
+                            if let Some(next) = page.next {
+                                Button { button_type: "button", variant: ButtonVariant::Outline, onclick: move |_| cursor.set(Some(next)), "Next page" }
+                            }
                         }
                     }
                 },

@@ -107,6 +107,11 @@ style the panel, and set `busy` to prevent Escape dismissal during an in-flight
 action. Use
 `composed::loading::ConctrLoader` for loading progress.
 
+Use `AlertDialog` for a confirmation and `Sheet` for a modal panel attached to
+a viewport edge. Their content components use native dialogs, so Escape and
+focus restoration follow browser behavior. Supply a visible title inside each
+panel so it can be announced on open.
+
 ## Authoring workspaces
 
 - [Mapping workspace](src/composed/mapping_workspace/README.md): controlled direction/history toolbar.

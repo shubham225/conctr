@@ -207,7 +207,7 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
             ModalDialog {
                 id: "credential-dialog",
                 label: dialog_label,
-                class: "w-[min(36rem,calc(100%-2rem))]! p-0 sm:p-0",
+                class: "w-[min(40rem,calc(100%-2rem))]! scroll-pb-28 p-0 sm:p-0",
                 open: open.is_some(),
                 busy: busy(),
                 on_cancel: move |_| editor.set(None),
