@@ -1,12 +1,12 @@
-use super::{Editor, kind_label, message};
+use super::{Editor, METHODS, MethodIcon, kind_label, message};
 use conctr_api_dioxus::{
-    CreateCredential, CredentialKind, CredentialMaterial, Secret, UpdateCredential, WorkspaceId,
-    create_credential, delete_credential, update_credential,
+    ApiKeyPlacement, CreateCredential, CredentialKind, CredentialMaterial, CredentialSummary,
+    Secret, UpdateCredential, WorkspaceId, create_credential, delete_credential, update_credential,
 };
 use conctr_ui_dioxus::ui::{
     alert::{Alert, AlertDescription, AlertTitle, AlertVariant},
     badge::{Badge, BadgeVariant},
-    button::{Button, ButtonVariant},
+    button::{Button, ButtonSize, ButtonVariant},
     dialog::{DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle},
     field::FieldLabel,
     input::InputType,
@@ -20,64 +20,62 @@ pub(super) fn CredentialEditor(
     edit: Editor,
     workspace: WorkspaceId,
     can_update: bool,
-    can_delete: bool,
+    deleting: bool,
     busy: Signal<bool>,
     on_cancel: EventHandler<()>,
-    on_saved: EventHandler<&'static str>,
+    on_saved: EventHandler<(Option<CredentialSummary>, &'static str)>,
+    share_count: Option<usize>,
+    on_share: EventHandler<()>,
 ) -> Element {
     let (id, initial_name, initial_kind) = match &edit {
-        Editor::Create => (None, "", CredentialKind::ApiKey),
+        Editor::Create => (None, "", CredentialKind::Basic),
         Editor::Edit(entry) => (Some(entry.id), entry.name.as_str(), entry.kind),
     };
+    let initial_description = match &edit {
+        Editor::Edit(entry) => entry.description.as_str(),
+        Editor::Create => "",
+    };
+    let mut query_key = use_signal(|| false);
     let mut method = use_signal(|| initial_kind);
     let mut revealed = use_signal(|| None::<&'static str>);
     let mut rotate = use_signal(|| false);
-    let mut confirming = use_signal(|| id.is_some() && !can_update && can_delete);
+    let confirming = deleting;
     let mut busy = busy;
     let mut failure = use_signal(|| None::<String>);
     let show_material = id.is_none() || rotate();
     let kind = method();
 
     rsx! {
-        DialogBody { class: "gap-0",
-            DialogHeader { class: "flex-row items-start gap-3 border-b border-border bg-background px-4 py-5 text-start sm:px-6",
-                span { class: "grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary", aria_hidden: "true",
-                    icons::KeyRound { class: "size-5" }
-                }
+        DialogBody { class: "flex h-full min-h-0 flex-col gap-0",
+            DialogHeader { class: "flex-row items-start justify-between gap-3 border-b border-border bg-card px-4 py-5 text-start sm:px-6",
                 div { class: "grid gap-1",
                     DialogTitle { class: "font-heading text-xl leading-normal",
-                        if confirming() { "Delete credential?" }
+                        if confirming { "Delete credential?" }
                         else if id.is_some() { "Edit credential" }
                         else { "New credential" }
                     }
                     DialogDescription {
-                        if confirming() { "Review the impact before deleting this credential." }
-                        else if id.is_some() { "Update the name or replace the authentication details." }
-                        else { "Save authentication details to reuse across connections." }
+                        if confirming { "Review the impact before deleting this credential." }
+                        else if id.is_some() { "{initial_name}" }
+                        else { "Create once, reuse in any connection." }
                     }
                 }
+                Button { variant: ButtonVariant::Ghost, size: ButtonSize::IconSm, aria_label: "Close", disabled: busy(), onclick: move |_| on_cancel.call(()), icons::X { class: "size-4" } }
             }
-            if confirming() && let Some(error) = failure.read().as_deref() {
+            if confirming && let Some(error) = failure.read().as_deref() {
                 div { class: "px-4 pt-4 sm:px-6",
                     Alert { variant: AlertVariant::Destructive, "{error}" }
                 }
             }
-            if confirming() {
+            if confirming {
                 div { class: "px-4 py-5 sm:px-6",
                     Alert { variant: AlertVariant::Destructive,
                         AlertTitle { class: "wrap-anywhere", "{initial_name}" }
                         AlertDescription { "This deletes the credential and revokes all of its workspace shares." }
                     }
                 }
-                DialogFooter { class: "flex-col border-t border-border bg-background px-4 py-4 sm:px-6",
-                    Button { variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| {
-                        if can_update {
-                            failure.set(None);
-                            confirming.set(false);
-                        } else {
-                            on_cancel.call(());
-                        }
-                    }, if can_update { "Go back" } else { "Cancel" } }
+                DialogFooter { class: "flex-col border-t border-border bg-card px-4 py-4 sm:px-6",
+                    Button { variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
                     Button { variant: ButtonVariant::Destructive, disabled: busy(), onclick: move |_| {
                         let Some(id) = id else { return; };
                         if busy() { return; }
@@ -85,7 +83,7 @@ pub(super) fn CredentialEditor(
                         failure.set(None);
                         spawn(async move {
                             match delete_credential(workspace, id).await {
-                                Ok(()) => on_saved.call("Credential deleted."),
+                                Ok(()) => on_saved.call((None, "Credential deleted.")),
                                 Err(error) => {
                                     failure.set(Some(message(&error).to_owned()));
                                     busy.set(false);
@@ -95,27 +93,29 @@ pub(super) fn CredentialEditor(
                     }, if busy() { "Deleting…" } else { "Delete credential" } }
                 }
             } else {
-                form { method: "post",
+                form { method: "post", class: "flex min-h-0 flex-1 flex-col",
                     onsubmit: move |event| {
                         event.prevent_default();
                         if busy() || (id.is_some() && !can_update) { return; }
                         let mut values = event.values();
                         let mut take = |name: &str| take_text(&mut values, name);
                         let name = take("credential-name");
+                        let description = take("credential-description");
                         let material = show_material.then(|| {
-                            material(kind, |field| take(&format!("{}-{field}", kind.as_str())))
+                            material(kind, query_key(), |field| take_text(&mut values, &format!("{}-{field}", kind.as_str())))
                         });
+                        let identifier = material.as_ref().map(public_identifier);
                         revealed.set(None);
                         failure.set(None);
                         busy.set(true);
                         spawn(async move {
                             let result = match (id, material) {
-                                (Some(id), material) => update_credential(workspace, id, UpdateCredential { name, material }).await,
-                                (None, Some(material)) => create_credential(workspace, CreateCredential { name, material }).await,
-                                (None, None) => unreachable!("new credentials always use authentication material"),
+                                (Some(id), material) => update_credential(workspace, id, UpdateCredential { name, material, description: Some(description), identifier }).await,
+                                (None, Some(material)) => create_credential(workspace, CreateCredential { name, material, description, identifier: identifier.unwrap_or_default() }).await,
+                                (None, None) => Err(ServerFnError::new("Enter authentication details.")),
                             };
                             match result {
-                                Ok(_) => on_saved.call(if id.is_some() { "Credential saved." } else { "Credential added." }),
+                                Ok(summary) => on_saved.call((Some(summary), if id.is_some() { "Credential saved." } else { "Credential created." })),
                                 Err(error) => {
                                     failure.set(Some(message(&error).to_owned()));
                                     busy.set(false);
@@ -123,26 +123,18 @@ pub(super) fn CredentialEditor(
                             }
                         });
                     },
-                    div { class: "grid gap-5 px-4 py-5 sm:px-6",
-                        div { class: "grid gap-2",
-                            Label { html_for: "credential-name", "Credential name" }
-                            InputGroup {
-                                InputGroupInput { id: "credential-name", name: "credential-name",
-                                    value: initial_name, readonly: busy(), autocomplete: "off", required: true }
-                            }
-                        }
-                        section { class: "grid min-w-0 gap-4 rounded-lg border border-border bg-background p-4", aria_labelledby: "credential-authentication",
-                            h4 { id: "credential-authentication", class: "font-heading text-sm font-semibold", "Authentication" }
-                            if show_material {
+                    div { class: "grid min-h-0 flex-1 content-start gap-5 overflow-auto px-4 py-5 sm:px-6",
+                        section { class: "grid gap-3 border-b border-border pb-5", aria_label: "Authentication method",
+                            if id.is_none() {
                                 fieldset { class: "grid min-w-0 gap-2", disabled: busy(),
-                                    legend { class: "mb-2 text-sm font-medium", "Authentication method" }
-                                    div { class: "grid gap-2 sm:grid-cols-2",
-                                        for option in CredentialKind::ALL {
-                                            FieldLabel { key: "{option.as_str()}",
-                                                class: "w-full cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 hover:border-ring has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
-                                                input { r#type: "radio", name: "authentication-type",
+                                    legend { class: "mb-3 font-semibold", "Authentication method" }
+                                    div { class: "grid gap-2 min-[701px]:grid-cols-2",
+                                        for option in METHODS {
+                                            FieldLabel { key: "{option.as_str()}", html_for: "credential-method-{option.as_str()}",
+                                                class: "w-full cursor-pointer items-center gap-2 rounded-lg border border-border bg-card p-2 hover:border-ring has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                                                input { id: "credential-method-{option.as_str()}", r#type: "radio", name: "authentication-type",
                                                     value: option.as_str(), checked: kind == option,
-                                                    class: "mt-0.5 size-4 shrink-0 accent-primary",
+                                                    class: "sr-only",
                                                     aria_labelledby: "credential-kind-{option.as_str()}",
                                                     aria_describedby: "credential-kind-help-{option.as_str()}",
                                                     onchange: move |_| {
@@ -151,6 +143,7 @@ pub(super) fn CredentialEditor(
                                                         failure.set(None);
                                                     }
                                                 }
+                                                MethodIcon { kind: option }
                                                 span { class: "grid gap-1",
                                                     span { id: "credential-kind-{option.as_str()}", class: "leading-snug", "{kind_label(option)}" }
                                                     span { id: "credential-kind-help-{option.as_str()}", class: "text-xs leading-snug font-normal text-muted-foreground", "{kind_description(option)}" }
@@ -163,34 +156,54 @@ pub(super) fn CredentialEditor(
                                 div { class: "grid justify-items-start gap-3",
                                     Badge { variant: BadgeVariant::Secondary, class: "whitespace-normal", "{kind_label(initial_kind)}" }
                                     p { class: "text-sm text-muted-foreground", "Saved authentication values are hidden." }
-                                    Button { button_type: "button", variant: ButtonVariant::Outline,
-                                        disabled: busy(), onclick: move |_| rotate.set(true), "Replace authentication details"
+                                }
+                            }
+                        }
+                        section { class: "grid gap-3 border-b border-border pb-5",
+                            h3 { class: "font-semibold", "Details" }
+                            div { class: "grid gap-1", Label { html_for: "credential-name", "Credential name" }
+                                InputGroup { class: "h-10", InputGroupInput { id: "credential-name", name: "credential-name", placeholder: "e.g. Salesforce production", value: initial_name, required: true, readonly: busy() } }
+                                p { class: "text-xs text-muted-foreground", "Shown when picking a credential for a connection." }
+                            }
+                            div { class: "grid gap-1", Label { html_for: "credential-description", "Description (optional)" }
+                                InputGroup { class: "h-10", InputGroupInput { id: "credential-description", name: "credential-description", placeholder: "What is this used for?", value: initial_description, readonly: busy() } }
+                            }
+                        }
+                        section { class: "grid gap-3",
+                            h3 { class: "font-semibold", "{kind_label(kind)} settings" }
+                            if id.is_some() {
+                                div { class: "grid justify-items-start gap-2",
+                                    if rotate() {
+                                        Button { button_type: "button", variant: ButtonVariant::Ghost, disabled: busy(),
+                                            onclick: move |_| { rotate.set(false); revealed.set(None); }, "Keep saved details"
+                                        }
+                                    } else {
+                                        Button { button_type: "button", variant: ButtonVariant::Outline,
+                                            disabled: busy(), onclick: move |_| rotate.set(true), "Replace authentication details"
+                                        }
                                     }
                                 }
                             }
                             if show_material {
-                                if let Some((label, value, help)) = method_setting(kind) {
-                                    div { class: "grid gap-1 rounded-md border border-border bg-card px-3 py-2",
-                                        dl { class: "flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm",
-                                            dt { class: "text-muted-foreground", "{label}" }
-                                            dd { class: "font-medium", "{value}" }
-                                        }
-                                        p { class: "text-xs text-muted-foreground", "{help}" }
+                                if kind == CredentialKind::ApiKey {
+                                    conctr_ui_dioxus::composed::table_view::TableFilter { label: "Send key in", placeholder: "Header", value: if query_key() { "Query parameter" } else { "" },
+                                        on_change: move |value: String| query_key.set(value == "Query parameter"),
+                                        conctr_ui_dioxus::ui::select::SelectOption { value: "Query parameter", "Query parameter" }
+                                    }
+                                } else if kind == CredentialKind::OAuth2 || kind == CredentialKind::Bearer {
+                                    div { class: "grid gap-1", Label { html_for: "credential-method-setting", if kind == CredentialKind::OAuth2 { "Grant type" } else { "Header prefix" } }
+                                        InputGroup { class: "h-10", InputGroupInput { id: "credential-method-setting", readonly: true, value: if kind == CredentialKind::OAuth2 { "Client credentials" } else { "Bearer" } } }
                                     }
                                 }
-                                for option in CredentialKind::ALL {
-                                    fieldset { key: "{option.as_str()}",
-                                        class: if kind == option { "grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2" } else { "hidden" },
-                                        hidden: kind != option, disabled: busy() || kind != option,
-                                        legend { class: "sr-only", "{kind_label(option)} details" }
-                                        for &(field, label, secret, required) in fields(option) {
-                                            CredentialField { key: "{field}", option, field, label, secret, required, revealed }
-                                        }
+                                fieldset { class: "grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2",
+                                    disabled: busy(),
+                                    legend { class: "sr-only", "{kind_label(kind)} details" }
+                                    for &(field, label, secret, required) in fields(kind) {
+                                        CredentialField { key: "{kind.as_str()}-{field}", option: kind, field, label, secret, required, revealed }
                                     }
                                 }
-                                div { class: "grid gap-1 rounded-md border border-dashed border-border bg-card px-3 py-2",
-                                    p { class: "text-xs text-muted-foreground", "Authentication preview" }
-                                    code { class: "wrap-anywhere font-mono text-xs", "{request_preview(kind)}" }
+                                if matches!(kind, CredentialKind::Basic | CredentialKind::OAuth2 | CredentialKind::ApiKey) {
+                                    p { class: "text-xs text-muted-foreground", "The identifier is visible to workspaces with access. Saved secrets stay hidden." }
                                 }
                             }
                         }
@@ -200,10 +213,16 @@ pub(super) fn CredentialEditor(
                             Alert { variant: AlertVariant::Destructive, "{error}" }
                         }
                     }
-                    DialogFooter { class: "sticky bottom-0 flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-4 sm:px-6",
-                        if id.is_some() && can_delete {
-                            Button { button_type: "button", variant: ButtonVariant::Ghost, class: "text-destructive sm:me-auto",
-                                disabled: busy(), onclick: move |_| { failure.set(None); confirming.set(true); }, "Delete"
+                    DialogFooter { class: "shrink-0 flex-row flex-wrap justify-end gap-2 border-t border-border bg-card px-4 py-4 sm:px-6",
+                        if let Some(count) = share_count {
+                            div { class: "me-auto flex flex-wrap items-center gap-2",
+                                Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_share.call(()),
+                                    span { aria_hidden: "true", icons::Users { class: "size-4" } } "Share"
+                                }
+                                span { class: "text-xs text-muted-foreground",
+                                    if count == 0 { "Only this workspace" }
+                                    else { "{count} selected" }
+                                }
                             }
                         }
                         Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
@@ -227,6 +246,8 @@ fn CredentialField(
     mut revealed: Signal<Option<&'static str>>,
 ) -> Element {
     let id = format!("credential-{}-{field}", option.as_str());
+    // Keep the draft when the renderer updates the input type during a reveal.
+    let mut draft = use_signal(|| Secret::from(String::new()));
     let visible = revealed() == Some(field);
     let input_type = match field {
         "token-url" => InputType::Url,
@@ -239,14 +260,21 @@ fn CredentialField(
         "header" => Some("X-API-Key"),
         _ => None,
     };
-    let wide = matches!(field, "token-url" | "scope") || fields(option).len() == 1;
+    let wide = !matches!(
+        (option, field),
+        (CredentialKind::OAuth2, "client-id" | "client-secret")
+    );
 
     rsx! {
         div { class: if wide { "grid min-w-0 gap-2 sm:col-span-2" } else { "grid min-w-0 gap-2" },
             Label { html_for: id.clone(), "{label}" }
             InputGroup { class: "h-10",
                 InputGroupInput { id, name: format!("{}-{field}", option.as_str()), r#type: input_type,
-                    placeholder: placeholder.map(str::to_owned), autocomplete: if secret { "new-password" } else { "off" }, required }
+                    placeholder: placeholder.map(str::to_owned), autocomplete: if secret { "new-password" } else { "off" },
+                    value: secret.then(|| draft.read().expose().to_owned()),
+                    oninput: secret.then(|| EventHandler::new(move |event: FormEvent| draft.set(event.value().into()))),
+                    required
+                }
                 if secret {
                     InputGroupAddon { align: InputGroupAddonAlign::InlineEnd,
                         Button { button_type: "button", variant: ButtonVariant::Ghost,
@@ -265,40 +293,31 @@ fn CredentialField(
 fn kind_description(kind: CredentialKind) -> &'static str {
     match kind {
         CredentialKind::OAuth1 => "Sign requests with key and token pairs",
-        CredentialKind::OAuth2 => "Get a token using client credentials",
+        CredentialKind::OAuth2 => "Client credentials",
         CredentialKind::Jwt => "Use a pre-issued signed JWT",
-        CredentialKind::Bearer => "Use a fixed access token",
-        CredentialKind::ApiKey => "Send a key in a request header",
-        CredentialKind::Basic => "Send an HTTP Basic header",
+        CredentialKind::Bearer => "A fixed access token",
+        CredentialKind::ApiKey => "Header or query parameter",
+        CredentialKind::Basic => "Username and password",
         CredentialKind::UsernamePassword => "Supply credentials to a connector",
     }
 }
 
-fn method_setting(kind: CredentialKind) -> Option<(&'static str, &'static str, &'static str)> {
-    match kind {
-        CredentialKind::OAuth2 => Some((
-            "Grant type",
-            "Client credentials",
-            "The provider issues a token for the client without a user signing in.",
-        )),
-        CredentialKind::ApiKey => Some((
-            "Add to",
-            "Request header",
-            "Use the header name specified by your provider.",
-        )),
-        _ => None,
-    }
-}
-
-fn request_preview(kind: CredentialKind) -> &'static str {
-    match kind {
-        CredentialKind::OAuth1 => "Authorization: OAuth oauth_signature=…",
-        CredentialKind::OAuth2 => "Authorization: Bearer <provider access token>",
-        CredentialKind::Jwt => "Authorization: Bearer <signed JWT>",
-        CredentialKind::Bearer => "Authorization: Bearer ••••••••",
-        CredentialKind::ApiKey => "<header name>: ••••••••",
-        CredentialKind::Basic => "Authorization: Basic ••••••••",
-        CredentialKind::UsernamePassword => "The connector supplies the username and password.",
+// Only the fields disclosed as public by the editor belong in catalog responses.
+fn public_identifier(material: &CredentialMaterial) -> String {
+    match material {
+        CredentialMaterial::Basic { username, .. } => username.expose().to_owned(),
+        CredentialMaterial::OAuth2 { client_id, .. } => client_id.expose().to_owned(),
+        CredentialMaterial::ApiKey {
+            placement, header, ..
+        } => {
+            let location = match placement {
+                ApiKeyPlacement::Header => "Header",
+                ApiKeyPlacement::Query => "Query",
+            };
+            format!("{location}: {}", header.expose())
+        }
+        CredentialMaterial::Bearer { .. } => "Prefix: Bearer".into(),
+        _ => String::new(),
     }
 }
 
@@ -328,7 +347,7 @@ fn fields(kind: CredentialKind) -> &'static [Field] {
         CredentialKind::Jwt => &[("token", "Signed JWT", true, true)],
         CredentialKind::Bearer => &[("token", "Access token", true, true)],
         CredentialKind::ApiKey => &[
-            ("header", "Header name", false, true),
+            ("header", "Key name", false, true),
             ("key", "API key", true, true),
         ],
         CredentialKind::Basic | CredentialKind::UsernamePassword => &[
@@ -338,7 +357,11 @@ fn fields(kind: CredentialKind) -> &'static [Field] {
     }
 }
 
-fn material(kind: CredentialKind, mut take: impl FnMut(&str) -> String) -> CredentialMaterial {
+fn material(
+    kind: CredentialKind,
+    query_key: bool,
+    mut take: impl FnMut(&str) -> String,
+) -> CredentialMaterial {
     let mut secret = |field: &str| Secret::from(take(field));
     match kind {
         CredentialKind::OAuth1 => CredentialMaterial::OAuth1 {
@@ -366,6 +389,11 @@ fn material(kind: CredentialKind, mut take: impl FnMut(&str) -> String) -> Crede
             token: secret("token"),
         },
         CredentialKind::ApiKey => CredentialMaterial::ApiKey {
+            placement: if query_key {
+                ApiKeyPlacement::Query
+            } else {
+                ApiKeyPlacement::Header
+            },
             header: secret("header"),
             key: secret("key"),
         },

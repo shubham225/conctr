@@ -2,8 +2,8 @@
 
 mod credentials;
 pub use credentials::{
-    CredentialId, CredentialKind, CredentialMaterial, CredentialSummary, InvalidCredential, Secret,
-    credential_name,
+    ApiKeyPlacement, CredentialId, CredentialKind, CredentialMaterial, CredentialSummary,
+    InvalidCredential, Secret, credential_name,
 };
 
 mod workspaces;

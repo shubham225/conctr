@@ -152,6 +152,19 @@ async fn catalog(
     Ok(Json(response))
 }
 
+fn validate_metadata(description: &str, identifier: &str) -> Result<(), Problem> {
+    if description.chars().count() > 500
+        || identifier.chars().count() > 512
+        || identifier.chars().any(char::is_control)
+    {
+        return Err(Problem::new(
+            Kind::Validation,
+            "Use up to 500 characters for the description and 512 for the single-line identifier.",
+        ));
+    }
+    Ok(())
+}
+
 async fn create(
     State(workspace): State<Installation>,
     headers: HeaderMap,
@@ -165,9 +178,16 @@ async fn create(
         Permission::CreateCredentials,
     )
     .await?;
+    validate_metadata(&input.description, &input.identifier)?;
     let name = validate(&input.name, Some(&input.material))?;
     let entry = repository
-        .create(workspace_id, name, &input.material)
+        .create(
+            workspace_id,
+            name,
+            &input.description,
+            &input.identifier,
+            &input.material,
+        )
         .await
         .map_err(write_problem)?;
     Ok((StatusCode::CREATED, Json(ApiResponse::new(entry))))
@@ -186,10 +206,21 @@ async fn update(
         Permission::UpdateCredentials,
     )
     .await?;
+    validate_metadata(
+        input.description.as_deref().unwrap_or_default(),
+        input.identifier.as_deref().unwrap_or_default(),
+    )?;
     let material = input.material.as_ref();
     let name = validate(&input.name, material)?;
     let entry = repository
-        .update(workspace_id, id, name, material)
+        .update(
+            workspace_id,
+            id,
+            name,
+            input.description.as_deref(),
+            input.identifier.as_deref(),
+            material,
+        )
         .await
         .map_err(write_problem)?
         .ok_or_else(missing)?;

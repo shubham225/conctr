@@ -87,6 +87,16 @@ pub struct CredentialSummary {
     pub id: CredentialId,
     /// Display name chosen by the operator.
     pub name: String,
+    /// Public description visible in the workspace catalog.
+    #[serde(default)]
+    pub description: String,
+    /// Public label for the configured account, header, or client.
+    #[serde(default)]
+    pub identifier: String,
+    /// Creation and last modification times in Unix seconds, when recorded.
+    pub created_at: Option<i64>,
+    /// Last modification time in Unix seconds.
+    pub updated_at: Option<i64>,
     /// Configured authentication method.
     pub kind: CredentialKind,
 }
@@ -110,6 +120,17 @@ impl Drop for Secret {
     fn drop(&mut self) {
         self.0.zeroize();
     }
+}
+
+/// Location of an API key on outbound requests. Existing keys use a header.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApiKeyPlacement {
+    /// Use a named HTTP header.
+    #[default]
+    Header,
+    /// Use a named URL query parameter.
+    Query,
 }
 
 /// Material required by a target's configured authentication method.
@@ -137,7 +158,12 @@ pub enum CredentialMaterial {
     /// Opaque bearer access token.
     Bearer { token: Secret },
     /// API key sent in a named header.
-    ApiKey { header: Secret, key: Secret },
+    ApiKey {
+        #[serde(default)]
+        placement: ApiKeyPlacement,
+        header: Secret,
+        key: Secret,
+    },
     /// HTTP Basic authentication.
     Basic { username: Secret, password: Secret },
     /// Generic username/password for connector-specific authentication.
@@ -251,7 +277,14 @@ impl CredentialMaterial {
                 }
                 Ok(())
             }
-            Self::ApiKey { header, key } => {
+            Self::ApiKey {
+                placement,
+                header,
+                key,
+            } => {
+                if *placement == ApiKeyPlacement::Query {
+                    return required(&[header, key]);
+                }
                 required(&[header, key])?;
                 if http::HeaderName::from_bytes(header.expose().as_bytes()).is_err()
                     || http::HeaderValue::from_str(key.expose()).is_err()

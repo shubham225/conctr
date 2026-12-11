@@ -98,7 +98,7 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
         token: String::from("test-token-value").into(),
     };
     let entry = repository
-        .create(source, "Invoice target", &material)
+        .create(source, "Invoice target", "", "", &material)
         .await
         .unwrap();
     let ciphertext: Vec<u8> =

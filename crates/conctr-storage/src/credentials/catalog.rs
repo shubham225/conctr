@@ -24,9 +24,9 @@ impl SqlCredentials {
         search: &str,
         allows: impl Fn(Permission) -> bool,
     ) -> io::Result<(Vec<CatalogRow>, Option<CredentialId>)> {
-        let rows = sqlx::query_as::<_, (Uuid, String, String, Uuid, String, Vec<Uuid>, Vec<String>)>(
+        let rows = sqlx::query_as::<_, (super::SummaryRow, Uuid, String, Vec<Uuid>, Vec<String>)>(
             "WITH visible AS (
-                SELECT c.id, c.name, c.kind, c.workspace_id
+                SELECT c.id, c.name, c.kind, c.workspace_id, c.description, c.identifier, c.created_at, c.updated_at
                 FROM conctr_credentials c
                 WHERE ($2::uuid IS NULL OR c.id < $2) AND strpos(lower(c.name), lower($3)) > 0
                 AND (
@@ -40,7 +40,7 @@ impl SqlCredentials {
                 )
                 ORDER BY c.id DESC LIMIT 51
              )
-             SELECT c.id, c.name, c.kind, source.id, source.name,
+             SELECT ROW(c.id, c.name, c.kind, c.description, c.identifier, c.created_at, c.updated_at), source.id, source.name,
                     COALESCE(recipients.ids, ARRAY[]::uuid[]), COALESCE(recipients.names, ARRAY[]::text[])
              FROM visible c
              JOIN conctr_workspaces source ON source.id = c.workspace_id
@@ -65,9 +65,9 @@ impl SqlCredentials {
         let items = rows
             .into_iter()
             .take(50)
-            .map(|(id, name, kind, source, source_name, ids, names)| {
+            .map(|(record, source, source_name, ids, names)| {
                 Ok(CatalogRow {
-                    credential: summary((id, name, kind))?,
+                    credential: summary(record)?,
                     source: source.into(),
                     source_name,
                     shared_with: ids.into_iter().map(WorkspaceId::from).zip(names).collect(),

@@ -21,7 +21,7 @@ pub(crate) use administration::People;
 use appearance::WorkspaceColorOptions;
 pub(crate) use appearance::WorkspaceMark;
 pub(crate) use create::CreateWorkspaceDialog;
-pub(crate) use picker::{WorkspaceDirectory, WorkspacePicker};
+pub(crate) use picker::WorkspaceDirectory;
 pub(crate) use settings::SettingsPage;
 
 #[derive(Clone, Copy)]
@@ -50,7 +50,7 @@ pub(crate) fn WorkspacePage(id: WorkspaceId, page: Route) -> Element {
             rsx! {
                 div { class: "grid gap-6",
                     if matches!(page, Route::Credentials { .. }) {
-                        crate::credentials::CredentialCatalog { workspace: id, permissions: permissions.clone() }
+                        crate::credentials::CredentialCatalog { key: "{id}", workspace: id, permissions: permissions.clone() }
                     } else {
                         h1 { class: "text-balance font-heading text-3xl font-semibold", "{page.label()}" }
                         p { class: "text-muted-foreground", "This feature is under development for {name}." }

@@ -39,8 +39,44 @@ to see its Rust example.
 - Use the [catalog](src/catalog.rs) to find an example's slug and
   [gallery demos](src/demo/) for gallery-specific behavior. Reusable controls
   and compositions belong to the [UI library](../../crates/conctr-ui-dioxus/README.md).
-  The [reference snapshot](assets/reference/README.md) comes from the
+  The [brand assets](assets/reference/README.md) come from the
   [canonical brand kit](../../design/README.md).
+
+## Use the HTML reference for concepts
+
+Open the [HTML component reference](assets/reference/ui-kit/index.html) directly
+in a browser. Choose a component, expand **HTML markup**, and copy the example.
+The reference groups the gallery catalog, including its variants, and supports
+light and dark previews. Use the gallery route shown on each example to try its
+live behavior. Examples that use remote sample images retain their gallery URLs.
+
+For a concept, link the reference's `conctr-ui.css`, apply
+`cn-body bg-background text-foreground font-sans` and set
+`data-theme="light"` or `data-theme="dark"` on the theme scope. If the selected
+example lists additional CSS, link those files too. Adjust relative asset URLs
+for the concept's location. The `cn-demo-*` and `cn-gallery-*` classes are
+gallery presentation helpers from [`src/style.css`](src/style.css). The
+exported HTML supplies the component structure
+and visual states. Add prototype interactions in page JavaScript, or use the
+original Dioxus component for application behavior.
+
+### Refresh the reference
+
+Run the design kit with its full-stack web configuration. Open a tab in a
+dedicated Chrome instance with remote debugging enabled, then run the exporter
+with Node 22+ from the repository root. Pass the gallery URL printed by DX and
+the Chrome DevTools URL.
+
+```sh
+node apps/conctr-design-kit/scripts/export-html-reference.mjs \
+  http://127.0.0.1:18080 http://127.0.0.1:19222
+```
+
+The exporter reads the live catalog, captures its rendered previews, checks it
+against the source catalog and collects the generated CSS modules required by
+each example. Commit the regenerated HTML and module CSS together when the
+gallery's example markup or scoped styles change. The reference base CSS
+imports the library's runtime styles from the checkout.
 
 ## Verify gallery changes
 

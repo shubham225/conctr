@@ -41,6 +41,15 @@ grant endpoint rejects new grants for administrator-only permissions and changes
 to an installation administrator’s direct grants. User directory entries expose
 `installation_admin` for permission displays.
 
+Credential summaries include a public description (up to 500 characters), a
+public identifier (up to 512 characters), and creation and update times in Unix
+seconds. A missing timestamp means the record predates timestamp tracking.
+Clients explicitly supply public metadata. Omit the description or identifier
+during a rename to retain it. Rotating material clears the previous identifier
+unless the client supplies a replacement. Existing encrypted material stays private.
+API key material accepts `placement` of `header` (default) or `query`. The
+`header` field names the header or query parameter.
+
 Credential names are trimmed and compared case-insensitively within each
 workspace, including incoming shares. Creating, renaming, or sharing a
 credential returns `409 CREDENTIAL_NAME_CONFLICT` when the operation would

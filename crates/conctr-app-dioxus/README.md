@@ -35,14 +35,26 @@ See [account setup and API security](../conctr-api-dioxus/README.md).
 | Account and support | Profile, Notifications and Help under `/workspaces/{id}` when a workspace is selected. Global routes `/profile`, `/notifications` and `/help` remain available. |
 
 Workspace settings manage visibility, direct user and team grants, and ownership transfer.
-Credentials are scoped by the workspace in the URL. The credential catalog lists owned and
-shared entries together. Its Info column identifies the source or recipients.
-Authorized users can grant or revoke use by another workspace. A workspace
-uses one case-insensitive name namespace for owned credentials and incoming
-shares.
-The new credential dialog uses keyboard-selectable authentication cards and shows a
-masked request preview. OAuth 2.0 uses the client credentials grant, and API keys use
-a named request header. Saved authentication values are write-only in the editor.
+Open **Connectivity → Credentials** at `/workspaces/{id}/credentials`. The
+catalog shows owned and received credentials with live search, method and
+workspace-access filters, table and card views, and pagination. Compact screens use cards. Search includes
+descriptions and public identifiers. Sort by name or last update and choose
+6, 12, or 24 rows. Connection usage displays a dash until a connection registry
+supplies reference counts.
+
+Create, view, and edit in a side sheet. New credentials support Basic Auth,
+API keys in a named request header or query parameter, Bearer tokens, and OAuth 2.0 Client
+Credentials. Passwords, tokens, and client secrets are write-only. The catalog shows the username, key name, or client ID submitted as the public identifier. Secret input actions
+are grouped with their fields, and editing can preserve or replace saved
+values. Existing credentials using other methods remain in the catalog.
+
+**Share** opens a searchable, paginated workspace picker with a Selected
+filter. The editor stages its selection until the credential is saved. On a
+saved credential, applying the picker updates access directly. Sharing and
+revoking are subject to server authorization, and a workspace uses one
+case-insensitive name namespace for owned credentials and incoming shares.
+On a sharing failure, the page refreshes the catalog so operators can check
+which changes took effect before retrying.
 Connections, endpoints, transformers, mappings, queues, pipelines, and run history
 have scoped navigation while their underlying features are under development.
 

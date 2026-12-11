@@ -81,7 +81,7 @@ Use the kit classes, do not restyle them. Full specs in `COMPONENTS.md`.
 
 ## Building UI
 
-For Dioxus screens, mount `ThemeProvider` and use the Rust facade and compositions in the [component guide](COMPONENTS.md#dioxus-application-components). The class recipes below apply to the standalone HTML kit.
+For Dioxus screens, mount `ThemeProvider` and use the Rust facade and compositions in the [component guide](COMPONENTS.md#dioxus-application-components). For new Conctr application concepts in HTML, use the [current gallery export](../../apps/conctr-design-kit/assets/reference/ui-kit/index.html) and its runtime CSS. The class recipes below describe the standalone brand kit.
 - Reuse classes from `ui-kit/conctr-ui.css`: `cn-btn cn-btn--primary|secondary|ghost|danger`, `cn-input`, `cn-select`, `cn-switch`, `cn-badge`, `cn-shape[data-s=circle|square|triangle|diamond|hex|ring]`, `cn-card`, `cn-alert`, `cn-tabs`, `cn-table`, `cn-code`, `cn-flow` with `cn-node`, `cn-link`, `cn-hub`.
 - One primary button per view. Radius: 10 px controls, 14 px cards. 4 px spacing grid.
 - Summarise a connection with the source, hub, target flow component.

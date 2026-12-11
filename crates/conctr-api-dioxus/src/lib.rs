@@ -118,8 +118,8 @@ pub async fn forgot_password(username: String) -> Result<(), ServerFnError> {
 }
 
 pub use conctr_api::credentials::{
-    CreateCredential, CredentialCatalogEntry, CredentialId, CredentialKind, CredentialMaterial,
-    CredentialSummary, Secret, UpdateCredential,
+    ApiKeyPlacement, CreateCredential, CredentialCatalogEntry, CredentialId, CredentialKind,
+    CredentialMaterial, CredentialSummary, Secret, UpdateCredential,
 };
 
 /// Credential summaries and the continuation cursor.

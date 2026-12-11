@@ -163,16 +163,21 @@ async fn credential_contract(router: &axum::Router, cookie: &str) {
         json!({"kind":"jwt","token":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmaXh0dXJlIn0.c2lnbmF0dXJl"}),
         json!({"kind":"bearer","token":"fixture-secret"}),
         json!({"kind":"api_key","header":"x-api-key","key":"fixture-secret"}),
+        json!({"kind":"api_key","placement":"query","header":"service-key","key":"fixture-secret"}),
         json!({"kind":"basic","username":"user","password":"fixture-secret"}),
         json!({"kind":"username_password","username":"user","password":"fixture-secret"}),
     ];
     for material in methods {
         let method = material["kind"].clone();
-        let input = json!({"name":"Invoice target", "material":material});
+        let input = json!({"name":"Invoice target", "description":"Invoice import", "identifier":"Production", "material":material});
         let (status, _, body) = call(router, list, input.to_string(), cookie).await;
         assert_eq!(status, 201, "{body}");
         assert_eq!(body["data"]["kind"], method);
-        assert_eq!(body["data"].as_object().unwrap().len(), 3);
+        assert_eq!(body["data"].as_object().unwrap().len(), 7);
+        assert_eq!(body["data"]["description"], "Invoice import");
+        assert_eq!(body["data"]["identifier"], "Production");
+        assert!(body["data"]["created_at"].is_i64());
+        assert!(body["data"]["updated_at"].is_i64());
         assert!(!body.to_string().contains("fixture-secret"));
         let id = body["data"]["id"].as_str().unwrap();
         let path = format!("{list}/{id}");
@@ -196,6 +201,7 @@ async fn credential_contract(router: &axum::Router, cookie: &str) {
         .await;
         assert_eq!(status, 200);
         assert_eq!(body["data"]["name"], "Billing API");
+        assert_eq!(body["data"]["identifier"], "Production");
         assert_eq!(body["data"]["kind"], method);
         let (status, _, body) = call_method(
             router,
@@ -208,6 +214,7 @@ async fn credential_contract(router: &axum::Router, cookie: &str) {
         .await;
         assert_eq!(status, 200);
         assert_eq!(body["data"]["kind"], "bearer");
+        assert_eq!(body["data"]["identifier"], "");
         assert!(!body.to_string().contains("rotated-fixture"));
         assert_eq!(
             call_method(router, "DELETE", &path, String::new(), cookie)

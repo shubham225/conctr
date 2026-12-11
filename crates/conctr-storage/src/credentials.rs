@@ -17,16 +17,30 @@ pub struct SqlCredentials {
     seal: Seal,
 }
 
-type SummaryRow = (Uuid, String, String);
+type SummaryRow = (
+    Uuid,
+    String,
+    String,
+    String,
+    String,
+    Option<i64>,
+    Option<i64>,
+);
 
 fn storage_error(_: sqlx::Error) -> io::Error {
     io::Error::other("Cannot access credential storage")
 }
 
-fn summary((id, name, kind): SummaryRow) -> io::Result<CredentialSummary> {
+fn summary(
+    (id, name, kind, description, identifier, created_at, updated_at): SummaryRow,
+) -> io::Result<CredentialSummary> {
     Ok(CredentialSummary {
         id: id.into(),
         name,
+        description,
+        identifier,
+        created_at,
+        updated_at,
         kind: kind.parse().map_err(io::Error::other)?,
     })
 }
@@ -64,7 +78,7 @@ impl SqlCredentials {
         search: &str,
     ) -> io::Result<(Vec<CredentialSummary>, Option<CredentialId>)> {
         let rows = sqlx::query_as::<_, SummaryRow>(
-            "SELECT id, name, kind FROM conctr_credentials
+            "SELECT id, name, kind, description, identifier, created_at, updated_at FROM conctr_credentials
              WHERE ($1::uuid IS NULL OR id < $1) AND workspace_id = $3 AND ($2 = '' OR strpos(lower(name), lower($2)) > 0)
              ORDER BY id DESC LIMIT 51",
         )
@@ -89,6 +103,8 @@ impl SqlCredentials {
         &self,
         workspace: WorkspaceId,
         name: &str,
+        description: &str,
+        identifier: &str,
         material: &CredentialMaterial,
     ) -> io::Result<CredentialSummary> {
         let name = conctr_core::credential_name(name).map_err(io::Error::other)?;
@@ -98,14 +114,14 @@ impl SqlCredentials {
         let mut transaction = self.name_transaction().await?;
         names::check_name(&mut transaction, workspace, name, None, false).await?;
         let row = sqlx::query_as::<_, SummaryRow>(
-            "INSERT INTO conctr_credentials (id, name, kind, sealed_material, workspace_id)
-             VALUES ($1, $2, $3, $4, $5) RETURNING id, name, kind",
+            "INSERT INTO conctr_credentials (id, name, kind, sealed_material, workspace_id, description, identifier)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, kind, description, identifier, created_at, updated_at",
         )
         .bind(id)
         .bind(name)
         .bind(material.kind().as_str())
         .bind(sealed)
-        .bind(Uuid::from(workspace))
+        .bind(Uuid::from(workspace)).bind(description).bind(identifier)
         .fetch_one(&mut *transaction)
         .await
         .map_err(storage_error)?;
@@ -119,6 +135,8 @@ impl SqlCredentials {
         workspace: WorkspaceId,
         id: CredentialId,
         name: &str,
+        description: Option<&str>,
+        identifier: Option<&str>,
         material: Option<&CredentialMaterial>,
     ) -> io::Result<Option<CredentialSummary>> {
         let name = conctr_core::credential_name(name).map_err(io::Error::other)?;
@@ -149,10 +167,11 @@ impl SqlCredentials {
         }
         let row = sqlx::query_as::<_, SummaryRow>(
             "UPDATE conctr_credentials SET name = $2, kind = COALESCE($3, kind),
-             sealed_material = COALESCE($4, sealed_material) WHERE id = $1 AND workspace_id = $5 RETURNING id, name, kind",
+             description = COALESCE($6, description), identifier = COALESCE($7, CASE WHEN $4::bytea IS NULL THEN identifier ELSE '' END),
+             updated_at = floor(extract(epoch FROM now()))::bigint, sealed_material = COALESCE($4, sealed_material) WHERE id = $1 AND workspace_id = $5 RETURNING id, name, kind, description, identifier, created_at, updated_at",
         )
         .bind(Uuid::from(id)).bind(name).bind(kind).bind(sealed)
-        .bind(Uuid::from(workspace))
+        .bind(Uuid::from(workspace)).bind(description).bind(identifier)
         .fetch_optional(&mut *transaction).await.map_err(storage_error)?;
         transaction.commit().await.map_err(storage_error)?;
         row.map(summary).transpose()

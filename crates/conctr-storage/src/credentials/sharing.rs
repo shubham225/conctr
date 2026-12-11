@@ -13,8 +13,8 @@ impl SqlCredentials {
         workspace: WorkspaceId,
         incoming: bool,
     ) -> io::Result<Vec<ShareRow>> {
-        let rows = sqlx::query_as::<_, (Uuid, String, String, Uuid, String, Uuid, String)>(
-            "SELECT c.id, c.name, c.kind, source.id, source.name, recipient.id, recipient.name
+        let rows = sqlx::query_as::<_, (super::SummaryRow, Uuid, String, Uuid, String)>(
+            "SELECT ROW(c.id, c.name, c.kind, c.description, c.identifier, c.created_at, c.updated_at), source.id, source.name, recipient.id, recipient.name
              FROM conctr_credential_shares s
              JOIN conctr_credentials c ON c.id = s.credential_id AND c.workspace_id = s.source_id
              JOIN conctr_workspaces source ON source.id = s.source_id
@@ -29,17 +29,15 @@ impl SqlCredentials {
         .map_err(storage_error)?;
 
         rows.into_iter()
-            .map(
-                |(id, name, kind, source, source_name, recipient, recipient_name)| {
-                    Ok((
-                        summary((id, name, kind))?,
-                        source.into(),
-                        source_name,
-                        recipient.into(),
-                        recipient_name,
-                    ))
-                },
-            )
+            .map(|(record, source, source_name, recipient, recipient_name)| {
+                Ok((
+                    summary(record)?,
+                    source.into(),
+                    source_name,
+                    recipient.into(),
+                    recipient_name,
+                ))
+            })
             .collect()
     }
 
