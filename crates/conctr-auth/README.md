@@ -5,6 +5,13 @@ revocable sessions. It owns the `AccountStore` interface that
 [`conctr-storage`](../conctr-storage/README.md) implements for SQL databases.
 The [management API](../conctr-api/README.md) handles the HTTP transport.
 
+## How it fits
+
+```mermaid
+flowchart LR
+    Handler[Session handler] --> Auth[WorkspaceAuth] --> Store[AccountStore]
+```
+
 ## Provision a local account
 
 Follow the [accounts and permissions guide](../conctr-api-dioxus/README.md#accounts-and-permissions)
@@ -24,7 +31,7 @@ temporarily block these operations, so call them from a blocking worker in
 async hosts. `WorkspaceAuth::request_recovery` returns the private handoff path when
 it creates a file. The host delivers that path to the operator.
 
-## Check the crate
+## Verify changes
 
 Run from the repository root.
 

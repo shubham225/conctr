@@ -1,7 +1,13 @@
-# Conctr design kit
+# `conctr-design-kit`
 
 Run the gallery to inspect Conctr's Dioxus controls in light and dark themes,
 try interactions with sample data, and copy Rust usage examples.
+
+## Gallery preview
+
+The Toast example lets you trigger success, error and warning messages. Hover or focus the stack to inspect each message.
+
+![Design-kit notification stack changing from collapsed to expanded](../../assets/readme/previews/toast-stack.gif)
 
 ## Run locally
 

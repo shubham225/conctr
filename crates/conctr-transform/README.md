@@ -9,7 +9,14 @@ Conversion between message structures or formats. A future use case is translati
 See the [workspace and crate map](../../docs/architecture/crate-map.md)
 for the current integration runtime design.
 
-## Check the crate
+## Proposed order flow
+
+```mermaid
+flowchart LR
+    Input[Storefront order in JSON] --> Translate[Translate order lines] --> Output[Supplier order in XML]
+```
+
+## Verify changes
 
 Run from the repository root.
 

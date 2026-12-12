@@ -9,7 +9,14 @@ Inbound integration endpoints. A future use case is accepting a webhook accordin
 See the [workspace and crate map](../../docs/architecture/crate-map.md)
 for the current integration runtime design.
 
-## Check the crate
+## Proposed order flow
+
+```mermaid
+flowchart LR
+    Sender[Storefront] --> Webhook[Inbound webhook] --> Order[Accepted order]
+```
+
+## Verify changes
 
 Run from the repository root.
 

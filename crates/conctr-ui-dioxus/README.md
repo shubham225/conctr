@@ -1,8 +1,14 @@
-# Conctr UI for Dioxus
+# `conctr-ui-dioxus`
 
 Use `conctr-ui-dioxus` as the UI dependency in product apps. Import individual
 controls from `ui::<family>` and reusable combinations from `composed`.
 The library owns the pinned Rust UI implementation.
+
+## Gallery preview
+
+The Toast example lets you trigger success, error and warning messages. Hover or focus the stack to inspect each message.
+
+![Design-kit notification stack changing from collapsed to expanded](../../assets/readme/previews/toast-stack.gif)
 
 ## Usage
 

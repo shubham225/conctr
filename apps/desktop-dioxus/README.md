@@ -1,9 +1,16 @@
-# Conctr desktop launcher
+# `conctr-desktop-dioxus`
 
 The desktop launcher supplies a native window, Conctr icon and custom title bar
 to the shared product app. Window dragging, minimizing, maximizing and closing
 are handled in the [desktop entry point](src/main.rs). Routes and session UI
 live in the [shared app](../../crates/conctr-app-dioxus/README.md).
+
+## Shared sign-in screen
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/readme/previews/sign-in.png">
+  <img src="../../assets/readme/previews/sign-in.gif" alt="Conctr login page showing the Sequence buffer reorder messages beside the sign-in form">
+</picture>
 
 ## Run locally
 
@@ -24,6 +31,14 @@ clients need the HTTPS `CONCTR_NATIVE_API_ORIGIN` at build time. See the
 
 For native logging settings, see the
 [configuration and logging guide](../../docs/development/configuration.md).
+
+## Verify changes
+
+From the repository root, check the launcher with its renderer enabled.
+
+```sh
+CARGO_BUILD_JOBS=1 cargo check -p conctr-desktop-dioxus --features desktop
+```
 
 ## Contributing
 

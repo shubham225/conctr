@@ -1,9 +1,16 @@
-# Conctr Dioxus API client
+# `conctr-api-dioxus`
 
 This crate adapts the management API to Dioxus. Client calls reuse the response
 types from `conctr-api` and convert HTTP problems to `ServerFnError`. With the
 `server` feature it re-exports router setup for the fullstack host. See the
 [client implementation](src/lib.rs).
+
+## How it fits
+
+```mermaid
+flowchart LR
+    Page[Dioxus page] --> Client[Typed HTTP client] --> API[Management API]
+```
 
 ## Start the app
 

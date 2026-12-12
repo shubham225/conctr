@@ -8,6 +8,13 @@ Versioned schemas live in [migrations/](migrations/).
 Use the [account storage guide](../conctr-api-dioxus/README.md#postgresql-account-storage)
 to configure a development server.
 
+## How it fits
+
+```mermaid
+flowchart LR
+    Handler[Management server] --> Repository[SQLx repository] --> DB[(PostgreSQL)]
+```
+
 ## Workspace storage
 
 `SqlWorkspaces` stores workspace ownership, installation teams, and direct user
@@ -30,7 +37,7 @@ Conctr stores credential material encrypted in PostgreSQL. Back up
 from the database. Restore the same key with the database. Conctr creates the
 file when it initializes an empty catalog.
 
-## Check the crate
+## Verify changes
 
 Run from the repository root.
 

@@ -9,7 +9,14 @@ Adapters for external systems and protocols. A future use case is sending a tran
 See the [workspace and crate map](../../docs/architecture/crate-map.md)
 for the current integration runtime design.
 
-## Check the crate
+## Proposed order flow
+
+```mermaid
+flowchart LR
+    Order[Translated order] --> Adapter[Partner adapter] --> Partner[External API]
+```
+
+## Verify changes
 
 Run from the repository root.
 

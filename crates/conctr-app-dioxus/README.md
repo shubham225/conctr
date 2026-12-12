@@ -1,4 +1,16 @@
-# Shared Conctr app
+# `conctr-app-dioxus`
+
+The web and desktop launchers use this crate for sign-in, workspace navigation,
+credential management and settings.
+
+## Shared sign-in screen
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/readme/previews/sign-in.png">
+  <img src="../../assets/readme/previews/sign-in.gif" alt="Conctr login page showing the Sequence buffer reorder messages beside the sign-in form">
+</picture>
+
+## Workspace navigation
 
 The web and desktop launchers share a responsive sidebar and session theme toggle.
 The 240 px sidebar can collapse on wide screens. From 768 to 1279 px, navigation uses a 64 px icon rail. Below 768 px, the header control opens a 280 px drawer.

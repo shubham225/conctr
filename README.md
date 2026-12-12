@@ -1,3 +1,5 @@
+# Conctr
+
 <p align="center">
   <picture>
     <source
@@ -52,11 +54,21 @@
 
 ## Project status
 
-Conctr is in early development. Users can sign in, recover a local account and
-view server details on the Dashboard. Most other workspace pages currently show
-only their headings. The component showcase includes interactive mapping and
-workflow examples backed by sample data. The integration runtime and connector
-crates still contain starter code.
+Conctr is in early development. Users can sign in, recover a local account,
+choose a workspace and manage outbound credentials. Administrators can manage
+workspace access for users and teams. The Dashboard combines live server details
+with sample workflow metrics. Integration execution and external adapters are
+still proposed.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/previews/sign-in.png">
+  <img src="assets/readme/previews/sign-in.gif" alt="Conctr login page showing the Sequence buffer reorder messages beside the sign-in form">
+</picture>
+
+The design kit runs separately and uses sample data. Its Toast example shows
+how keyboard focus or hover expands a stack of notifications.
+
+![Collapsed and expanded notifications in the design kit](assets/readme/previews/toast-stack.gif)
 
 ## Goals and future work
 
@@ -111,9 +123,7 @@ and architecture.
 
 ## Configuration
 
-Local startup creates a `.env` file using the [default settings](.env.example).
-Environment variables take precedence over file entries. Restart the server after
-changing a server setting.
+Supply the database URL in the process environment or copy the [environment template](.env.example) to a private `.env` file. Process variables override file entries. Restart the server to apply changes. See the [configuration and logging guide](docs/development/configuration.md) for TOML options and precedence.
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
@@ -134,6 +144,24 @@ build and platform details.
 | Shared client | Provide sign-in, navigation and Dashboard, and send management requests. |
 | Management API (`conctr-api`) | Define request and response types and serve endpoints under `/api/v1`. |
 | Authentication (`conctr-auth`) | Verify account credentials, handle password setup and recovery, and issue and revoke sessions. |
+
+### Library guides
+
+| Package | Responsibility |
+| --- | --- |
+| [conctr-ui-dioxus](crates/conctr-ui-dioxus/README.md) | Reusable controls, compositions, themes, icons, fonts and bundled styles. |
+| [conctr-api-dioxus](crates/conctr-api-dioxus/README.md) | Dioxus client for the management HTTP API. Reuses the server's contract types. |
+| [conctr-api](crates/conctr-api/README.md) | Framework-independent management contracts and an optional Axum HTTP server. |
+| [conctr-core](crates/conctr-core/README.md) | Workspace identities and permission keys, outbound credential types and validation rules. |
+| [conctr-config](crates/conctr-config/README.md) | Resolve startup sources, interpolate environment variables and validate typed settings. |
+| [conctr-observability](crates/conctr-observability/README.md) | Compose and install the process tracing subscriber from logging settings. |
+| [conctr-connectors](crates/conctr-connectors/README.md) | Proposed: Adapt a particular external system or protocol |
+| [conctr-transform](crates/conctr-transform/README.md) | Proposed: Convert a message's structure or representation |
+| [conctr-engine](crates/conctr-engine/README.md) | Proposed: Coordinate a running integration over time |
+| [conctr-storage](crates/conctr-storage/README.md) | SQLx pool and PostgreSQL migrations, account and workspace repositories, team and user grants, and encrypted credentials with workspace shares. |
+| [conctr-auth](crates/conctr-auth/README.md) | Local accounts, password setup and recovery, session issuance and revocation. |
+| [conctr-gateway](crates/conctr-gateway/README.md) | Proposed: Expose integration endpoints to external systems |
+| [conctr-app-dioxus](crates/conctr-app-dioxus/README.md) | Shared sign-in, workspace navigation, settings, directory administration, credential management, and Dashboard. |
 
 ### Architecture principles
 

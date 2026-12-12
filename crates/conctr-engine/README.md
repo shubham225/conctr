@@ -9,7 +9,14 @@ Coordination of integration runs. A future use case is invoking a translation st
 See the [workspace and crate map](../../docs/architecture/crate-map.md)
 for the current integration runtime design.
 
-## Check the crate
+## Proposed order flow
+
+```mermaid
+flowchart LR
+    Order[Incoming order] --> Coordinate[Coordinate run] --> Delivery[Record outcome]
+```
+
+## Verify changes
 
 Run from the repository root.
 

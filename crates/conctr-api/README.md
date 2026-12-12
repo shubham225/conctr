@@ -4,6 +4,13 @@ Defines the management HTTP contracts shared by clients and the server.
 Clients can use the session, system, workspace, credential and response types
 without pulling in Axum.
 
+## How it fits
+
+```mermaid
+flowchart LR
+    Client -->|HTTP request| Router[Axum router] -->|typed result| Response[JSON response]
+```
+
 ## Features
 
 - Use the default crate for contract types and `api_path`.
@@ -15,7 +22,7 @@ See the [HTTP reference](../../docs/architecture/api-and-events.md) for routes,
 response envelopes and Problem Details. The [Dioxus API client](../conctr-api-dioxus/README.md)
 documents local server configuration and first sign-in.
 
-## Check the crate
+## Verify changes
 
 Run from the repository root.
 
