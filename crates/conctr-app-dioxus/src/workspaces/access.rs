@@ -47,7 +47,7 @@ pub(super) fn GrantEditor(
                             let checked = admin || grants.iter().any(|grant| grant.recipient == kind && grant.recipient_id == recipient.id && grant.permission == permission);
                             let label = permission.label();
                             rsx! {
-                                div { class: "flex items-center gap-2",
+                                label { class: "flex items-center gap-2 has-[:enabled]:cursor-pointer",
                                     Checkbox { checked, disabled: admin || busy(), aria_label: "{label} for {recipient.name}",
                                         on_change: move |enabled| change.call((permission, enabled))
                                     }

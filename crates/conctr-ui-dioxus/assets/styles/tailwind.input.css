@@ -29,3 +29,41 @@
 @source "../../../../apps/conctr-design-kit/src";
 @source "../../../../apps/desktop-dioxus/src";
 @source "../../../conctr-app-dioxus/src";
+
+/* Product workspace density and responsive navigation. */
+.cn-workspace {
+  --cn-fs-body: .875rem;
+  --cn-fs-small: .8125rem;
+  --cn-radius-md: 8px;
+  --cn-radius-lg: 10px;
+  --cn-radius-xl: 12px;
+  font: 400 .875rem/1.5 var(--cn-font-ui);
+}
+.cn-workspace h1 { font: 600 clamp(1.25rem, 1.1rem + .4vw, 1.5rem)/1.3 var(--cn-font-display); letter-spacing: -.015em; }
+.cn-workspace :is(h2,h3,h4) { font-family: var(--cn-font-ui); }
+.cn-workspace h2 { font-size: 1rem; }
+.cn-workspace .cn-sidebar-head { height: 56px; }
+.cn-workspace .cn-sidebar-border-trigger { top: 56px; }
+.cn-workspace .cn-sidebar-content { padding: 12px; }
+.cn-workspace .cn-sidebar-item { gap: 10px; padding-inline: 10px; border-radius: 8px; }
+.cn-workspace .cn-sidebar-drawer { width: 280px; }
+.cn-workspace .cn-sidebar[data-collapsed="true"] > .cn-sidebar-desktop { width: 64px; }
+.cn-workspace .cn-table thead th { height: 40px; }
+.cn-workspace .cn-table tbody td { height: 52px; }
+@media (768px <= width < 1280px) {
+  .cn-workspace .cn-sidebar-desktop { width: 64px; }
+  .cn-workspace .cn-sidebar-desktop .cn-sidebar-head { justify-content: center; }
+  .cn-workspace .cn-sidebar-desktop .cn-sidebar-item { justify-content: center; padding-inline: 0; }
+  .cn-workspace .cn-sidebar-desktop :is(.cn-sidebar-item > span, .cn-sidebar-brand a > div, .cn-sidebar-border-trigger),
+  .cn-workspace .cn-sidebar-desktop-trigger { display: none; }
+  .cn-workspace .cn-sidebar-desktop .cn-sidebar-group-label { display: none; }
+  .cn-workspace .cn-sidebar-desktop details::details-content { content-visibility: visible; }
+}
+.cn-workspace :is(button.h-10,input[data-name="Input"]) { height: 36px; border-radius: 8px; }
+.cn-workspace button { font-size: .8125rem; }
+@media (pointer: coarse) {
+  .cn-workspace :is(button,input[data-name="Input"]) { min-height: 44px; }
+}
+@media (width < 768px) {
+  .cn-workspace :is(input,select,textarea) { font-size: 1rem; }
+}

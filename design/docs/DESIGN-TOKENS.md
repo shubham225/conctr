@@ -191,7 +191,7 @@ Mobile first, `min-width` queries. CSS variables cannot be used in media queries
 | `xl` | 1280 px | Laptop and desktop, full app shell |
 | `2xl` | 1536 px | Wide desktop, extra whitespace only |
 
-Grid: 12 columns, gutter space-4 below `md` and space-6 from `md`. The app shell has a 240 px sidebar from `lg`, a bottom or drawer navigation below it.
+Grid: 12 columns, gutter space-4 below `md` and space-6 from `md`. For the product shell, controls, page widths and responsive breakpoints, follow [Product workspace sizing and spacing](AI-INSTRUCTIONS.md#product-workspace-sizing-and-spacing).
 
 ---
 

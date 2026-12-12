@@ -1,7 +1,7 @@
 # Shared Conctr app
 
 The web and desktop launchers share a responsive sidebar and session theme toggle.
-Use the header control to collapse the sidebar or open the drawer on narrow screens.
+The 240 px sidebar can collapse on wide screens. From 768 to 1279 px, navigation uses a 64 px icon rail. Below 768 px, the header control opens a 280 px drawer.
 The default sign-in destination is the workspace directory at `/workspaces`.
 Workspace deep links resume after sign-in. The header breadcrumb shows the
 active workspace. Open its switcher to change
@@ -11,14 +11,20 @@ a dialog with a live avatar preview and a color that is stored with the workspac
 A direct visit to `/workspaces/new` opens the same dialog over the directory.
 The switcher keeps the current page when changing workspaces. If that page is
 unavailable in the destination, the app shows Page not found. Selecting a
-workspace in the directory opens its Dashboard, which shows the workspace
-summary and server build details from `GET /api/v1/system/details`. The first
-keyboard stop skips to the page content.
-Settings in the sidebar footer opens the active workspace's settings. Users
-without an active workspace can choose one from Settings. Installation
+workspace in the directory opens its Dashboard. The dashboard uses sample data
+for workflow metrics, activity, the latest failure and recent runs. The System
+details card shows the live server version, operating system and architecture.
+The first keyboard stop skips to the page content.
+Settings in the sidebar footer opens the active workspace’s settings. General,
+Users and Teams share a content width, a full-height settings navigation panel
+on desktop and a horizontal section menu on mobile. The workspace shell reserves
+scrollbar space across pages. Users without an active workspace can choose one
+from Settings. Installation
 administrators can change **General** settings and manage workspace grants in
 **Users** and **Teams**. Administrator permissions are always granted and
-read-only. Team membership uses searchable lists with Add and Remove actions.
+read-only. Open **Members** on a team to search or remove current members.
+**Add members** opens a searchable, paginated picker with page selection and a
+selected-only filter. Select users across pages and submit them together.
 Other users can view General settings.
 The shared sign-in screen protects direct navigation to product pages.
 See [account setup and API security](../conctr-api-dioxus/README.md).

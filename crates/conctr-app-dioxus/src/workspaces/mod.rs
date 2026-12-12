@@ -4,6 +4,7 @@ mod appearance;
 mod create;
 mod picker;
 mod settings;
+mod team_members;
 
 use crate::Route;
 use conctr_api_dioxus::{Permission, UpdateWorkspace, WorkspaceDetails, WorkspaceId};
@@ -58,31 +59,6 @@ pub(crate) fn WorkspacePage(id: WorkspaceId, page: Route) -> Element {
                 }
             }
         }
-    }
-}
-
-#[component]
-pub(crate) fn WorkspaceOverview(id: WorkspaceId) -> Element {
-    let details = use_context::<WorkspaceDetailsResource>();
-    let state = details.read();
-    match workspace_result(&state, id) {
-        None => rsx! { p { role: "status", "Loading workspace…" } },
-        Some(Err(error)) => rsx! { Alert { variant: AlertVariant::Destructive, "{error}" } },
-        Some(Ok(details)) => rsx! {
-            Card { size: CardSize::Sm, class: "shadow-none",
-                CardHeader {
-                    h2 { class: "wrap-anywhere text-lg font-semibold", "{details.workspace.name}" }
-                }
-                CardContent { class: "grid gap-3",
-                    if !details.workspace.description.is_empty() {
-                        p { class: "wrap-anywhere text-muted-foreground", "{details.workspace.description}" }
-                    }
-                    if can_open_credentials(&details.permissions) {
-                        Link { to: Route::Credentials { id }, class: "w-fit text-primary underline", "Credentials" }
-                    }
-                }
-            }
-        },
     }
 }
 

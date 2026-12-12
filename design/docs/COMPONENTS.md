@@ -202,7 +202,7 @@ Under 1 s: nothing. 1 to 10 s: spinner with text. First load of lists: skeleton.
 | Paused | neutral | Stopped by a person |
 
 ### App shell
-Sidebar 240 px (from `lg`), top bar 56 px with breadcrumb and a user menu, content in `--cn-container-wide` with padding space-6 to space-8. Page title (h1) and the primary action on one line at the top of the content.
+For the product shell, controls, page widths and responsive breakpoints, follow [Product workspace sizing and spacing](AI-INSTRUCTIONS.md#product-workspace-sizing-and-spacing).
 
 ## Building a new component (checklist)
 - [ ] Is there an existing component or variant that fits? Reuse it.

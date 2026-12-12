@@ -76,7 +76,7 @@ pub(crate) fn Shell() -> Element {
         document::Title { "{page} · Conctr" }
         document::Link { rel: "icon", href: images::FAVICON }
         ThemeProvider { theme: if dark() { Theme::Dark } else { Theme::Light },
-            div { class: "flex h-svh flex-col overflow-x-clip bg-background text-foreground [scrollbar-color:var(--scrollbar-thumb)_var(--cn-surface)]",
+            div { class: "cn-workspace flex h-svh flex-col overflow-x-clip bg-background text-foreground [scrollbar-color:var(--scrollbar-thumb)_var(--cn-surface)]",
                 a { class: "sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-(--cn-z-sticky) focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-primary", href: "#workspace-content", "Skip to main content" }
                 if let Some(titlebar) = window_titlebar { {titlebar} }
                 SidebarProvider { class: "flex min-h-0 flex-1",
@@ -128,7 +128,7 @@ pub(crate) fn Shell() -> Element {
                         },
                     }
                     div { class: "flex min-w-0 flex-1 flex-col",
-                        header { class: "flex h-16 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:px-6 lg:px-8",
+                        header { class: "flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-[clamp(1rem,2.5vw,2rem)]",
                             SidebarTrigger {}
                             WorkspaceBreadcrumb { page, id, settings: in_settings,
                                 name: workspace_summary.as_ref().map(|(name, _)| name.clone()),
@@ -141,9 +141,9 @@ pub(crate) fn Shell() -> Element {
                         main {
                             id: "workspace-content",
                             tabindex: "-1",
-                            class: "min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
-                            class: if in_settings { "[scrollbar-gutter:stable]" },
-                            div { class: if matches!(route, Route::Credentials { .. }) { "w-full" } else { "mx-auto w-full max-w-[90rem]" },
+                            class: "min-h-0 flex-1 overflow-y-auto scrollbar-gutter-stable",
+                            class: if in_settings { "flex flex-col" } else { "p-[clamp(1rem,2.5vw,2rem)]" },
+                            div { class: if in_settings { "flex w-full flex-1 flex-col" } else { "mx-auto w-full max-w-[100rem]" },
                                 if unavailable { PageNotFound { id } }
                                 else { Outlet::<Route> {} }
                             }
@@ -220,8 +220,8 @@ fn SidebarHeader(dark: bool, dashboard: Route, #[props(default)] compact: bool) 
             },
             "aria-label": "Conctr Dashboard, version {VERSION}",
             title: "Conctr Dashboard, v{VERSION}",
-            span { class: "grid size-9 shrink-0 place-items-center rounded-md border border-primary/30 bg-primary/10",
-                img { src: hub, alt: "", class: "size-[30px] motion-safe:transition-transform motion-safe:group-hover:scale-110" }
+            span { class: "grid size-8 shrink-0 place-items-center",
+                img { src: hub, alt: "", class: "size-8 motion-safe:transition-transform motion-safe:group-hover:scale-110" }
             }
             if !compact {
                 div { class: "flex min-w-0 flex-col items-start gap-1.5",

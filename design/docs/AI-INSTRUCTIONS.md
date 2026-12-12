@@ -13,7 +13,7 @@ Conctr is an integration platform. It connects systems that use different protoc
    - single-color needs: `*-black.svg` (on light) or `*-white.svg` (on dark or photos)
 3. Colors: use tokens, not raw hex. Support both themes. Never use raw teal, coral or amber for small text on light backgrounds, use the `-text` tokens.
 4. Shapes carry meaning: circle = REST, square = SOAP, triangle = OData, diamond = GraphQL, hexagon = gRPC or Conctr, ring = webhooks. Do not reassign them.
-5. Fonts: Sora (headings), Inter (UI and body), JetBrains Mono (code), bundled in `fonts/`. Sentence case. No all-caps labels. Only sizes from the type scale below.
+5. Fonts: Sora (headings), Inter (UI and body), JetBrains Mono (code), bundled in `fonts/`. Sentence case. No all-caps labels. Use the workspace type scale for product screens and the brand scale for other materials.
 6. Accessibility: AA contrast, visible focus ring, never color alone (pair with shape or label), respect reduced motion.
 7. Do not invent features, customers, numbers, certifications or integrations. If a fact is not provided, leave a clearly marked placeholder.
 
@@ -35,7 +35,35 @@ Conctr is an integration platform. It connects systems that use different protoc
 
 Full list: `colors/tokens.css`. Load `fonts/fonts.css`, then `colors/tokens.css`, then `ui-kit/conctr-ui.css`. Set `data-theme="light|dark"` on `<html>`.
 
-## Design token cheat sheet (all from `colors/tokens.css`)
+## Product workspace sizing and spacing
+
+Use redesign references for element placement, alignment, sizing and responsive behavior. Choose colors, typefaces, icons and interaction states from the Conctr design kit. Use semantic surface, text, border, selected, focus and status tokens in both themes.
+
+| Element | Workspace specification |
+| --- | --- |
+| Header and sidebar logo area | Both 56 px tall, with bottom borders aligned |
+| Brand lockup | Supplied 32 px mark, 15 px wordmark, 10 px gap and 11 px mono version |
+| Main navigation | 12 px sidebar padding. Items are 36 px tall with 10 px horizontal padding, a 16 px icon and a 10 px gap |
+| Folder panel | 248 px wide |
+| Buttons and single-line inputs | 36 px tall. Use targets of at least 44 px on touch screens, including navigation items |
+| Tables | 40 px headers and 52 px rows. Allow rows to grow for wrapped content. Use tabular numerals |
+| Page content | Fluid padding from 16 to 32 px using `clamp(1rem, 2.5vw, 2rem)`. Center tables up to 1600 px and forms up to 720 px. Keep the title and toolbar in the same wrapper |
+| Corners | 6 px for badges, 8 px for controls, 10 px for tables and cards, 12 px for dialogs |
+| Settings navigation | On desktop, extend the panel divider from the header through the full content height, including on short pages. On mobile, place the divider below the section links |
+
+Use Sora 600 for page titles and the supplied brand artwork for the wordmark. Use Inter 400/500/600 for body text and controls, including section and dialog headings. Use JetBrains Mono 400 for hosts, header names, IDs and code. Set secondary text and technical values at 12 px, navigation, tables and buttons at 13 px, body and inputs at 14 px, and section and dialog titles at 16 px. Page titles scale from 20 to 24 px with `clamp(1.25rem, 1.1rem + 0.4vw, 1.5rem)`, line height 1.3 and tracking −0.015em. Use 1.5 line height for body text.
+
+| Viewport width | Navigation and content |
+| --- | --- |
+| 1280 px and wider | Start with the 240 px expanded sidebar. Show the full table and folder panel |
+| 768–1279 px | Use a 64 px icon rail with accessible names and tooltips. Hide secondary columns as space tightens. Below 1100 px, move folder selection to a dropdown |
+| Below 768 px | Use a 280 px slide-in drawer, stacked record cards and a folder dropdown. Set input, select and textarea text to at least 16 px to avoid focus zoom on iOS |
+
+Check keyboard access, both themes and reduced motion. Inspect the layout at 1366 × 768 and again at 125% display scaling, especially the title, toolbar and row actions.
+
+## Standalone brand kit defaults
+
+The following scale describes the standalone kit. Use the workspace measurements above for product screens.
 **Type scale** (size / line height px, weight, font): display 48/56 600 Sora | h1 36/44 600 Sora | h2 28/36 600 Sora | h3 22/30 600 Sora | h4 18/26 600 Sora | body-lg 18/28 400 Inter | **body 16/26 400 Inter** | small 14/22 (labels 500) Inter | caption 12/18 Inter | code 13/20 JetBrains Mono. Classes: `cn-display cn-h1..cn-h4 cn-body-lg cn-small cn-caption cn-mono`. Display, h1, h2 shrink below 640 px.
 
 **Spacing** (4 px base, token number x 4): space-1 4, 2 8, 3 12, 4 16, 5 20, 6 24, 8 32, 10 40, 12 48, 16 64, 20 80, 24 96. Inside components 1 to 4, between components 4 to 8, between sections 12+. Use `gap`. No off-scale values.
@@ -83,7 +111,7 @@ Use the kit classes, do not restyle them. Full specs in `COMPONENTS.md`.
 
 For Dioxus screens, mount `ThemeProvider` and use the Rust facade and compositions in the [component guide](COMPONENTS.md#dioxus-application-components). For new Conctr application concepts in HTML, use the [current gallery export](../../apps/conctr-design-kit/assets/reference/ui-kit/index.html) and its runtime CSS. The class recipes below describe the standalone brand kit.
 - Reuse classes from `ui-kit/conctr-ui.css`: `cn-btn cn-btn--primary|secondary|ghost|danger`, `cn-input`, `cn-select`, `cn-switch`, `cn-badge`, `cn-shape[data-s=circle|square|triangle|diamond|hex|ring]`, `cn-card`, `cn-alert`, `cn-tabs`, `cn-table`, `cn-code`, `cn-flow` with `cn-node`, `cn-link`, `cn-hub`.
-- One primary button per view. Radius: 10 px controls, 14 px cards. 4 px spacing grid.
+- One primary button per view. Use the spacing and radii for the target surface.
 - Summarise a connection with the source, hub, target flow component.
 - Icons: `icons/color/` for marketing, `icons/mono/` (currentColor) for UI. Do not draw new protocol icons unless asked, and follow the icon rules in the guidelines if you must.
 - Dark mode is a real theme, not an inversion. Use the dark token values, and `*-color-on-dark` logos.
@@ -112,7 +140,7 @@ Do not ask an image model to draw the logo or the protocol shapes. Place the sup
 ## Pre-flight checklist
 - [ ] Correct logo file for the background, unmodified, with clear space
 - [ ] Tokens used (color, type, space, radius, shadow), both themes work
-- [ ] Only type sizes and spacing values from the scale
+- [ ] Type, spacing and breakpoints follow the scale for the target surface
 - [ ] Components taken from the kit, states covered (hover, focus, disabled, error)
 - [ ] Shape plus color for any protocol or status meaning
 - [ ] Text contrast at AA, `-text` tokens for colored text on light
@@ -120,4 +148,4 @@ Do not ask an image model to draw the logo or the protocol shapes. Place the sup
 - [ ] No invented facts
 
 ## Prompt snippet (paste into other tools)
-> You are helping with Conctr, an integration platform that connects systems using different protocols and auth methods. Tagline: "Where systems meet." Voice: clear, precise, calm, engineer to engineer. Use the name "Conctr" in text. Use only the provided logo files. Brand colors: indigo #4F46E5 (dark mode #818CF8), teal #14B8A6, coral #F2603C, amber #F5A524, ink #121933. Shapes: circle = REST, square = SOAP, triangle = OData. Fonts: Sora headings, Inter body, JetBrains Mono code. Type scale 12/14/16/18/22/28/36/48 px. 4 px spacing grid. Radius 6 (small), 10 (controls), 14 (cards), 20 (modals). Controls 40 px high. Sentence case. Support light and dark mode. Never invent facts.
+> You are helping with Conctr, an integration platform that connects systems using different protocols and auth methods. Tagline: "Where systems meet." Voice: clear, precise, calm, engineer to engineer. Use the name "Conctr" in text. Use only the provided logo files. Brand colors: indigo #4F46E5 (dark mode #818CF8), teal #14B8A6, coral #F2603C, amber #F5A524, ink #121933. Shapes: circle = REST, square = SOAP, triangle = OData. Use the bundled Sora, Inter and JetBrains Mono families. For product screens follow Product workspace sizing and spacing, including 36 px controls, 44 px touch targets and responsive sidebar widths. Sentence case. Support light and dark mode. Never invent facts.

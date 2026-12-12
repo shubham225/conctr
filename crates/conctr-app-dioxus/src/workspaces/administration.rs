@@ -1,8 +1,11 @@
 use super::*;
-use conctr_api_dioxus::{
-    AccessDirectory, CreateTeam, CreateUser, DirectoryEntry, RecipientKind, TeamMembership,
+use conctr_api_dioxus::{CreateTeam, CreateUser, DirectoryEntry, RecipientKind};
+use conctr_ui_dioxus::ui::{
+    avatar::{Avatar, AvatarFallback},
+    dialog::ModalDialog,
+    input::InputType,
+    table::*,
 };
-use conctr_ui_dioxus::ui::{dialog::ModalDialog, input::InputType, table::*};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum People {
@@ -20,7 +23,11 @@ impl People {
 }
 
 #[component]
-pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Element {
+pub(super) fn AdministrationPage(
+    id: Option<WorkspaceId>,
+    people: People,
+    mut directory: super::settings::SettingsDirectory,
+) -> Element {
     let teams = people == People::Teams;
     let title = if teams { "Teams" } else { "Users" };
     let create_label = if teams { "Create team" } else { "Add user" };
@@ -29,27 +36,12 @@ pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Ele
     let mut creating = use_signal(|| false);
     let mut editing = use_signal(|| None::<DirectoryEntry>);
     let mut membership = use_signal(|| None::<DirectoryEntry>);
-    let mut directory = use_resource(move || async move {
-        if let Some(id) = id {
-            conctr_api_dioxus::workspace_access(id).await
-        } else {
-            let users = conctr_api_dioxus::users().await?;
-            let teams = if teams {
-                conctr_api_dioxus::teams().await?
-            } else {
-                Vec::new()
-            };
-            Ok(AccessDirectory {
-                users,
-                teams,
-                grants: Vec::new(),
-            })
-        }
-    });
+    let session = use_context::<crate::sign_in::SessionState>();
+    let current_user = session.read().as_ref().map(|user| user.username.clone());
     let state = directory.read();
     let filter = search().trim().to_lowercase();
     rsx! {
-        header { class: "flex flex-wrap items-start justify-between gap-3",
+        header { class: "flex flex-wrap items-end justify-between gap-4",
             div { class: "grid gap-1",
                 h1 { class: "font-heading text-2xl font-semibold", "{title}" }
                 p { class: "text-sm text-muted-foreground",
@@ -65,7 +57,7 @@ pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Ele
                 "{create_label}"
             }
         }
-        div { class: "grid max-w-sm gap-2",
+        div { class: "grid max-w-xs gap-2",
             Label { html_for: "settings-people-search", class: "sr-only", "Search {title.to_lowercase()}" }
             Input { id: "settings-people-search", r#type: InputType::Search,
                 placeholder: "Search {title.to_lowercase()}", value: search(),
@@ -84,45 +76,51 @@ pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Ele
                     format!("{total} {}", title.to_lowercase())
                 };
                 rsx! {
-                    TableWrapper { class: "max-h-none",
-                        Table {
+                    TableWrapper { class: "max-h-none rounded-[10px]",
+                        Table { class: "max-w-none md:[&_tr>:first-child]:pl-5! md:[&_tr>:last-child]:pr-5! md:[&_thead_th]:text-xs max-md:[&_thead]:sr-only max-md:[&_tbody]:grid max-md:[&_tr]:grid max-md:[&_tr]:gap-1 max-md:[&_tr]:border-b max-md:[&_tr]:p-3 max-md:[&_td]:h-auto! max-md:[&_td]:border-0! max-md:[&_td]:p-1!",
                             TableHeader {
                                 TableRow {
                                     TableHead { if teams { "Team" } else { "User" } }
                                     if id.is_some() { TableHead { "Workspace permissions" } }
-                                    if teams || id.is_some() { TableHead { class: "text-right", "Actions" } }
+                                    if teams || id.is_some() { TableHead { class: "text-end!", "Actions" } }
                                 }
                             }
                             TableBody {
                                 for entry in filtered {
                                     {
                                         let count = data.grants.iter().filter(|grant| grant.recipient == people.kind() && grant.recipient_id == entry.id && !grant.permission.administrator_only()).count();
+                                        let is_self = !teams && current_user.as_deref() == Some(entry.name.as_str());
                                         let for_permissions = entry.clone();
                                         let for_membership = entry.clone();
                                         rsx! {
                                             TableRow { key: "{entry.id}",
                                                 TableCell { class: "font-medium",
                                                     div { class: "flex min-w-32 items-center gap-3",
-                                                        WorkspaceMark { name: entry.name.clone(), compact: true }
+                                                        Avatar { class: "size-[30px]",
+                                                            AvatarFallback { class: if is_self { "bg-(--cn-primary-soft) font-semibold text-primary" } else { "bg-muted font-semibold text-muted-foreground" },
+                                                                if teams { icons::Users { class: "size-4" } } else { "{entry.name.chars().next().unwrap_or_default().to_uppercase()}" }
+                                                            }
+                                                        }
                                                         span { class: "wrap-anywhere", "{entry.name}" }
+                                                        if is_self { span { class: "rounded-md border border-border px-1.5 text-[11px] font-normal text-muted-foreground", "You" } }
                                                     }
                                                 }
                                                 if id.is_some() {
                                                     TableCell { class: "text-sm text-muted-foreground",
-                                                        if entry.installation_admin { "All permissions" } else if count == 0 { "No direct grants" } else if count == 1 { "1 permission" } else { "{count} permissions" }
+                                                        if entry.installation_admin { span { class: "rounded-md bg-muted px-2 py-1 text-xs text-foreground", "All permissions" } } else if count == 0 { "No direct grants" } else if count == 1 { "1 permission" } else { "{count} permissions" }
                                                     }
                                                 }
                                                 if teams || id.is_some() {
                                                     TableCell {
-                                                        div { class: "flex flex-wrap justify-end gap-1",
+                                                        div { class: "flex flex-wrap gap-1 md:justify-end",
                                                             if teams {
-                                                                Button { variant: ButtonVariant::Ghost, aria_label: "Manage members of {entry.name}",
+                                                                Button { variant: ButtonVariant::Ghost, class: "h-8 px-2 text-primary", aria_label: "Manage members of {entry.name}",
                                                                     onclick: move |_| membership.set(Some(for_membership.clone())), "Members" }
                                                             }
                                                             if id.is_some() {
-                                                                Button { variant: ButtonVariant::Outline,
+                                                                Button { variant: ButtonVariant::Ghost, class: "h-8 gap-1 px-2 text-primary",
                                                                     aria_label: if entry.installation_admin { format!("View workspace permissions for {}", entry.name) } else { format!("Edit workspace permissions for {}", entry.name) },
-                                                                    onclick: move |_| editing.set(Some(for_permissions.clone())), "Permissions" }
+                                                                    onclick: move |_| editing.set(Some(for_permissions.clone())), "Permissions" icons::ArrowRight { class: "size-3.5" } }
                                                             }
                                                         }
                                                     }
@@ -133,14 +131,14 @@ pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Ele
                                 }
                             }
                         }
-                        div { class: "border-t border-border px-4 py-3 text-sm text-muted-foreground", role: "status",
-                            if visible == 0 {
-                                if filter.is_empty() { "No {title.to_lowercase()} yet." } else { "No matching {title.to_lowercase()}." }
-                            } else if visible == total {
-                                "{total_label}"
-                            } else {
-                                "{visible} of {total} {title.to_lowercase()}"
-                            }
+                    }
+                    div { class: "text-xs text-muted-foreground", role: "status",
+                        if visible == 0 {
+                            if filter.is_empty() { "No {title.to_lowercase()} yet." } else { "No matching {title.to_lowercase()}." }
+                        } else if visible == total {
+                            "{total_label}"
+                        } else {
+                            "{visible} of {total} {title.to_lowercase()}"
                         }
                     }
                 }
@@ -166,13 +164,10 @@ pub(super) fn AdministrationPage(id: Option<WorkspaceId>, people: People) -> Ele
                 }
             }
         }
-        ModalDialog { id: "team-membership", label: "Team members", open: membership.read().is_some(), busy: busy(), on_cancel: move |_| membership.set(None),
-            if let (Some(team), Some(Ok(data))) = (membership(), state.as_ref()) {
-                div { class: "grid gap-4",
-                    h2 { class: "font-heading text-xl font-semibold", "{team.name} members" }
-                    TeamMembers { key: "{team.id}", team, users: data.users.clone(), busy }
-                    Button { variant: ButtonVariant::Outline, class: "justify-self-end", disabled: busy(), onclick: move |_| membership.set(None), "Close" }
-                }
+        if let (Some(team), Some(Ok(data))) = (membership(), state.as_ref()) {
+            super::team_members::TeamMembershipDialog {
+                key: "{team.id}", team, users: data.users.clone(), grants: data.grants.clone(), scoped: id.is_some(),
+                busy, on_close: move |_| membership.set(None),
             }
         }
     }
@@ -248,87 +243,6 @@ fn NewTeam(
                 Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
                 Button { button_type: "submit", disabled: busy(), "Create team" }
             }
-        }
-    }
-}
-
-#[component]
-fn TeamMembers(
-    team: DirectoryEntry,
-    users: Vec<DirectoryEntry>,
-    mut busy: Signal<bool>,
-) -> Element {
-    let mut members = use_resource(use_reactive((&team.id,), |(id,)| async move {
-        conctr_api_dioxus::team_members(&id).await
-    }));
-    let mut feedback = use_signal(|| None::<String>);
-    let mut search = use_signal(String::new);
-    let change = use_callback(move |(account_id, enabled)| {
-        if busy() {
-            return;
-        }
-        let team_id = team.id.clone();
-        busy.set(true);
-        feedback.set(None);
-        spawn(async move {
-            match conctr_api_dioxus::set_team_member(
-                &team_id,
-                TeamMembership {
-                    account_id,
-                    enabled,
-                },
-            )
-            .await
-            {
-                Ok(()) => {
-                    members.restart();
-                    feedback.set(Some("Team membership updated.".into()));
-                }
-                Err(error) => feedback.set(Some(error.to_string())),
-            }
-            busy.set(false);
-        });
-    });
-    let filter = search().trim().to_lowercase();
-    rsx! {
-        Label { html_for: "team-member-search", class: "sr-only", "Search users" }
-        Input { id: "team-member-search", r#type: InputType::Search, placeholder: "Search users", value: search(),
-            oninput: move |event: FormEvent| search.set(event.value())
-        }
-        if let Some(message) = feedback() { p { class: "text-sm text-muted-foreground", role: "status", "{message}" } }
-        match &*members.read() {
-            None => rsx! { p { role: "status", "Loading members…" } },
-            Some(Err(error)) => rsx! { Alert { variant: AlertVariant::Destructive, "{error}" } },
-            Some(Ok(selected)) => rsx! {
-                div { class: "grid max-h-72 gap-4 overflow-y-auto rounded-md",
-                    for (is_member, title, empty, action) in [
-                        (true, "Current members", "No matching members.", "Remove"),
-                        (false, "Available users", "No matching users to add.", "Add"),
-                    ] {
-                        section { class: "grid gap-1",
-                            h3 { class: "px-2 text-sm font-medium", "{title}" }
-                            if !users.iter().any(|user| selected.contains(&user.id) == is_member && user.name.to_lowercase().contains(&filter)) {
-                                p { class: "px-2 text-sm text-muted-foreground", "{empty}" }
-                            }
-                            ul { class: "divide-y divide-border",
-                                for user in users.iter().filter(|user| selected.contains(&user.id) == is_member && user.name.to_lowercase().contains(&filter)) {
-                                    {
-                                        let account = user.id.clone();
-                                        rsx! {
-                                            li { key: "{user.id}", class: "flex items-center justify-between gap-3 px-2 py-1",
-                                                span { class: "min-w-0 wrap-anywhere text-sm", "{user.name}" }
-                                                Button { variant: ButtonVariant::Outline, disabled: busy(), aria_label: "{action} {user.name}",
-                                                    onclick: move |_| change.call((account.clone(), !is_member)), "{action}"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
         }
     }
 }

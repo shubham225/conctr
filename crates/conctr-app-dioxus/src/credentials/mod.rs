@@ -167,12 +167,19 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
         });
     };
 
+    let shared_count = entries
+        .iter()
+        .filter(|entry| owned(entry) && !entry.shared_with.is_empty())
+        .count();
     rsx! {
-        div { class: "mx-auto grid w-full max-w-7xl min-w-0 gap-4",
+        div { class: "mx-auto grid w-full min-w-0 gap-5",
             header { class: "flex flex-wrap items-center justify-between gap-4",
                 div { class: "grid gap-1",
                     h1 { class: "font-heading text-2xl font-semibold sm:text-3xl", "Credentials" }
-                    p { class: "text-pretty text-muted-foreground", "Manage reusable credentials for target APIs and share them across workspaces." }
+                    p { class: "text-pretty text-sm text-muted-foreground",
+                        if matches!(&*state, Some(Ok(_))) { "{entries.len()} available · {shared_count} shared by this workspace · " }
+                        "Saved secrets are write-only."
+                    }
                 }
                 if can_create {
                     Button { disabled: busy(), onclick: move |_| { draft.set(Vec::new()); panel.set(Some(Panel::Create)); },
@@ -192,19 +199,31 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                     }
                 },
                 Some(Ok(_)) => rsx! {
-                    div { class: "my-2 grid grid-cols-3 gap-2 min-[701px]:gap-4", aria_label: "Workspace credential summary",
-                        Summary { label: "Available credentials", value: Some(entries.len()), icon: rsx! { icons::KeyRound { class: "size-5" } } }
-                        Summary { label: "Shared by us", value: Some(entries.iter().filter(|entry| owned(entry) && !entry.shared_with.is_empty()).count()), icon: rsx! { icons::Users { class: "size-5" } } }
-                        Summary { label: "Connections using credentials", value: None, icon: rsx! { icons::Plug { class: "size-4" } } }
-                    }
                     div { class: "grid min-w-0 gap-4",
+                        div { class: "flex flex-wrap gap-1 border-b border-border pb-2", role: "group", aria_label: "Authentication methods",
+                            Button { aria_label: selection_label("All methods", kind().is_none()), variant: choice_variant(kind().is_none()),
+                                size: ButtonSize::Sm, class: "h-9 pointer-coarse:h-11 rounded-md px-3",
+                                onclick: move |_| { kind.set(None); page.set(0); }, "All {entries.len()}"
+                            }
+                            for method in METHODS.into_iter().chain(CredentialKind::ALL.into_iter().filter(|method| !METHODS.contains(method)
+                                && entries.iter().any(|entry| entry.credential.kind == *method))) {
+                                {
+                                    let count = entries.iter().filter(|entry| entry.credential.kind == method).count();
+                                    rsx! {
+                                        Button { key: "{method.as_str()}", aria_label: selection_label(kind_label(method), kind() == Some(method)),
+                                            variant: choice_variant(kind() == Some(method)), size: ButtonSize::Sm, class: "h-9 pointer-coarse:h-11 rounded-md px-3",
+                                            onclick: move |_| { kind.set(Some(method)); page.set(0); }, "{kind_label(method)} {count}"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         div { class: "flex flex-wrap items-center gap-2", role: "search", aria_label: "Credential filters",
-                            div { class: "relative min-w-0 basis-full min-[701px]:max-w-[26rem] min-[701px]:flex-1 [&_.cn-data-search]:w-full! [&_input]:pe-9",
+                            div { class: "relative min-w-0 basis-full md:max-w-[26rem] md:flex-1 [&_.cn-data-search]:w-full! [&_input]:pe-9",
                                 TableSearch { id: "credential-search", label: "Search credentials", value: search(),
                                     on_change: move |value| { search.set(value); page.set(0); }
                                 }
-
-                            if search().is_empty() {
+                                if search().is_empty() {
                                     kbd { class: "pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground", "/" }
                                 } else {
                                     Button { variant: ButtonVariant::Ghost, size: ButtonSize::IconSm, class: "absolute end-1 top-1/2 -translate-y-1/2", aria_label: "Clear search",
@@ -222,7 +241,7 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                                 SelectOption { value: "Name A to Z", "Name A to Z" }
                                 li { role: "option", aria_disabled: "true", title: "Connection usage is not tracked yet", class: "px-2 py-1.5 text-sm text-muted-foreground", "Most used" }
                             }
-                            div { class: "ms-auto hidden rounded-md border border-border min-[701px]:flex", role: "group", aria_label: "Credential layout",
+                            div { class: "ms-auto hidden rounded-md border border-border md:flex", role: "group", aria_label: "Credential layout",
                                 Button { title: "Table view", aria_label: selection_label("Table view", !cards()), variant: choice_variant(!cards()), size: ButtonSize::IconSm,
                                     onclick: move |_| cards.set(false), span { aria_hidden: "true", icons::List { class: "size-4" } }
                                 }
@@ -231,26 +250,8 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                                 }
                             }
                         }
-                        div { class: "flex flex-wrap gap-2", role: "group", aria_label: "Authentication methods",
-                            Button { aria_label: selection_label("All methods", kind().is_none()), variant: choice_variant(kind().is_none()),
-                                size: ButtonSize::Sm, class: "h-8 rounded-full border border-border px-3",
-                                onclick: move |_| { kind.set(None); page.set(0); }, "All {entries.len()}"
-                            }
-                            for method in METHODS.into_iter().chain(CredentialKind::ALL.into_iter().filter(|method| !METHODS.contains(method)
-                                && entries.iter().any(|entry| entry.credential.kind == *method))) {
-                                {
-                                    let count = entries.iter().filter(|entry| entry.credential.kind == method).count();
-                                    rsx! {
-                                        Button { key: "{method.as_str()}", aria_label: selection_label(kind_label(method), kind() == Some(method)),
-                                            variant: choice_variant(kind() == Some(method)), size: ButtonSize::Sm, class: "h-8 rounded-full border border-border px-3",
-                                            onclick: move |_| { kind.set(Some(method)); page.set(0); }, "{kind_label(method)} {count}"
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
-                    section { class: "min-w-0 overflow-hidden rounded-lg border border-border bg-card shadow-sm", aria_label: "Saved credentials",
+                    section { class: "min-w-0 overflow-hidden rounded-[10px] border border-border bg-card", aria_label: "Saved credentials",
                         if visible.is_empty() {
                             div { class: "grid justify-items-center gap-3 px-4 py-12 text-center text-sm text-muted-foreground",
                                 icons::KeyRound { class: "size-6 text-primary" }
@@ -268,8 +269,8 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                             }
                         } else {
                             if !cards() {
-                                TableWrapper { class: "hidden max-h-none rounded-none! border-0! min-[701px]:block",
-                                    Table { class: "min-w-[58rem] max-w-none table-auto [&_td]:h-auto! [&_td]:p-3! [&_th]:p-3! [&_th]:bg-muted",
+                                TableWrapper { class: "hidden max-h-none rounded-none! border-0! md:block",
+                                    Table { class: "w-full max-w-none table-auto max-xl:[&_tr>:nth-child(5)]:hidden max-lg:[&_tr>:nth-child(6)]:hidden",
                                         TableHeader { TableRow {
                                             TableHead { "Name" }
                                             TableHead { "Method" }
@@ -287,12 +288,11 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                                                         TableRow { key: "{id}",
                                                             TableCell {
                                                                 div { class: "flex min-w-0 items-center gap-3",
-                                                                    MethodIcon { kind: entry.credential.kind }
                                                                     RecordName { credential: entry.credential.clone(), on_open: move |_| { feedback.set(None); panel.set(Some(Panel::View(id))); } }
                                                                 }
                                                             }
                                                             TableCell { MethodBadge { kind: entry.credential.kind } }
-                                                            TableCell { class: "max-w-52 wrap-anywhere", "{identifier(&entry.credential)}" }
+                                                            TableCell { class: "max-w-52 wrap-anywhere font-mono text-xs", "{identifier(&entry.credential)}" }
                                                             TableCell { SharingLabel { item: (*entry).clone(), workspace } }
                                                             TableCell { span { title: "Connection usage is not tracked yet", "—" } }
                                                             TableCell { class: "text-muted-foreground", "{elapsed(entry.credential.updated_at)}" }
@@ -311,7 +311,7 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                                     }
                                 }
                             }
-                            div { class: if cards() { "grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3" } else { "grid gap-3 p-4 sm:grid-cols-2 min-[701px]:hidden" },
+                            div { class: if cards() { "grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3" } else { "grid gap-3 p-4 sm:grid-cols-2 md:hidden" },
                                 for entry in visible {
                                     {
                                         let id = entry.credential.id;
@@ -328,7 +328,7 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                                                 }
                                                 MethodBadge { kind: entry.credential.kind }
                                                 dl { class: "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm",
-                                                    dt { class: "text-muted-foreground", "Identifier" } dd { class: "wrap-anywhere", "{identifier(&entry.credential)}" }
+                                                    dt { class: "text-muted-foreground", "Identifier" } dd { class: "wrap-anywhere font-mono text-xs", "{identifier(&entry.credential)}" }
                                                     dt { class: "text-muted-foreground", "Secret" } dd { HiddenSecret {} }
                                                 }
                                                 div { class: "flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground",
@@ -491,19 +491,6 @@ async fn update_shares(
 }
 
 #[component]
-fn Summary(label: String, value: Option<usize>, icon: Element) -> Element {
-    rsx! {
-        Card { class: "min-w-0 flex-row items-center gap-2 p-2 sm:gap-3 sm:p-4",
-            span { class: "hidden size-10 shrink-0 place-items-center rounded-md bg-accent text-primary sm:grid", aria_hidden: "true", {icon} }
-            div { class: "grid min-w-0 gap-1",
-                strong { class: "text-lg leading-none tabular-nums sm:text-xl", {value.map_or_else(|| "—".into(), |n| n.to_string())} }
-                span { class: "text-xs text-pretty text-muted-foreground sm:text-sm", "{label}" }
-            }
-        }
-    }
-}
-
-#[component]
 fn SharingLabel(item: CredentialCatalogEntry, workspace: WorkspaceId) -> Element {
     rsx! {
         span { class: "inline-flex items-center gap-1 text-xs text-muted-foreground",
@@ -642,7 +629,7 @@ fn CredentialDetails(
                 section { class: "grid gap-3 border-b border-border pb-5",
                     h3 { class: "font-semibold", "Authentication" }
                     dl { class: "grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm [&_dt]:text-muted-foreground",
-                        dt { "Identifier" } dd { class: "wrap-anywhere", "{identifier(&item.credential)}" }
+                        dt { "Identifier" } dd { class: "wrap-anywhere font-mono text-xs", "{identifier(&item.credential)}" }
                         dt { "Secret" } dd { class: "flex items-center gap-2", "••••••••••••" HiddenSecret {} }
                     }
                     p { class: "rounded-md bg-muted p-3 text-sm text-muted-foreground", "Saved secrets are write-only. Edit the credential to replace them." }
@@ -708,14 +695,18 @@ fn MethodIcon(kind: CredentialKind) -> Element {
 
 #[component]
 fn MethodBadge(kind: CredentialKind) -> Element {
-    let variant = match kind {
-        CredentialKind::Basic => BadgeVariant::Info,
-        CredentialKind::ApiKey => BadgeVariant::Warning,
-        CredentialKind::Bearer => BadgeVariant::Success,
-        CredentialKind::OAuth2 => BadgeVariant::Accent,
-        _ => BadgeVariant::Secondary,
+    let dot = match kind {
+        CredentialKind::ApiKey => "bg-(--cn-amber-text)",
+        CredentialKind::Bearer => "bg-(--cn-teal-text)",
+        CredentialKind::OAuth2 => "bg-(--cn-coral-text)",
+        _ => "bg-primary",
     };
-    rsx! { Badge { variant, class: method_colors(kind), "{kind_label(kind)}" } }
+    rsx! {
+        Badge { variant: BadgeVariant::Outline, class: "rounded-md border-border bg-card text-foreground",
+            span { class: "size-1.5 shrink-0 rounded-full {dot}", aria_hidden: "true" }
+            "{kind_label(kind)}"
+        }
+    }
 }
 
 fn kind_label(kind: CredentialKind) -> &'static str {

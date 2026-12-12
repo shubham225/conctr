@@ -287,7 +287,7 @@ fn NewWorkspace() -> Element {
 
 #[component]
 fn WorkspaceHome(id: WorkspaceId) -> Element {
-    rsx! { Dashboard { key: "{id}", id } }
+    rsx! { Dashboard { key: "{id}" } }
 }
 
 #[component]
