@@ -1,5 +1,5 @@
 /* Scoped selectors for Conctr providers; values from design/colors/tokens.css. */
-/* CONCTR design tokens v1.1
+/* CONCTR design tokens v1.2
    Load fonts first: <link rel="stylesheet" href="../fonts/fonts.css">
    Light is default. Dark applies via [data-theme="dark"] on <html>,
    or automatically when the OS prefers dark and no theme is forced.
@@ -68,16 +68,21 @@
   --cn-space-24: 96px;
   --cn-radius-xs: 4px;
   --cn-radius-sm: 6px;
-  --cn-radius-md: 10px;
-  --cn-radius-lg: 14px;
-  --cn-radius-xl: 20px;
+  --cn-radius-md: 8px;
+  --cn-radius-lg: 10px;
+  --cn-radius-xl: 14px;
   --cn-radius-pill: 999px;
   --cn-radius-full: 50%;
   --cn-border-1: 1px;
   --cn-border-2: 2px;
   --cn-control-sm: 32px;
-  --cn-control-md: 40px;
-  --cn-control-lg: 48px;
+  --cn-control-md: 36px;
+  --cn-control-lg: 44px;
+  --cn-fs-ui: 0.8125rem;
+  --cn-lh-ui: 1.25rem;
+  --cn-header-h: 56px;
+  --cn-sidebar-w: 240px;
+  --cn-rail-w: 64px;
   --cn-z-base: 0;
   --cn-z-sticky: 100;
   --cn-z-dropdown: 200;
@@ -109,9 +114,10 @@
   --cn-sunken: #EEF0F7;
   --cn-border: #E0E3EE;
   --cn-border-strong: #C4C8D9;
+  --cn-border-input: #868DA8;
   --cn-text: #121933;
   --cn-text-muted: #4B5578;
-  --cn-text-subtle: #6B7494;
+  --cn-text-subtle: #596281;
   --cn-primary: #4F46E5;
   --cn-primary-hover: #4338CA;
   --cn-primary-soft: #EEF0FF;
@@ -129,7 +135,7 @@
   --cn-success-soft: #E6F7F4;
   --cn-warning: #B45309;
   --cn-warning-soft: #FEF4DF;
-  --cn-danger: #DC2626;
+  --cn-danger: #C01C1C;
   --cn-danger-soft: #FDECEC;
   --cn-on-danger: #FFFFFF;
   --cn-info: #4F46E5;
@@ -150,9 +156,10 @@
   --cn-sunken: #080C18;
   --cn-border: #2A3459;
   --cn-border-strong: #3B4672;
+  --cn-border-input: #646FA0;
   --cn-text: #EEF0F7;
   --cn-text-muted: #AEB4CC;
-  --cn-text-subtle: #8089AA;
+  --cn-text-subtle: #9098B8;
   --cn-primary: #818CF8;
   --cn-primary-hover: #9AA4FA;
   --cn-primary-soft: #1E2556;
@@ -192,9 +199,10 @@
     --cn-sunken: #080C18;
     --cn-border: #2A3459;
     --cn-border-strong: #3B4672;
+    --cn-border-input: #646FA0;
     --cn-text: #EEF0F7;
     --cn-text-muted: #AEB4CC;
-    --cn-text-subtle: #8089AA;
+    --cn-text-subtle: #9098B8;
     --cn-primary: #818CF8;
     --cn-primary-hover: #9AA4FA;
     --cn-primary-soft: #1E2556;

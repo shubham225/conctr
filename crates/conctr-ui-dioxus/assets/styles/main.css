@@ -19,7 +19,7 @@
   --destructive: var(--cn-danger);
   --destructive-foreground: var(--cn-on-danger);
   --border: var(--cn-border);
-  --input: var(--cn-border-strong);
+  --input: var(--cn-border-input);
   --ring: var(--cn-focus);
   --success: var(--cn-success);
   --success-foreground: var(--cn-on-primary);
@@ -72,11 +72,14 @@
  .cn-body, .cn-body *, .cn-body ::before, .cn-body ::after { border-color: var(--cn-border); }
  html, body { overflow-x: clip; }
  body { margin: 0; }
- .cn-body { font-family: var(--cn-font-ui); font-size: var(--cn-fs-body); line-height: var(--cn-lh-body); }
+ .cn-body { font-family: var(--cn-font-ui); font-size: var(--cn-fs-small); line-height: var(--cn-lh-small); }
  h1, h2, h3, h4 { font-family: var(--cn-font-display); font-weight: 600; min-width: 0; overflow-wrap: break-word; }
  h1, h2 { text-wrap: balance; }
- h1 { font-size: var(--cn-fs-h2); line-height: var(--cn-lh-h2); }
- h2 { font-size: var(--cn-fs-h3); line-height: var(--cn-lh-h3); }
+ h1 { font-size: var(--cn-fs-h3); line-height: var(--cn-lh-h3); letter-spacing: var(--cn-ls-h3); }
+ h2 { font-size: var(--cn-fs-h4); line-height: var(--cn-lh-h4); }
+ h3, h4 { font-size: var(--cn-fs-small); line-height: var(--cn-lh-small); }
+ table { font-size: var(--cn-fs-ui); line-height: var(--cn-lh-ui); font-variant-numeric: tabular-nums; }
+ @media (max-width: 767px) { .cn-body :is(input, select, textarea) { font-size: 1rem; } }
  code, pre { font-family: var(--cn-font-mono); }
  :focus-visible { outline: 2px solid var(--cn-focus); outline-offset: 2px; }
  @media (prefers-reduced-motion: reduce) {
@@ -95,7 +98,7 @@
 .cn-calendar-day[data-outside="true"] { color: var(--cn-text-muted); }
 .cn-calendar-day:hover, .cn-calendar-day[data-in-range="true"] { background: var(--cn-primary-soft); }
 .cn-calendar-day[data-selected="true"] { background: var(--cn-primary); color: var(--cn-on-primary); }
-.cn-calendar-day[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--cn-primary); font-weight: 700; text-decoration: underline; }
+.cn-calendar-day[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--cn-primary); font-weight: 600; text-decoration: underline; }
 .cn-calendar-day:focus-visible { outline: 2px solid var(--cn-focus); outline-offset: 1px; }
 .cn-dialog-sm { --panel-width: 24rem; }
 .cn-dialog-md { --panel-width: 32rem; }
