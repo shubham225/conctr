@@ -1,0 +1,21 @@
+[
+  {
+    "label": "Debug - Conctr [Server]",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "build": {
+      "command": "dx",
+      "args": ["build", "--package", "conctr-web-dioxus"]
+    },
+    "program": "$ZED_WORKTREE_ROOT/target/dx/conctr-web-dioxus/debug/web/server",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "env": { "IP": "127.0.0.1", "PORT": "8080" },
+    "sourceLanguages": ["rust"],
+    "initCommands": [
+      "command script import '$ZED_WORKTREE_ROOT/scripts/lldb/lldb_bytes.py'"
+    ],
+    "preRunCommands": [
+      "script import lldb_lookup; lldb_lookup.StdHashMapSyntheticProvider = lldb_lookup.DefaultSyntheticProvider"
+    ],
+  }
+]
