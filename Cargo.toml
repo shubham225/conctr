@@ -22,8 +22,7 @@ members  = [
 ]
 
 [workspace.dependencies]
-dioxus            = { version = "0.7.1" }
-
+dioxus               = { version = "0.7.1" }
 config               = { version = "0.15", default-features = false, features = ["toml"] }
 serde                = { version = "1", features = ["derive"] }
 tracing              = "0.1"
