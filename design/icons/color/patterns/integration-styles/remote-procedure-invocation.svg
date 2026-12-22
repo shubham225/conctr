@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Remote Procedure Invocation icon">
-  <title>Remote Procedure Invocation icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(2.125 0)">
-    <path d="M24 23c-5 4-5 14 0 18m16-18c5 4 5 14 0 18" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M16 32h17m-5-5 5 5-5 5" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#14B8A6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Remote Procedure Invocation icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Remote Procedure Invocation icon</title><rect x="2" y="6" width="7" height="12" rx="2" stroke="#121933" fill="#121933" fill-opacity="0"/><rect x="15" y="6" width="7" height="12" rx="2" stroke="#121933" fill="#121933" fill-opacity="0"/><path d="M9 12H15" stroke="#121933"/><path d="M13 10l2 2-2 2" stroke="#121933"/><circle cx="5.5" cy="12" r="1.55" fill="#14B8A6" stroke="none"/><rect x="17.1" y="10.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/></svg>

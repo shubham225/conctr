@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Normalizer icon">
-  <title>Normalizer icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(0.5 0)">
-    <path d="M18 24h5l5 8m-10 0h10m-10 8h5l5-8h7" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M35 27h10v10H35z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#14B8A6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Normalizer icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Normalizer icon</title><circle cx="4" cy="5" r="1.55" fill="#14B8A6" stroke="none"/><rect x="2.6" y="10.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/><path d="M4 17.55L5.55 20.15H2.45Z" fill="#F5A524" stroke="#F5A524" stroke-width=".4"/><path d="M7 5l6 7-6 7M7 12h8" stroke="#121933"/><rect x="15" y="8" width="7" height="8" rx="2" stroke="#121933" fill="#121933" fill-opacity="0"/></svg>

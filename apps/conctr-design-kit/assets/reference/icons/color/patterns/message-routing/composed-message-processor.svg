@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Composed Message Processor icon">
-  <title>Composed Message Processor icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <path d="M18 32l8-10h12l8 10-8 10H26zm0 0h8m12 0h8" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M27 28h10v8H27z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5A524"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Composed Message Processor icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Composed Message Processor icon</title><rect x="2" y="3" width="20" height="18" rx="4" stroke="#121933" fill="#121933" fill-opacity="0"/><path d="M5 12h2l3-5h4l3 5h2M7 12l3 5h4l3-5" stroke="#121933"/><rect x="10.36" y="5.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/><rect x="10.36" y="15.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/></svg>

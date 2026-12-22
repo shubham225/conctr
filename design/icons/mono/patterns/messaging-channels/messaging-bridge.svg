@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Messaging Bridge icon">
-  <title>Messaging Bridge icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" opacity=".5"/>
-  <g transform="translate(0 2)">
-    <path d="M18 38v-5c7 0 7-12 14-12s7 12 14 12v5" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  <path d="M18 39h28m-21-9v9m7-15v15m7-9v9" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Messaging Bridge icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Messaging Bridge icon</title><path d="M3.6 2H11.4a2.1 3.5 0 0 1 0 7H3.6a2.1 3.5 0 0 1 0 -7Z" stroke="currentColor"/><ellipse cx="11.4" cy="5.5" rx="2.1" ry="3.5" stroke="currentColor" fill="currentColor" fill-opacity=".16"/><path d="M12.6 15H20.4a2.1 3.5 0 0 1 0 7H12.6a2.1 3.5 0 0 1 0 -7Z" stroke="currentColor"/><ellipse cx="20.4" cy="18.5" rx="2.1" ry="3.5" stroke="currentColor" fill="currentColor" fill-opacity=".16"/><path d="M16 5.5h2a2 2 0 0 1 2 2V12" stroke="currentColor"/><path d="M18 10l2 2 2-2" stroke="currentColor"/><path d="M8 18.5H6a2 2 0 0 1-2-2V12" stroke="currentColor"/><path d="M2 14l2-2 2 2" stroke="currentColor"/></svg>

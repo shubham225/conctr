@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Durable Subscriber icon">
-  <title>Durable Subscriber icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(1 -0.5)">
-    <path d="M17 26h13l7 7m-12-11 5 4-5 4" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M30 33h15v10H30zm3 0v-4a4 4 0 0 1 8 0v4" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#14B8A6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Durable Subscriber icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Durable Subscriber icon</title><path d="M3 16c1.500-1.500 1.500-3 1.500-6a3.500 3.500 0 0 1 7 0c0 3 0 4.500 1.500 6Z" stroke="#121933" fill="#121933" fill-opacity="0"/><path d="M6.500 18.500a1.700 1.700 0 0 0 3 0" stroke="#121933"/><path d="M15 8a3.5 2 0 0 1 7 0v8a3.5 2 0 0 1 -7 0ZM15 8a3.5 2 0 0 0 7 0" stroke="#121933"/></svg>

@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Channel Adapter icon">
-  <title>Channel Adapter icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" opacity=".5"/>
-  <g transform="translate(0 1.5)">
-    <path d="M19 27h10v10H19m4-15v5m4-5v5M29 32h6" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  <path d="M35 25v14m0-10h10m-10 6h10" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Channel Adapter icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Channel Adapter icon</title><rect x="1.5" y="6" width="6" height="12" rx="2" stroke="currentColor" fill="currentColor" fill-opacity="0"/><circle cx="4.5" cy="12" r="1.55" fill="currentColor" stroke="none"/><path d="M7.5 12H10" stroke="currentColor"/><path d="M12.4 8H20.1a2.4 4.0 0 0 1 0 8H12.4a2.4 4.0 0 0 1 0 -8Z" stroke="currentColor"/><ellipse cx="20.1" cy="12.0" rx="2.4" ry="4.0" stroke="currentColor" fill="currentColor" fill-opacity=".16"/><rect x="13.77" y="10.77" width="2.46" height="2.46" rx="1" fill="currentColor" stroke="none"/></svg>

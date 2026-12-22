@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Service Activator icon">
-  <title>Service Activator icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" opacity=".5"/>
-  <g transform="translate(2 0.875)">
-    <path d="M32 20v12m-6-10a11 11 0 1 0 12 0" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  <path d="M17 32h8m-4-4 4 4-4 4" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Service Activator icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Service Activator icon</title><circle cx="12" cy="6" r="4" stroke="currentColor" fill="currentColor" fill-opacity="0"/><path d="M11 4.2l3 1.8-3 1.8Z" stroke="currentColor" fill="currentColor" fill-opacity="0"/><path d="M12 10v3.5" stroke="currentColor"/><path d="M4.55 13.5H19.45a2.55 4.25 0 0 1 0 8.5H4.55a2.55 4.25 0 0 1 0 -8.5Z" stroke="currentColor"/><ellipse cx="19.45" cy="17.75" rx="2.55" ry="4.25" stroke="currentColor" fill="currentColor" fill-opacity=".16"/></svg>

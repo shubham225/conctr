@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Process Manager icon">
-  <title>Process Manager icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <path d="M29 28h8v8h-8zm-8-7h6v6h-6zm16 16h6v6h-6z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M27 24h7v4m-1 8v5h4m-15-5v-4h7m8 0h6v-7" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5A524"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Process Manager icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Process Manager icon</title><rect x="8" y="8" width="8" height="8" rx="2" stroke="#121933" fill="#121933" fill-opacity="0"/><path d="M8 12H4V5h4M16 12h4v7h-4M12 8V4M12 16v4" stroke="#121933"/><circle cx="8" cy="5" r="1.55" fill="#14B8A6" stroke="none"/><rect x="14.6" y="17.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/><rect x="10.36" y="10.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/></svg>

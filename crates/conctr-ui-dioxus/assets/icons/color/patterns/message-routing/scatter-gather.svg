@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Scatter-Gather icon">
-  <title>Scatter-Gather icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <path d="M18 32l10-11h8l10 11-10 11h-8z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M18 32h28m-6-4 6 4-6 4" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5A524"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Scatter-Gather icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Scatter-Gather icon</title><path d="M5 12l7-7 7 7-7 7ZM5 12h14" stroke="#121933"/><circle cx="3.5" cy="12" r="1.55" fill="#14B8A6" stroke="none"/><rect x="19.1" y="10.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/><rect x="10.36" y="3.3600000000000003" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/><rect x="10.36" y="17.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/></svg>

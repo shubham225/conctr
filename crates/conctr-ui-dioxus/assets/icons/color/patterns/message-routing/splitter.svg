@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Splitter icon">
-  <title>Splitter icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(1 0)">
-    <path d="M17 28h9v9h-9zm9 4h5l6-8m-6 8 6 8" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M38 20h7v7h-7zm0 17h7v7h-7z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5A524"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Splitter icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Splitter icon</title><rect x="2" y="7" width="7" height="10" rx="2" stroke="#121933" fill="#121933" fill-opacity="0"/><path d="M9 12h3l5-7M12 12h5M12 12l5 7" stroke="#121933"/><rect x="17.86" y="3.3600000000000003" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/><rect x="17.86" y="10.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/><rect x="17.86" y="17.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/></svg>

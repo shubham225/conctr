@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GraphQL icon">
-<title>GraphQL icon</title>
-<polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linejoin="round" opacity=".5"/><polygon points="32,21 43,32 32,43 21,32" fill="#14B8A6" stroke="#14B8A6" stroke-width="2" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="GraphQL icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>GraphQL icon</title><path d="M12 2l10 10-10 10L2 12Z" stroke="#121933"/><path d="M12 7l4.500 7.500h-9Z" stroke="#121933"/><circle cx="12" cy="7" r="1.1199999999999999" fill="#14B8A6" stroke="none"/><rect x="15.1" y="13.1" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/><rect x="6.4350000000000005" y="13.435" width="2.13" height="2.13" rx="1" fill="#F5A524" stroke="none"/></svg>

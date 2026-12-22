@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Competing Consumers icon">
-  <title>Competing Consumers icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(1 0)">
-    <path d="M17 32h9l9-10m-9 10 9 10" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M37 19h8v7h-8zm0 19h8v7h-8zm-18-9h4v6h-4z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#14B8A6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Competing Consumers icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Competing Consumers icon</title><path d="M5 12h5M10 12l8-7M10 12h8M10 12l8 7" stroke="#121933"/><rect x="2.3600000000000003" y="10.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/><rect x="18.6" y="3.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/><rect x="18.6" y="10.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/><rect x="18.6" y="17.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/><path d="M15 3v18" stroke="#121933" stroke-dasharray="1.5 3"/></svg>

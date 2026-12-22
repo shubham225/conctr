@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Messaging Mapper icon">
-  <title>Messaging Mapper icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" opacity=".5"/>
-  <path d="M19 22h9v20h-9zm17 0h9v20h-9z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  <path d="M23 27h1l16 10h1m-18 0h1l16-10h1" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Messaging Mapper icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Messaging Mapper icon</title><rect x="2" y="4" width="7" height="16" rx="2" stroke="currentColor" fill="currentColor" fill-opacity="0"/><rect x="15" y="4" width="7" height="16" rx="2" stroke="currentColor" fill="currentColor" fill-opacity="0"/><path d="M9 8l6 8M9 16l6-8" stroke="currentColor"/><circle cx="5.5" cy="8" r="1.2800000000000002" fill="currentColor" stroke="none"/><rect x="17.1" y="14.6" width="2.8" height="2.8" rx=".6" fill="currentColor" stroke="none"/></svg>

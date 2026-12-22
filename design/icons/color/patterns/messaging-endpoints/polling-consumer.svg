@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Polling Consumer icon">
-  <title>Polling Consumer icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(0.65625 -0.5)">
-    <path d="M20 27a12 12 0 1 1 0 11m0 4v-6h6" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M32 24v9l6 3" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#14B8A6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Polling Consumer icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Polling Consumer icon</title><rect x="10" y="4" width="12" height="16" rx="3" stroke="#121933" fill="#121933" fill-opacity="0"/><path d="M10 9H6a4 4 0 0 0 0 8h1" stroke="#121933"/><path d="M6 15l2 2-2 2" stroke="#121933"/><rect x="14.36" y="10.36" width="3.28" height="3.28" rx="1" fill="#F5A524" stroke="none"/></svg>

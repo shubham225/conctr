@@ -4,538 +4,1019 @@
     "label": "REST / HTTP",
     "file": "icons/color/protocols/rest.svg",
     "group": "Protocols",
-    "mono": "icons/mono/protocols/rest.svg"
+    "mono": "icons/mono/protocols/rest.svg",
+    "dark": "icons/color-on-dark/protocols/rest.svg",
+    "small": "icons/small/protocols/rest.svg",
+    "smallDark": "icons/small-on-dark/protocols/rest.svg"
   },
   {
     "id": "soap",
     "label": "SOAP / XML",
     "file": "icons/color/protocols/soap.svg",
     "group": "Protocols",
-    "mono": "icons/mono/protocols/soap.svg"
+    "mono": "icons/mono/protocols/soap.svg",
+    "dark": "icons/color-on-dark/protocols/soap.svg",
+    "small": "icons/small/protocols/soap.svg",
+    "smallDark": "icons/small-on-dark/protocols/soap.svg"
   },
   {
     "id": "odata",
     "label": "OData",
     "file": "icons/color/protocols/odata.svg",
     "group": "Protocols",
-    "mono": "icons/mono/protocols/odata.svg"
+    "mono": "icons/mono/protocols/odata.svg",
+    "dark": "icons/color-on-dark/protocols/odata.svg",
+    "small": "icons/small/protocols/odata.svg",
+    "smallDark": "icons/small-on-dark/protocols/odata.svg"
   },
   {
     "id": "graphql",
     "label": "GraphQL",
     "file": "icons/color/protocols/graphql.svg",
     "group": "Protocols",
-    "mono": "icons/mono/protocols/graphql.svg"
+    "mono": "icons/mono/protocols/graphql.svg",
+    "dark": "icons/color-on-dark/protocols/graphql.svg",
+    "small": "icons/small/protocols/graphql.svg",
+    "smallDark": "icons/small-on-dark/protocols/graphql.svg"
   },
   {
     "id": "grpc",
     "label": "gRPC",
     "file": "icons/color/protocols/grpc.svg",
     "group": "Protocols",
-    "mono": "icons/mono/protocols/grpc.svg"
+    "mono": "icons/mono/protocols/grpc.svg",
+    "dark": "icons/color-on-dark/protocols/grpc.svg",
+    "small": "icons/small/protocols/grpc.svg",
+    "smallDark": "icons/small-on-dark/protocols/grpc.svg"
   },
   {
     "id": "webhook",
     "label": "Webhook / events",
     "file": "icons/color/protocols/webhook.svg",
     "group": "Protocols",
-    "mono": "icons/mono/protocols/webhook.svg"
+    "mono": "icons/mono/protocols/webhook.svg",
+    "dark": "icons/color-on-dark/protocols/webhook.svg",
+    "small": "icons/small/protocols/webhook.svg",
+    "smallDark": "icons/small-on-dark/protocols/webhook.svg"
   },
   {
     "id": "oauth2",
     "label": "OAuth 2.0",
     "file": "icons/color/authentication/oauth2.svg",
     "group": "Authentication",
-    "mono": "icons/mono/authentication/oauth2.svg"
+    "mono": "icons/mono/authentication/oauth2.svg",
+    "dark": "icons/color-on-dark/authentication/oauth2.svg",
+    "small": "icons/small/authentication/oauth2.svg",
+    "smallDark": "icons/small-on-dark/authentication/oauth2.svg"
   },
   {
     "id": "apikey",
     "label": "API key",
     "file": "icons/color/authentication/apikey.svg",
     "group": "Authentication",
-    "mono": "icons/mono/authentication/apikey.svg"
+    "mono": "icons/mono/authentication/apikey.svg",
+    "dark": "icons/color-on-dark/authentication/apikey.svg",
+    "small": "icons/small/authentication/apikey.svg",
+    "smallDark": "icons/small-on-dark/authentication/apikey.svg"
   },
   {
     "id": "basic",
     "label": "Basic auth",
     "file": "icons/color/authentication/basic.svg",
     "group": "Authentication",
-    "mono": "icons/mono/authentication/basic.svg"
+    "mono": "icons/mono/authentication/basic.svg",
+    "dark": "icons/color-on-dark/authentication/basic.svg",
+    "small": "icons/small/authentication/basic.svg",
+    "smallDark": "icons/small-on-dark/authentication/basic.svg"
   },
   {
     "id": "jwt",
     "label": "JWT / bearer",
     "file": "icons/color/authentication/jwt.svg",
     "group": "Authentication",
-    "mono": "icons/mono/authentication/jwt.svg"
+    "mono": "icons/mono/authentication/jwt.svg",
+    "dark": "icons/color-on-dark/authentication/jwt.svg",
+    "small": "icons/small/authentication/jwt.svg",
+    "smallDark": "icons/small-on-dark/authentication/jwt.svg"
   },
   {
     "id": "mtls",
     "label": "mTLS",
     "file": "icons/color/authentication/mtls.svg",
     "group": "Authentication",
-    "mono": "icons/mono/authentication/mtls.svg"
+    "mono": "icons/mono/authentication/mtls.svg",
+    "dark": "icons/color-on-dark/authentication/mtls.svg",
+    "small": "icons/small/authentication/mtls.svg",
+    "smallDark": "icons/small-on-dark/authentication/mtls.svg"
   },
   {
     "id": "saml",
     "label": "SAML / SSO",
     "file": "icons/color/authentication/saml.svg",
     "group": "Authentication",
-    "mono": "icons/mono/authentication/saml.svg"
+    "mono": "icons/mono/authentication/saml.svg",
+    "dark": "icons/color-on-dark/authentication/saml.svg",
+    "small": "icons/small/authentication/saml.svg",
+    "smallDark": "icons/small-on-dark/authentication/saml.svg"
   },
   {
     "id": "file-transfer",
     "label": "File Transfer",
     "group": "Integration styles",
     "file": "icons/color/patterns/integration-styles/file-transfer.svg",
-    "mono": "icons/mono/patterns/integration-styles/file-transfer.svg"
+    "mono": "icons/mono/patterns/integration-styles/file-transfer.svg",
+    "dark": "icons/color-on-dark/patterns/integration-styles/file-transfer.svg",
+    "small": "icons/small/patterns/integration-styles/file-transfer.svg",
+    "smallDark": "icons/small-on-dark/patterns/integration-styles/file-transfer.svg"
   },
   {
     "id": "shared-database",
     "label": "Shared Database",
     "group": "Integration styles",
     "file": "icons/color/patterns/integration-styles/shared-database.svg",
-    "mono": "icons/mono/patterns/integration-styles/shared-database.svg"
+    "mono": "icons/mono/patterns/integration-styles/shared-database.svg",
+    "dark": "icons/color-on-dark/patterns/integration-styles/shared-database.svg",
+    "small": "icons/small/patterns/integration-styles/shared-database.svg",
+    "smallDark": "icons/small-on-dark/patterns/integration-styles/shared-database.svg"
   },
   {
     "id": "remote-procedure-invocation",
     "label": "Remote Procedure Invocation",
     "group": "Integration styles",
     "file": "icons/color/patterns/integration-styles/remote-procedure-invocation.svg",
-    "mono": "icons/mono/patterns/integration-styles/remote-procedure-invocation.svg"
+    "mono": "icons/mono/patterns/integration-styles/remote-procedure-invocation.svg",
+    "dark": "icons/color-on-dark/patterns/integration-styles/remote-procedure-invocation.svg",
+    "small": "icons/small/patterns/integration-styles/remote-procedure-invocation.svg",
+    "smallDark": "icons/small-on-dark/patterns/integration-styles/remote-procedure-invocation.svg"
   },
   {
     "id": "messaging",
     "label": "Messaging",
     "group": "Integration styles",
     "file": "icons/color/patterns/integration-styles/messaging.svg",
-    "mono": "icons/mono/patterns/integration-styles/messaging.svg"
+    "mono": "icons/mono/patterns/integration-styles/messaging.svg",
+    "dark": "icons/color-on-dark/patterns/integration-styles/messaging.svg",
+    "small": "icons/small/patterns/integration-styles/messaging.svg",
+    "smallDark": "icons/small-on-dark/patterns/integration-styles/messaging.svg"
   },
   {
     "id": "message-channel",
     "label": "Message Channel",
     "group": "Messaging systems",
     "file": "icons/color/patterns/messaging-systems/message-channel.svg",
-    "mono": "icons/mono/patterns/messaging-systems/message-channel.svg"
+    "mono": "icons/mono/patterns/messaging-systems/message-channel.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-systems/message-channel.svg",
+    "small": "icons/small/patterns/messaging-systems/message-channel.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-systems/message-channel.svg"
   },
   {
     "id": "message",
     "label": "Message",
     "group": "Messaging systems",
     "file": "icons/color/patterns/messaging-systems/message.svg",
-    "mono": "icons/mono/patterns/messaging-systems/message.svg"
+    "mono": "icons/mono/patterns/messaging-systems/message.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-systems/message.svg",
+    "small": "icons/small/patterns/messaging-systems/message.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-systems/message.svg"
   },
   {
     "id": "pipes-and-filters",
     "label": "Pipes and Filters",
     "group": "Messaging systems",
     "file": "icons/color/patterns/messaging-systems/pipes-and-filters.svg",
-    "mono": "icons/mono/patterns/messaging-systems/pipes-and-filters.svg"
+    "mono": "icons/mono/patterns/messaging-systems/pipes-and-filters.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-systems/pipes-and-filters.svg",
+    "small": "icons/small/patterns/messaging-systems/pipes-and-filters.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-systems/pipes-and-filters.svg"
   },
   {
     "id": "message-router",
     "label": "Message Router",
     "group": "Messaging systems",
     "file": "icons/color/patterns/messaging-systems/message-router.svg",
-    "mono": "icons/mono/patterns/messaging-systems/message-router.svg"
+    "mono": "icons/mono/patterns/messaging-systems/message-router.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-systems/message-router.svg",
+    "small": "icons/small/patterns/messaging-systems/message-router.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-systems/message-router.svg"
   },
   {
     "id": "message-translator",
     "label": "Message Translator",
     "group": "Messaging systems",
     "file": "icons/color/patterns/messaging-systems/message-translator.svg",
-    "mono": "icons/mono/patterns/messaging-systems/message-translator.svg"
+    "mono": "icons/mono/patterns/messaging-systems/message-translator.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-systems/message-translator.svg",
+    "small": "icons/small/patterns/messaging-systems/message-translator.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-systems/message-translator.svg"
   },
   {
     "id": "message-endpoint",
     "label": "Message Endpoint",
     "group": "Messaging systems",
     "file": "icons/color/patterns/messaging-systems/message-endpoint.svg",
-    "mono": "icons/mono/patterns/messaging-systems/message-endpoint.svg"
+    "mono": "icons/mono/patterns/messaging-systems/message-endpoint.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-systems/message-endpoint.svg",
+    "small": "icons/small/patterns/messaging-systems/message-endpoint.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-systems/message-endpoint.svg"
   },
   {
     "id": "point-to-point-channel",
     "label": "Point-to-Point Channel",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/point-to-point-channel.svg",
-    "mono": "icons/mono/patterns/messaging-channels/point-to-point-channel.svg"
+    "mono": "icons/mono/patterns/messaging-channels/point-to-point-channel.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/point-to-point-channel.svg",
+    "small": "icons/small/patterns/messaging-channels/point-to-point-channel.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/point-to-point-channel.svg"
   },
   {
     "id": "publish-subscribe-channel",
     "label": "Publish-Subscribe Channel",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/publish-subscribe-channel.svg",
-    "mono": "icons/mono/patterns/messaging-channels/publish-subscribe-channel.svg"
+    "mono": "icons/mono/patterns/messaging-channels/publish-subscribe-channel.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/publish-subscribe-channel.svg",
+    "small": "icons/small/patterns/messaging-channels/publish-subscribe-channel.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/publish-subscribe-channel.svg"
   },
   {
     "id": "datatype-channel",
     "label": "Datatype Channel",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/datatype-channel.svg",
-    "mono": "icons/mono/patterns/messaging-channels/datatype-channel.svg"
+    "mono": "icons/mono/patterns/messaging-channels/datatype-channel.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/datatype-channel.svg",
+    "small": "icons/small/patterns/messaging-channels/datatype-channel.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/datatype-channel.svg"
   },
   {
     "id": "invalid-message-channel",
     "label": "Invalid Message Channel",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/invalid-message-channel.svg",
-    "mono": "icons/mono/patterns/messaging-channels/invalid-message-channel.svg"
+    "mono": "icons/mono/patterns/messaging-channels/invalid-message-channel.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/invalid-message-channel.svg",
+    "small": "icons/small/patterns/messaging-channels/invalid-message-channel.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/invalid-message-channel.svg"
   },
   {
     "id": "dead-letter-channel",
     "label": "Dead Letter Channel",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/dead-letter-channel.svg",
-    "mono": "icons/mono/patterns/messaging-channels/dead-letter-channel.svg"
+    "mono": "icons/mono/patterns/messaging-channels/dead-letter-channel.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/dead-letter-channel.svg",
+    "small": "icons/small/patterns/messaging-channels/dead-letter-channel.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/dead-letter-channel.svg"
   },
   {
     "id": "guaranteed-delivery",
     "label": "Guaranteed Delivery",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/guaranteed-delivery.svg",
-    "mono": "icons/mono/patterns/messaging-channels/guaranteed-delivery.svg"
+    "mono": "icons/mono/patterns/messaging-channels/guaranteed-delivery.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/guaranteed-delivery.svg",
+    "small": "icons/small/patterns/messaging-channels/guaranteed-delivery.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/guaranteed-delivery.svg"
   },
   {
     "id": "channel-adapter",
     "label": "Channel Adapter",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/channel-adapter.svg",
-    "mono": "icons/mono/patterns/messaging-channels/channel-adapter.svg"
+    "mono": "icons/mono/patterns/messaging-channels/channel-adapter.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/channel-adapter.svg",
+    "small": "icons/small/patterns/messaging-channels/channel-adapter.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/channel-adapter.svg"
   },
   {
     "id": "messaging-bridge",
     "label": "Messaging Bridge",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/messaging-bridge.svg",
-    "mono": "icons/mono/patterns/messaging-channels/messaging-bridge.svg"
+    "mono": "icons/mono/patterns/messaging-channels/messaging-bridge.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/messaging-bridge.svg",
+    "small": "icons/small/patterns/messaging-channels/messaging-bridge.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/messaging-bridge.svg"
   },
   {
     "id": "message-bus",
     "label": "Message Bus",
     "group": "Messaging channels",
     "file": "icons/color/patterns/messaging-channels/message-bus.svg",
-    "mono": "icons/mono/patterns/messaging-channels/message-bus.svg"
+    "mono": "icons/mono/patterns/messaging-channels/message-bus.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-channels/message-bus.svg",
+    "small": "icons/small/patterns/messaging-channels/message-bus.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-channels/message-bus.svg"
   },
   {
     "id": "command-message",
     "label": "Command Message",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/command-message.svg",
-    "mono": "icons/mono/patterns/message-construction/command-message.svg"
+    "mono": "icons/mono/patterns/message-construction/command-message.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/command-message.svg",
+    "small": "icons/small/patterns/message-construction/command-message.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/command-message.svg"
   },
   {
     "id": "document-message",
     "label": "Document Message",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/document-message.svg",
-    "mono": "icons/mono/patterns/message-construction/document-message.svg"
+    "mono": "icons/mono/patterns/message-construction/document-message.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/document-message.svg",
+    "small": "icons/small/patterns/message-construction/document-message.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/document-message.svg"
   },
   {
     "id": "event-message",
     "label": "Event Message",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/event-message.svg",
-    "mono": "icons/mono/patterns/message-construction/event-message.svg"
+    "mono": "icons/mono/patterns/message-construction/event-message.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/event-message.svg",
+    "small": "icons/small/patterns/message-construction/event-message.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/event-message.svg"
   },
   {
     "id": "request-reply",
     "label": "Request-Reply",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/request-reply.svg",
-    "mono": "icons/mono/patterns/message-construction/request-reply.svg"
+    "mono": "icons/mono/patterns/message-construction/request-reply.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/request-reply.svg",
+    "small": "icons/small/patterns/message-construction/request-reply.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/request-reply.svg"
   },
   {
     "id": "return-address",
     "label": "Return Address",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/return-address.svg",
-    "mono": "icons/mono/patterns/message-construction/return-address.svg"
+    "mono": "icons/mono/patterns/message-construction/return-address.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/return-address.svg",
+    "small": "icons/small/patterns/message-construction/return-address.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/return-address.svg"
   },
   {
     "id": "correlation-identifier",
     "label": "Correlation Identifier",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/correlation-identifier.svg",
-    "mono": "icons/mono/patterns/message-construction/correlation-identifier.svg"
+    "mono": "icons/mono/patterns/message-construction/correlation-identifier.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/correlation-identifier.svg",
+    "small": "icons/small/patterns/message-construction/correlation-identifier.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/correlation-identifier.svg"
   },
   {
     "id": "message-sequence",
     "label": "Message Sequence",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/message-sequence.svg",
-    "mono": "icons/mono/patterns/message-construction/message-sequence.svg"
+    "mono": "icons/mono/patterns/message-construction/message-sequence.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/message-sequence.svg",
+    "small": "icons/small/patterns/message-construction/message-sequence.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/message-sequence.svg"
   },
   {
     "id": "message-expiration",
     "label": "Message Expiration",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/message-expiration.svg",
-    "mono": "icons/mono/patterns/message-construction/message-expiration.svg"
+    "mono": "icons/mono/patterns/message-construction/message-expiration.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/message-expiration.svg",
+    "small": "icons/small/patterns/message-construction/message-expiration.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/message-expiration.svg"
   },
   {
     "id": "format-indicator",
     "label": "Format Indicator",
     "group": "Message construction",
     "file": "icons/color/patterns/message-construction/format-indicator.svg",
-    "mono": "icons/mono/patterns/message-construction/format-indicator.svg"
+    "mono": "icons/mono/patterns/message-construction/format-indicator.svg",
+    "dark": "icons/color-on-dark/patterns/message-construction/format-indicator.svg",
+    "small": "icons/small/patterns/message-construction/format-indicator.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-construction/format-indicator.svg"
   },
   {
     "id": "content-based-router",
     "label": "Content-Based Router",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/content-based-router.svg",
-    "mono": "icons/mono/patterns/message-routing/content-based-router.svg"
+    "mono": "icons/mono/patterns/message-routing/content-based-router.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/content-based-router.svg",
+    "small": "icons/small/patterns/message-routing/content-based-router.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/content-based-router.svg"
   },
   {
     "id": "message-filter",
     "label": "Message Filter",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/message-filter.svg",
-    "mono": "icons/mono/patterns/message-routing/message-filter.svg"
+    "mono": "icons/mono/patterns/message-routing/message-filter.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/message-filter.svg",
+    "small": "icons/small/patterns/message-routing/message-filter.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/message-filter.svg"
   },
   {
     "id": "dynamic-router",
     "label": "Dynamic Router",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/dynamic-router.svg",
-    "mono": "icons/mono/patterns/message-routing/dynamic-router.svg"
+    "mono": "icons/mono/patterns/message-routing/dynamic-router.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/dynamic-router.svg",
+    "small": "icons/small/patterns/message-routing/dynamic-router.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/dynamic-router.svg"
   },
   {
     "id": "recipient-list",
     "label": "Recipient List",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/recipient-list.svg",
-    "mono": "icons/mono/patterns/message-routing/recipient-list.svg"
+    "mono": "icons/mono/patterns/message-routing/recipient-list.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/recipient-list.svg",
+    "small": "icons/small/patterns/message-routing/recipient-list.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/recipient-list.svg"
   },
   {
     "id": "splitter",
     "label": "Splitter",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/splitter.svg",
-    "mono": "icons/mono/patterns/message-routing/splitter.svg"
+    "mono": "icons/mono/patterns/message-routing/splitter.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/splitter.svg",
+    "small": "icons/small/patterns/message-routing/splitter.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/splitter.svg"
   },
   {
     "id": "aggregator",
     "label": "Aggregator",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/aggregator.svg",
-    "mono": "icons/mono/patterns/message-routing/aggregator.svg"
+    "mono": "icons/mono/patterns/message-routing/aggregator.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/aggregator.svg",
+    "small": "icons/small/patterns/message-routing/aggregator.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/aggregator.svg"
   },
   {
     "id": "resequencer",
     "label": "Resequencer",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/resequencer.svg",
-    "mono": "icons/mono/patterns/message-routing/resequencer.svg"
+    "mono": "icons/mono/patterns/message-routing/resequencer.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/resequencer.svg",
+    "small": "icons/small/patterns/message-routing/resequencer.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/resequencer.svg"
   },
   {
     "id": "composed-message-processor",
     "label": "Composed Message Processor",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/composed-message-processor.svg",
-    "mono": "icons/mono/patterns/message-routing/composed-message-processor.svg"
+    "mono": "icons/mono/patterns/message-routing/composed-message-processor.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/composed-message-processor.svg",
+    "small": "icons/small/patterns/message-routing/composed-message-processor.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/composed-message-processor.svg"
   },
   {
     "id": "scatter-gather",
     "label": "Scatter-Gather",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/scatter-gather.svg",
-    "mono": "icons/mono/patterns/message-routing/scatter-gather.svg"
+    "mono": "icons/mono/patterns/message-routing/scatter-gather.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/scatter-gather.svg",
+    "small": "icons/small/patterns/message-routing/scatter-gather.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/scatter-gather.svg"
   },
   {
     "id": "routing-slip",
     "label": "Routing Slip",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/routing-slip.svg",
-    "mono": "icons/mono/patterns/message-routing/routing-slip.svg"
+    "mono": "icons/mono/patterns/message-routing/routing-slip.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/routing-slip.svg",
+    "small": "icons/small/patterns/message-routing/routing-slip.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/routing-slip.svg"
   },
   {
     "id": "process-manager",
     "label": "Process Manager",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/process-manager.svg",
-    "mono": "icons/mono/patterns/message-routing/process-manager.svg"
+    "mono": "icons/mono/patterns/message-routing/process-manager.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/process-manager.svg",
+    "small": "icons/small/patterns/message-routing/process-manager.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/process-manager.svg"
   },
   {
     "id": "message-broker",
     "label": "Message Broker",
     "group": "Message routing",
     "file": "icons/color/patterns/message-routing/message-broker.svg",
-    "mono": "icons/mono/patterns/message-routing/message-broker.svg"
+    "mono": "icons/mono/patterns/message-routing/message-broker.svg",
+    "dark": "icons/color-on-dark/patterns/message-routing/message-broker.svg",
+    "small": "icons/small/patterns/message-routing/message-broker.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-routing/message-broker.svg"
   },
   {
     "id": "envelope-wrapper",
     "label": "Envelope Wrapper",
     "group": "Message transformation",
     "file": "icons/color/patterns/message-transformation/envelope-wrapper.svg",
-    "mono": "icons/mono/patterns/message-transformation/envelope-wrapper.svg"
+    "mono": "icons/mono/patterns/message-transformation/envelope-wrapper.svg",
+    "dark": "icons/color-on-dark/patterns/message-transformation/envelope-wrapper.svg",
+    "small": "icons/small/patterns/message-transformation/envelope-wrapper.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-transformation/envelope-wrapper.svg"
   },
   {
     "id": "content-enricher",
     "label": "Content Enricher",
     "group": "Message transformation",
     "file": "icons/color/patterns/message-transformation/content-enricher.svg",
-    "mono": "icons/mono/patterns/message-transformation/content-enricher.svg"
+    "mono": "icons/mono/patterns/message-transformation/content-enricher.svg",
+    "dark": "icons/color-on-dark/patterns/message-transformation/content-enricher.svg",
+    "small": "icons/small/patterns/message-transformation/content-enricher.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-transformation/content-enricher.svg"
   },
   {
     "id": "content-filter",
     "label": "Content Filter",
     "group": "Message transformation",
     "file": "icons/color/patterns/message-transformation/content-filter.svg",
-    "mono": "icons/mono/patterns/message-transformation/content-filter.svg"
+    "mono": "icons/mono/patterns/message-transformation/content-filter.svg",
+    "dark": "icons/color-on-dark/patterns/message-transformation/content-filter.svg",
+    "small": "icons/small/patterns/message-transformation/content-filter.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-transformation/content-filter.svg"
   },
   {
     "id": "claim-check",
     "label": "Claim Check",
     "group": "Message transformation",
     "file": "icons/color/patterns/message-transformation/claim-check.svg",
-    "mono": "icons/mono/patterns/message-transformation/claim-check.svg"
+    "mono": "icons/mono/patterns/message-transformation/claim-check.svg",
+    "dark": "icons/color-on-dark/patterns/message-transformation/claim-check.svg",
+    "small": "icons/small/patterns/message-transformation/claim-check.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-transformation/claim-check.svg"
   },
   {
     "id": "normalizer",
     "label": "Normalizer",
     "group": "Message transformation",
     "file": "icons/color/patterns/message-transformation/normalizer.svg",
-    "mono": "icons/mono/patterns/message-transformation/normalizer.svg"
+    "mono": "icons/mono/patterns/message-transformation/normalizer.svg",
+    "dark": "icons/color-on-dark/patterns/message-transformation/normalizer.svg",
+    "small": "icons/small/patterns/message-transformation/normalizer.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-transformation/normalizer.svg"
   },
   {
     "id": "canonical-data-model",
     "label": "Canonical Data Model",
     "group": "Message transformation",
     "file": "icons/color/patterns/message-transformation/canonical-data-model.svg",
-    "mono": "icons/mono/patterns/message-transformation/canonical-data-model.svg"
+    "mono": "icons/mono/patterns/message-transformation/canonical-data-model.svg",
+    "dark": "icons/color-on-dark/patterns/message-transformation/canonical-data-model.svg",
+    "small": "icons/small/patterns/message-transformation/canonical-data-model.svg",
+    "smallDark": "icons/small-on-dark/patterns/message-transformation/canonical-data-model.svg"
   },
   {
     "id": "messaging-gateway",
     "label": "Messaging Gateway",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/messaging-gateway.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/messaging-gateway.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/messaging-gateway.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/messaging-gateway.svg",
+    "small": "icons/small/patterns/messaging-endpoints/messaging-gateway.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/messaging-gateway.svg"
   },
   {
     "id": "messaging-mapper",
     "label": "Messaging Mapper",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/messaging-mapper.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/messaging-mapper.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/messaging-mapper.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/messaging-mapper.svg",
+    "small": "icons/small/patterns/messaging-endpoints/messaging-mapper.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/messaging-mapper.svg"
   },
   {
     "id": "transactional-client",
     "label": "Transactional Client",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/transactional-client.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/transactional-client.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/transactional-client.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/transactional-client.svg",
+    "small": "icons/small/patterns/messaging-endpoints/transactional-client.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/transactional-client.svg"
   },
   {
     "id": "polling-consumer",
     "label": "Polling Consumer",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/polling-consumer.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/polling-consumer.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/polling-consumer.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/polling-consumer.svg",
+    "small": "icons/small/patterns/messaging-endpoints/polling-consumer.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/polling-consumer.svg"
   },
   {
     "id": "event-driven-consumer",
     "label": "Event-Driven Consumer",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/event-driven-consumer.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/event-driven-consumer.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/event-driven-consumer.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/event-driven-consumer.svg",
+    "small": "icons/small/patterns/messaging-endpoints/event-driven-consumer.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/event-driven-consumer.svg"
   },
   {
     "id": "competing-consumers",
     "label": "Competing Consumers",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/competing-consumers.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/competing-consumers.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/competing-consumers.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/competing-consumers.svg",
+    "small": "icons/small/patterns/messaging-endpoints/competing-consumers.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/competing-consumers.svg"
   },
   {
     "id": "message-dispatcher",
     "label": "Message Dispatcher",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/message-dispatcher.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/message-dispatcher.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/message-dispatcher.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/message-dispatcher.svg",
+    "small": "icons/small/patterns/messaging-endpoints/message-dispatcher.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/message-dispatcher.svg"
   },
   {
     "id": "selective-consumer",
     "label": "Selective Consumer",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/selective-consumer.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/selective-consumer.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/selective-consumer.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/selective-consumer.svg",
+    "small": "icons/small/patterns/messaging-endpoints/selective-consumer.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/selective-consumer.svg"
   },
   {
     "id": "durable-subscriber",
     "label": "Durable Subscriber",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/durable-subscriber.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/durable-subscriber.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/durable-subscriber.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/durable-subscriber.svg",
+    "small": "icons/small/patterns/messaging-endpoints/durable-subscriber.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/durable-subscriber.svg"
   },
   {
     "id": "idempotent-receiver",
     "label": "Idempotent Receiver",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/idempotent-receiver.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/idempotent-receiver.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/idempotent-receiver.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/idempotent-receiver.svg",
+    "small": "icons/small/patterns/messaging-endpoints/idempotent-receiver.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/idempotent-receiver.svg"
   },
   {
     "id": "service-activator",
     "label": "Service Activator",
     "group": "Messaging endpoints",
     "file": "icons/color/patterns/messaging-endpoints/service-activator.svg",
-    "mono": "icons/mono/patterns/messaging-endpoints/service-activator.svg"
+    "mono": "icons/mono/patterns/messaging-endpoints/service-activator.svg",
+    "dark": "icons/color-on-dark/patterns/messaging-endpoints/service-activator.svg",
+    "small": "icons/small/patterns/messaging-endpoints/service-activator.svg",
+    "smallDark": "icons/small-on-dark/patterns/messaging-endpoints/service-activator.svg"
   },
   {
     "id": "control-bus",
     "label": "Control Bus",
     "group": "System management",
     "file": "icons/color/patterns/system-management/control-bus.svg",
-    "mono": "icons/mono/patterns/system-management/control-bus.svg"
+    "mono": "icons/mono/patterns/system-management/control-bus.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/control-bus.svg",
+    "small": "icons/small/patterns/system-management/control-bus.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/control-bus.svg"
   },
   {
     "id": "detour",
     "label": "Detour",
     "group": "System management",
     "file": "icons/color/patterns/system-management/detour.svg",
-    "mono": "icons/mono/patterns/system-management/detour.svg"
+    "mono": "icons/mono/patterns/system-management/detour.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/detour.svg",
+    "small": "icons/small/patterns/system-management/detour.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/detour.svg"
   },
   {
     "id": "wire-tap",
     "label": "Wire Tap",
     "group": "System management",
     "file": "icons/color/patterns/system-management/wire-tap.svg",
-    "mono": "icons/mono/patterns/system-management/wire-tap.svg"
+    "mono": "icons/mono/patterns/system-management/wire-tap.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/wire-tap.svg",
+    "small": "icons/small/patterns/system-management/wire-tap.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/wire-tap.svg"
   },
   {
     "id": "message-history",
     "label": "Message History",
     "group": "System management",
     "file": "icons/color/patterns/system-management/message-history.svg",
-    "mono": "icons/mono/patterns/system-management/message-history.svg"
+    "mono": "icons/mono/patterns/system-management/message-history.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/message-history.svg",
+    "small": "icons/small/patterns/system-management/message-history.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/message-history.svg"
   },
   {
     "id": "message-store",
     "label": "Message Store",
     "group": "System management",
     "file": "icons/color/patterns/system-management/message-store.svg",
-    "mono": "icons/mono/patterns/system-management/message-store.svg"
+    "mono": "icons/mono/patterns/system-management/message-store.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/message-store.svg",
+    "small": "icons/small/patterns/system-management/message-store.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/message-store.svg"
   },
   {
     "id": "smart-proxy",
     "label": "Smart Proxy",
     "group": "System management",
     "file": "icons/color/patterns/system-management/smart-proxy.svg",
-    "mono": "icons/mono/patterns/system-management/smart-proxy.svg"
+    "mono": "icons/mono/patterns/system-management/smart-proxy.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/smart-proxy.svg",
+    "small": "icons/small/patterns/system-management/smart-proxy.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/smart-proxy.svg"
   },
   {
     "id": "test-message",
     "label": "Test Message",
     "group": "System management",
     "file": "icons/color/patterns/system-management/test-message.svg",
-    "mono": "icons/mono/patterns/system-management/test-message.svg"
+    "mono": "icons/mono/patterns/system-management/test-message.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/test-message.svg",
+    "small": "icons/small/patterns/system-management/test-message.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/test-message.svg"
   },
   {
     "id": "channel-purger",
     "label": "Channel Purger",
     "group": "System management",
     "file": "icons/color/patterns/system-management/channel-purger.svg",
-    "mono": "icons/mono/patterns/system-management/channel-purger.svg"
+    "mono": "icons/mono/patterns/system-management/channel-purger.svg",
+    "dark": "icons/color-on-dark/patterns/system-management/channel-purger.svg",
+    "small": "icons/small/patterns/system-management/channel-purger.svg",
+    "smallDark": "icons/small-on-dark/patterns/system-management/channel-purger.svg"
+  },
+  {
+    "id": "websocket",
+    "label": "WebSocket",
+    "group": "Protocols",
+    "file": "icons/color/protocols/websocket.svg",
+    "dark": "icons/color-on-dark/protocols/websocket.svg",
+    "mono": "icons/mono/protocols/websocket.svg",
+    "small": "icons/small/protocols/websocket.svg",
+    "smallDark": "icons/small-on-dark/protocols/websocket.svg"
+  },
+  {
+    "id": "mqtt",
+    "label": "MQTT",
+    "group": "Protocols",
+    "file": "icons/color/protocols/mqtt.svg",
+    "dark": "icons/color-on-dark/protocols/mqtt.svg",
+    "mono": "icons/mono/protocols/mqtt.svg",
+    "small": "icons/small/protocols/mqtt.svg",
+    "smallDark": "icons/small-on-dark/protocols/mqtt.svg"
+  },
+  {
+    "id": "amqp",
+    "label": "AMQP",
+    "group": "Protocols",
+    "file": "icons/color/protocols/amqp.svg",
+    "dark": "icons/color-on-dark/protocols/amqp.svg",
+    "mono": "icons/mono/protocols/amqp.svg",
+    "small": "icons/small/protocols/amqp.svg",
+    "smallDark": "icons/small-on-dark/protocols/amqp.svg"
+  },
+  {
+    "id": "sftp",
+    "label": "SFTP",
+    "group": "Protocols",
+    "file": "icons/color/protocols/sftp.svg",
+    "dark": "icons/color-on-dark/protocols/sftp.svg",
+    "mono": "icons/mono/protocols/sftp.svg",
+    "small": "icons/small/protocols/sftp.svg",
+    "smallDark": "icons/small-on-dark/protocols/sftp.svg"
+  },
+  {
+    "id": "smtp",
+    "label": "Email / SMTP",
+    "group": "Protocols",
+    "file": "icons/color/protocols/smtp.svg",
+    "dark": "icons/color-on-dark/protocols/smtp.svg",
+    "mono": "icons/mono/protocols/smtp.svg",
+    "small": "icons/small/protocols/smtp.svg",
+    "smallDark": "icons/small-on-dark/protocols/smtp.svg"
+  },
+  {
+    "id": "jdbc",
+    "label": "Database / JDBC",
+    "group": "Protocols",
+    "file": "icons/color/protocols/jdbc.svg",
+    "dark": "icons/color-on-dark/protocols/jdbc.svg",
+    "mono": "icons/mono/protocols/jdbc.svg",
+    "small": "icons/small/protocols/jdbc.svg",
+    "smallDark": "icons/small-on-dark/protocols/jdbc.svg"
+  },
+  {
+    "id": "asyncapi",
+    "label": "AsyncAPI",
+    "group": "Protocols",
+    "file": "icons/color/protocols/asyncapi.svg",
+    "dark": "icons/color-on-dark/protocols/asyncapi.svg",
+    "mono": "icons/mono/protocols/asyncapi.svg",
+    "small": "icons/small/protocols/asyncapi.svg",
+    "smallDark": "icons/small-on-dark/protocols/asyncapi.svg"
+  },
+  {
+    "id": "no-auth",
+    "label": "No auth",
+    "group": "Authentication",
+    "file": "icons/color/authentication/no-auth.svg",
+    "dark": "icons/color-on-dark/authentication/no-auth.svg",
+    "mono": "icons/mono/authentication/no-auth.svg",
+    "small": "icons/small/authentication/no-auth.svg",
+    "smallDark": "icons/small-on-dark/authentication/no-auth.svg"
+  },
+  {
+    "id": "hmac",
+    "label": "HMAC signature",
+    "group": "Authentication",
+    "file": "icons/color/authentication/hmac.svg",
+    "dark": "icons/color-on-dark/authentication/hmac.svg",
+    "mono": "icons/mono/authentication/hmac.svg",
+    "small": "icons/small/authentication/hmac.svg",
+    "smallDark": "icons/small-on-dark/authentication/hmac.svg"
+  },
+  {
+    "id": "certificate",
+    "label": "Certificate",
+    "group": "Authentication",
+    "file": "icons/color/authentication/certificate.svg",
+    "dark": "icons/color-on-dark/authentication/certificate.svg",
+    "mono": "icons/mono/authentication/certificate.svg",
+    "small": "icons/small/authentication/certificate.svg",
+    "smallDark": "icons/small-on-dark/authentication/certificate.svg"
+  },
+  {
+    "id": "secrets-vault",
+    "label": "Secrets vault",
+    "group": "Authentication",
+    "file": "icons/color/authentication/secrets-vault.svg",
+    "dark": "icons/color-on-dark/authentication/secrets-vault.svg",
+    "mono": "icons/mono/authentication/secrets-vault.svg",
+    "small": "icons/small/authentication/secrets-vault.svg",
+    "smallDark": "icons/small-on-dark/authentication/secrets-vault.svg"
+  },
+  {
+    "id": "flow",
+    "label": "Integration flow",
+    "group": "Platform",
+    "file": "icons/color/platform/flow.svg",
+    "dark": "icons/color-on-dark/platform/flow.svg",
+    "mono": "icons/mono/platform/flow.svg",
+    "small": "icons/small/platform/flow.svg",
+    "smallDark": "icons/small-on-dark/platform/flow.svg"
+  },
+  {
+    "id": "connection",
+    "label": "Connection",
+    "group": "Platform",
+    "file": "icons/color/platform/connection.svg",
+    "dark": "icons/color-on-dark/platform/connection.svg",
+    "mono": "icons/mono/platform/connection.svg",
+    "small": "icons/small/platform/connection.svg",
+    "smallDark": "icons/small-on-dark/platform/connection.svg"
+  },
+  {
+    "id": "deploy",
+    "label": "Deploy",
+    "group": "Platform",
+    "file": "icons/color/platform/deploy.svg",
+    "dark": "icons/color-on-dark/platform/deploy.svg",
+    "mono": "icons/mono/platform/deploy.svg",
+    "small": "icons/small/platform/deploy.svg",
+    "smallDark": "icons/small-on-dark/platform/deploy.svg"
+  },
+  {
+    "id": "monitoring",
+    "label": "Monitoring",
+    "group": "Platform",
+    "file": "icons/color/platform/monitoring.svg",
+    "dark": "icons/color-on-dark/platform/monitoring.svg",
+    "mono": "icons/mono/platform/monitoring.svg",
+    "small": "icons/small/platform/monitoring.svg",
+    "smallDark": "icons/small-on-dark/platform/monitoring.svg"
+  },
+  {
+    "id": "logs",
+    "label": "Logs",
+    "group": "Platform",
+    "file": "icons/color/platform/logs.svg",
+    "dark": "icons/color-on-dark/platform/logs.svg",
+    "mono": "icons/mono/platform/logs.svg",
+    "small": "icons/small/platform/logs.svg",
+    "smallDark": "icons/small-on-dark/platform/logs.svg"
+  },
+  {
+    "id": "alert",
+    "label": "Alert",
+    "group": "Platform",
+    "file": "icons/color/platform/alert.svg",
+    "dark": "icons/color-on-dark/platform/alert.svg",
+    "mono": "icons/mono/platform/alert.svg",
+    "small": "icons/small/platform/alert.svg",
+    "smallDark": "icons/small-on-dark/platform/alert.svg"
+  },
+  {
+    "id": "retry",
+    "label": "Retry",
+    "group": "Platform",
+    "file": "icons/color/platform/retry.svg",
+    "dark": "icons/color-on-dark/platform/retry.svg",
+    "mono": "icons/mono/platform/retry.svg",
+    "small": "icons/small/platform/retry.svg",
+    "smallDark": "icons/small-on-dark/platform/retry.svg"
+  },
+  {
+    "id": "schedule",
+    "label": "Schedule",
+    "group": "Platform",
+    "file": "icons/color/platform/schedule.svg",
+    "dark": "icons/color-on-dark/platform/schedule.svg",
+    "mono": "icons/mono/platform/schedule.svg",
+    "small": "icons/small/platform/schedule.svg",
+    "smallDark": "icons/small-on-dark/platform/schedule.svg"
+  },
+  {
+    "id": "environments",
+    "label": "Environments",
+    "group": "Platform",
+    "file": "icons/color/platform/environments.svg",
+    "dark": "icons/color-on-dark/platform/environments.svg",
+    "mono": "icons/mono/platform/environments.svg",
+    "small": "icons/small/platform/environments.svg",
+    "smallDark": "icons/small-on-dark/platform/environments.svg"
+  },
+  {
+    "id": "settings",
+    "label": "Settings",
+    "group": "Platform",
+    "file": "icons/color/platform/settings.svg",
+    "dark": "icons/color-on-dark/platform/settings.svg",
+    "mono": "icons/mono/platform/settings.svg",
+    "small": "icons/small/platform/settings.svg",
+    "smallDark": "icons/small-on-dark/platform/settings.svg"
+  },
+  {
+    "id": "run",
+    "label": "Run",
+    "group": "Platform",
+    "file": "icons/color/platform/run.svg",
+    "dark": "icons/color-on-dark/platform/run.svg",
+    "mono": "icons/mono/platform/run.svg",
+    "small": "icons/small/platform/run.svg",
+    "smallDark": "icons/small-on-dark/platform/run.svg"
+  },
+  {
+    "id": "pause",
+    "label": "Pause",
+    "group": "Platform",
+    "file": "icons/color/platform/pause.svg",
+    "dark": "icons/color-on-dark/platform/pause.svg",
+    "mono": "icons/mono/platform/pause.svg",
+    "small": "icons/small/platform/pause.svg",
+    "smallDark": "icons/small-on-dark/platform/pause.svg"
+  },
+  {
+    "id": "success",
+    "label": "Success",
+    "group": "Platform",
+    "file": "icons/color/platform/success.svg",
+    "dark": "icons/color-on-dark/platform/success.svg",
+    "mono": "icons/mono/platform/success.svg",
+    "small": "icons/small/platform/success.svg",
+    "smallDark": "icons/small-on-dark/platform/success.svg"
+  },
+  {
+    "id": "failure",
+    "label": "Failure",
+    "group": "Platform",
+    "file": "icons/color/platform/failure.svg",
+    "dark": "icons/color-on-dark/platform/failure.svg",
+    "mono": "icons/mono/platform/failure.svg",
+    "small": "icons/small/platform/failure.svg",
+    "smallDark": "icons/small-on-dark/platform/failure.svg"
   }
 ]

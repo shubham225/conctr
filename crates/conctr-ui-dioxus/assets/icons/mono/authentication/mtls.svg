@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="mTLS icon">
-<title>mTLS icon</title>
-<polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" opacity=".5"/><circle cx="27" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="37" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="3"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="mTLS icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>mTLS icon</title><rect x="5" y="10" width="14" height="11" rx="3" stroke="currentColor" fill="currentColor" fill-opacity="0"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor"/><path d="M8 14H15" stroke="currentColor"/><path d="M13 12l2 2-2 2" stroke="currentColor"/><path d="M16 17.500H9" stroke="currentColor"/><path d="M11 15.5l-2 2 2 2" stroke="currentColor"/></svg>

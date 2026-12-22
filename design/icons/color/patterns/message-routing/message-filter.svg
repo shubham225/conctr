@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Message Filter icon">
-  <title>Message Filter icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(0 -0.5)">
-    <path d="M18 21h28L35 34v7l-6 3V34z" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M25 26h14" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5A524"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Message Filter icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Message Filter icon</title><path d="M3 4h18l-7 8v7l-4 2v-9Z" stroke="#121933" fill="#121933" fill-opacity="0"/><circle cx="10" cy="7" r="1.55" fill="#14B8A6" stroke="none"/><rect x="12.6" y="5.6" width="2.8" height="2.8" rx=".6" fill="#F2603C" stroke="none"/></svg>

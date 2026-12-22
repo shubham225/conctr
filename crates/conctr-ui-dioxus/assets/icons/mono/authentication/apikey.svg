@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="API key icon">
-<title>API key icon</title>
-<polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" opacity=".5"/>
-  <g transform="translate(-0.75 -0.75)">
-    <circle cx="25" cy="32" r="6" fill="currentColor"/><path d="M31 32H45M40 32V38M45 32V37" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="API key icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>API key icon</title><circle cx="8" cy="12" r="5" stroke="currentColor" fill="currentColor" fill-opacity="0"/><path d="M13 12h9M18 12v4M22 12v3" stroke="currentColor"/><rect x="6.77" y="10.77" width="2.46" height="2.46" rx="1" fill="currentColor" stroke="none"/></svg>

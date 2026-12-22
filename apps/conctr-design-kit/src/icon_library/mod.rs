@@ -9,8 +9,14 @@ const CSS: Asset = asset!("/src/icon_library/style.css", AssetOptions::css_modul
 #[component]
 pub(crate) fn IconPalette() -> Element {
     let mut monochrome = use_signal(|| false);
+    let dark = use_context::<Signal<bool>>();
     let (brand, patterns) = if monochrome() {
         (icons::mono::BRAND_GROUPS, icons::mono::PATTERN_GROUPS)
+    } else if dark() {
+        (
+            icons::color_on_dark::BRAND_GROUPS,
+            icons::color_on_dark::PATTERN_GROUPS,
+        )
     } else {
         (icons::color::BRAND_GROUPS, icons::color::PATTERN_GROUPS)
     };

@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SOAP / XML icon">
-<title>SOAP / XML icon</title>
-<polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" opacity=".5"/><rect x="24" y="24" width="16" height="16" rx="3" fill="currentColor"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="SOAP / XML icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>SOAP / XML icon</title><rect x="3" y="3" width="18" height="18" rx="2.5" stroke="currentColor"/><path d="M9.500 8.500L6.500 12l3 3.500M14.500 8.500l3 3.500-3 3.500M13 8l-2 8" stroke="currentColor"/></svg>

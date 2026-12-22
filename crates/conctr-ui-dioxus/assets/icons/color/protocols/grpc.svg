@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="gRPC icon">
-<title>gRPC icon</title>
-<polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linejoin="round" opacity=".5"/><polygon points="32,22 40.7,27 40.7,37 32,42 23.3,37 23.3,27" fill="#4F46E5" stroke="#4F46E5" stroke-width="2" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="gRPC icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>gRPC icon</title><path d="M12 2l8.700 5v10L12 22l-8.700-5V7Z" stroke="#121933"/><path d="M8 9.5H15.5" stroke="#14B8A6"/><path d="M13.5 7.5l2 2-2 2" stroke="#14B8A6"/><path d="M16 14.500H8.500" stroke="#F2603C"/><path d="M10.5 12.5l-2 2 2 2" stroke="#F2603C"/></svg>

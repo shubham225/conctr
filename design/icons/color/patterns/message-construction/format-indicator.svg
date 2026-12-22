@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Format Indicator icon">
-  <title>Format Indicator icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5" opacity=".5"/>
-  <g transform="translate(1 0)">
-    <path d="M20 20h15l7 7v17H20zm14 0v8h8" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4F46E5"/>
-  <path d="M27 31l-4 4 4 4m8-8 4 4-4 4" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#14B8A6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Format Indicator icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Format Indicator icon</title><rect x="5" y="3" width="14" height="18" rx="2" stroke="#121933" fill="#121933" fill-opacity="0"/><rect x="8.72" y="6.77" width="6.56" height="2.46" rx="1" fill="#F5A524" stroke="none"/><path d="M8.500 13h7M8.500 17h7" stroke="#121933"/></svg>

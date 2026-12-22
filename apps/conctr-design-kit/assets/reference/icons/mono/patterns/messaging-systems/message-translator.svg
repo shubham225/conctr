@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Message Translator icon">
-  <title>Message Translator icon</title>
-  <polygon points="32,6 54.5,19 54.5,45 32,58 9.5,45 9.5,19" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" opacity=".5"/>
-  <g transform="translate(0 -0.5)">
-    <path d="M18 23h12v15H18zm3 4h6m-6 4h4" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  <path d="M34 29h12v13H34zm3 4h6m-6 4h6" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Message Translator icon" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><title>Message Translator icon</title><rect x="2" y="6" width="20" height="12" rx="3" stroke="currentColor" fill="currentColor" fill-opacity="0"/><circle cx="6.5" cy="12" r="1.55" fill="currentColor" stroke="none"/><path d="M10 12H14" stroke="currentColor"/><path d="M12 10l2 2-2 2" stroke="currentColor"/><rect x="16.1" y="10.6" width="2.8" height="2.8" rx=".6" fill="currentColor" stroke="none"/></svg>
