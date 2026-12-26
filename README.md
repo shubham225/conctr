@@ -27,6 +27,8 @@
       <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Dioxus-0.7.10.svg?logo=ri%3ALuDna&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=dark">
       <img src="https://shieldcn.dev/badge/Dioxus-0.7.10.svg?logo=ri%3ALuDna&amp;variant=secondary&amp;size=sm&amp;radius=3&amp;mode=light" height="28" alt="Dioxus 0.7.10">
     </picture></a>
+</p>
+<p align="center">
   <a href="#project-status"><picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Status-Early%20Development.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;logo=ri%3ARiTimeLine&amp;valueColor=ff8a6b">
       <img src="https://shieldcn.dev/badge/Status-Early%20Development.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;logo=ri%3ARiTimeLine&amp;valueColor=c2410c" height="28" alt="Project status: early development">

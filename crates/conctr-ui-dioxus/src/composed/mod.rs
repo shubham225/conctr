@@ -46,6 +46,8 @@ pub use visual_mapping::{
 
 pub mod loading;
 pub mod mapping_workspace;
+pub mod not_found_animation;
+pub use not_found_animation::NotFoundAnimation;
 pub mod pipeline_workspace;
 pub mod queue;
 pub mod resizable;

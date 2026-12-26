@@ -11,6 +11,7 @@ pub(super) fn RecoveryForm(username: Signal<String>, on_back: EventHandler<()>) 
     let mut busy = use_signal(|| false);
     let mut sent = use_signal(|| false);
     let mut failure = use_signal(|| "");
+
     rsx! {
         div { class: "grid gap-1",
             h1 { tabindex: "-1",

@@ -21,8 +21,10 @@ use shell::Shell;
 #[cfg(feature = "server")]
 pub fn serve_workspace(workspace: &conctr_config::WorkspaceConfig) -> Result<(), String> {
     use dioxus::server::{DioxusRouterExt, ServeConfig};
+
     let management = conctr_api_dioxus::initialize(workspace)?;
     tracing::info!("workspace.initialized");
+
     dioxus::serve(move || {
         let management = management.clone();
         async move {

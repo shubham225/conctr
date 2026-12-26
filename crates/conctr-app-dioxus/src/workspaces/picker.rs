@@ -1,17 +1,33 @@
 use super::*;
 use conctr_api_dioxus::WorkspaceSummary;
-use conctr_ui_dioxus::{assets::images, ui::input::InputType};
+use conctr_ui_dioxus::{
+    assets::images,
+    ui::{
+        input::InputType,
+        theme::{Theme, ThemeProvider},
+    },
+};
 
 #[component]
 pub(crate) fn WorkspaceDirectory() -> Element {
     let workspace = use_context::<WorkspaceNavigation>();
+    let route = use_route::<Route>();
+    let navigator = use_navigator();
+
     let (hub, wordmark) = if (workspace.dark)() {
         (images::HUB_DARK, images::WORDMARK_COLOR_DARK_SVG)
     } else {
         (images::HUB, images::WORDMARK_COLOR_SVG)
     };
+
+    let create_route = route == Route::NewWorkspace {};
+    let mut creating = workspace.creating;
+    let dark = workspace.dark;
+
     rsx! {
-        div { class: "mx-auto grid w-full max-w-2xl gap-8 py-6 sm:py-12",
+      ThemeProvider { theme: if dark() { Theme::Dark } else { Theme::Light },
+        div { class: "min-h-svh bg-background text-foreground",
+          div { class: "mx-auto grid w-full max-w-2xl gap-8 px-4 py-6 sm:py-12",
             header { class: "grid justify-items-center gap-3 text-center",
                 div { class: "mb-2 flex items-center gap-2",
                     img { src: hub, class: "size-8", alt: "" }
@@ -21,7 +37,21 @@ pub(crate) fn WorkspaceDirectory() -> Element {
                 p { class: "text-pretty text-sm text-muted-foreground", "Pick where you want to work. You can switch any time from the top bar." }
             }
             WorkspacePicker { current: (workspace.current)(), directory: true }
+            CreateWorkspaceDialog {
+                open: creating() || create_route,
+                on_cancel: move |_| {
+                    creating.set(false);
+                    if create_route { navigator.replace(Route::Workspaces {}); }
+                },
+                on_created: move |id| {
+                    creating.set(false);
+                    if create_route { navigator.replace(Route::WorkspaceHome { id }); }
+                    else { navigator.push(Route::WorkspaceHome { id }); }
+                },
+            }
         }
+        }
+      }
     }
 }
 
@@ -53,6 +83,7 @@ pub(crate) fn WorkspacePicker(
                 .as_ref()
                 .is_ok_and(|page| page.items.len() > 6 || page.next.is_some())
         });
+
     rsx! {
         div { class: "grid min-w-0 gap-3",
             if show_search {

@@ -18,18 +18,15 @@ use workspace_switcher::WorkspaceSwitcher;
 #[component]
 pub(crate) fn Shell() -> Element {
     let window_titlebar = use_context::<Option<Element>>();
-    let mut dark = use_signal(|| false);
     let route = use_route::<Route>();
     let navigator = use_navigator();
-    let mut creating = use_signal(|| false);
-    let mut current = use_signal(|| None);
-    use_context_provider(|| WorkspaceNavigation {
-        current,
-        creating,
-        dark,
-    });
+    let workspace = use_context::<WorkspaceNavigation>();
+
+    let mut dark = workspace.dark;
+    let mut creating = workspace.creating;
+    let mut current = workspace.current;
     let scoped_workspace = route.workspace_id();
-    let id = scoped_workspace.or_else(|| route.retains_workspace().then(|| current()).flatten());
+    let id = scoped_workspace;
     use_effect(use_reactive(&id, move |id| {
         if let Some(id) = id {
             current.set(Some(id));
@@ -63,15 +60,19 @@ pub(crate) fn Shell() -> Element {
     } else {
         route.label()
     };
-    let help = id.map_or(Route::Help {}, |id| Route::WorkspaceHelp { id });
-    let dashboard = id.map_or(Route::Dashboard {}, |id| Route::WorkspaceHome { id });
-    let default_settings = if admin {
-        Route::Administration {}
-    } else {
-        Route::SelectWorkspaceSettings {}
-    };
-    let settings = id.map_or(default_settings, |id| Route::Settings { id });
+
+    // TODO: Update the logic settings can be only accesed when workspace is selected, temp NotFound route added
+    let help = id.map_or(Route::NotFound { segments: vec![] }, |id| {
+        Route::WorkspaceHelp { id }
+    });
+    let dashboard = id.map_or(Route::NotFound { segments: vec![] }, |id| {
+        Route::WorkspaceHome { id }
+    });
+    let settings = id.map_or(Route::NotFound { segments: vec![] }, |id| Route::Settings {
+        id,
+    });
     let in_settings = route.is_settings();
+
     rsx! {
         document::Title { "{page} · Conctr" }
         document::Link { rel: "icon", href: images::FAVICON }
@@ -84,11 +85,17 @@ pub(crate) fn Shell() -> Element {
                         class: "[&_.cn-sidebar-content]:[scrollbar-width:thin] [&_.cn-sidebar-group]:pt-2! [&_.cn-sidebar-group-label]:min-h-8 [&_.cn-sidebar-group-label]:py-1! pointer-coarse:[&_.cn-sidebar-group-label]:min-h-11",
                         footer: rsx! {
                             div { class: "grid gap-2",
+                                if id.is_some() {
                                 nav { class: "grid gap-1", aria_label: "Support and settings",
                                     NavigationItem { to: settings, label: "Settings", active: Some(in_settings), icon: rsx! { icons::Settings {} } }
                                     NavigationItem { to: help, icon: rsx! { icons::CircleHelp {} } }
                                 }
-                                UserControl { id }
+
+                                // UserControl menu option, only visible when workspace is selected
+                                if let Some(workspace_id) = id {
+                                  UserControl { id: workspace_id }
+                                }
+                                }
                             }
                         },
                         collapsed_header: rsx! { SidebarHeader { dark: dark(), compact: true, dashboard: dashboard.clone() } },

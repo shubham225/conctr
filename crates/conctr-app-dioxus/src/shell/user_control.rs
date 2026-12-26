@@ -1,4 +1,5 @@
 use crate::{Route, sign_in};
+use conctr_api_dioxus::WorkspaceId;
 use conctr_ui_dioxus::ui::{
     avatar::*,
     button::{Button, ButtonVariant},
@@ -7,7 +8,7 @@ use conctr_ui_dioxus::ui::{
 use dioxus::prelude::*;
 
 #[component]
-pub(super) fn UserControl(id: Option<conctr_api_dioxus::WorkspaceId>) -> Element {
+pub(super) fn UserControl(id: WorkspaceId) -> Element {
     let mut session = use_context::<sign_in::SessionState>();
     let session_info = session.read();
     let username = session_info
@@ -41,9 +42,9 @@ pub(super) fn UserControl(id: Option<conctr_api_dioxus::WorkspaceId>) -> Element
                     }
                     DropdownMenuSeparator {}
                     DropdownMenuGroup {
-                        for (route, icon) in [(Route::Profile {}, rsx! { icons::UserRound {} }), (Route::Notifications {}, rsx! { icons::Bell {} })] {
+                      for (route, icon) in [(Route::WorkspaceProfile { id: id }, rsx! { icons::UserRound {} }), (Route::WorkspaceNotifications { id }, rsx! { icons::Bell {} })] {
                             DropdownMenuItem { key: "{route}", class: "p-0",
-                                Link { to: id.map_or_else(|| route.clone(), |id| route.in_workspace(id)), class: "flex w-full items-center gap-2 px-2 py-2", "data-dropdown-close": "",
+                                Link { to: route.in_workspace(id), class: "flex w-full items-center gap-2 px-2 py-2", "data-dropdown-close": "",
                                     span { aria_hidden: "true", {icon} }
                                     "{route.label()}"
                                 }

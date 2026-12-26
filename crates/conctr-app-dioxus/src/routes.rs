@@ -1,62 +1,61 @@
 use crate::{Shell, dashboard::Dashboard};
 use conctr_api_dioxus::WorkspaceId;
+use conctr_ui_dioxus::composed::NotFoundAnimation;
 use dioxus::prelude::*;
 
 /// Workspace destinations shared by all launchers.
 #[derive(Clone, Debug, PartialEq, Routable)]
+#[rustfmt::skip]
 pub enum Route {
+    // Outside Shell
     #[redirect("/login", || Route::Workspaces {})]
     #[redirect("/", || Route::Workspaces {})]
-    #[layout(Shell)]
-    #[route("/dashboard")]
-    Dashboard {},
     #[route("/workspaces")]
     Workspaces {},
     #[route("/workspaces/new")]
     NewWorkspace {},
-    #[route("/workspaces/:id")]
-    WorkspaceHome { id: WorkspaceId },
-    #[redirect("/administration", || Route::Administration {})]
-    #[route("/settings")]
-    Administration {},
-    #[route("/settings/teams")]
-    TeamsAdministration {},
-    #[route("/settings/workspace")]
-    SelectWorkspaceSettings {},
-    #[route("/workspaces/:id/credentials")]
-    Credentials { id: WorkspaceId },
-    #[route("/workspaces/:id/connections")]
-    Connections { id: WorkspaceId },
-    #[route("/workspaces/:id/endpoints")]
-    Endpoints { id: WorkspaceId },
-    #[route("/workspaces/:id/mappings")]
-    FieldMappings { id: WorkspaceId },
-    #[route("/workspaces/:id/transformers")]
-    Transformers { id: WorkspaceId },
-    #[route("/workspaces/:id/queues")]
-    ChannelsQueues { id: WorkspaceId },
-    #[route("/workspaces/:id/pipelines")]
-    WorkflowPipeline { id: WorkspaceId },
-    #[route("/workspaces/:id/runs")]
-    History { id: WorkspaceId },
-    #[route("/workspaces/:id/settings")]
-    Settings { id: WorkspaceId },
-    #[route("/workspaces/:id/settings/users")]
-    WorkspaceAdministration { id: WorkspaceId },
-    #[route("/workspaces/:id/settings/teams")]
-    WorkspaceTeams { id: WorkspaceId },
-    #[route("/profile")]
-    Profile {},
-    #[route("/notifications")]
-    Notifications {},
-    #[route("/help")]
-    Help {},
-    #[route("/workspaces/:id/profile")]
-    WorkspaceProfile { id: WorkspaceId },
-    #[route("/workspaces/:id/notifications")]
-    WorkspaceNotifications { id: WorkspaceId },
-    #[route("/workspaces/:id/help")]
-    WorkspaceHelp { id: WorkspaceId },
+
+    // Inside Shell
+    #[layout(Shell)]
+        #[nest("/workspaces/:id")]
+            #[route("/")]
+            WorkspaceHome { id: WorkspaceId },
+            #[route("/credentials")]
+            Credentials { id: WorkspaceId },
+            #[route("/connections")]
+            Connections { id: WorkspaceId },
+            #[route("/endpoints")]
+            Endpoints { id: WorkspaceId },
+            #[route("/mappings")]
+            FieldMappings { id: WorkspaceId },
+            #[route("/transformers")]
+            Transformers { id: WorkspaceId },
+            #[route("/queues")]
+            ChannelsQueues { id: WorkspaceId },
+            #[route("/pipelines")]
+            WorkflowPipeline { id: WorkspaceId },
+            #[route("/runs")]
+            History { id: WorkspaceId },
+
+            #[nest("/settings")]
+                #[route("/")]
+                Settings { id: WorkspaceId },
+                #[route("/users")]
+                WorkspaceAdministration { id: WorkspaceId },
+                #[route("/teams")]
+                WorkspaceTeams { id: WorkspaceId },
+            #[end_nest]
+
+            #[route("/profile")]
+            WorkspaceProfile { id: WorkspaceId },
+            #[route("/notifications")]
+            WorkspaceNotifications { id: WorkspaceId },
+            #[route("/help")]
+            WorkspaceHelp { id: WorkspaceId },
+        #[end_nest]
+    #[end_layout]
+
+    // Outside Shell
     #[route("/:..segments")]
     NotFound { segments: Vec<String> },
 }
@@ -66,7 +65,7 @@ impl Route {
         match self {
             Self::Workspaces {} => "Choose a workspace",
             Self::NewWorkspace {} => "Create workspace",
-            Self::WorkspaceHome { .. } | Self::Dashboard {} => "Dashboard",
+            Self::WorkspaceHome { .. } => "Dashboard",
             Self::Credentials { .. } => "Credentials",
             Self::Connections { .. } => "Connections",
             Self::Endpoints { .. } => "Endpoints",
@@ -75,22 +74,19 @@ impl Route {
             Self::ChannelsQueues { .. } => "Channels and queues",
             Self::WorkflowPipeline { .. } => "Workflow pipeline",
             Self::History { .. } => "History",
-            Self::Settings { .. } | Self::SelectWorkspaceSettings {} => "General",
-            Self::Administration {} | Self::WorkspaceAdministration { .. } => "Users",
-            Self::TeamsAdministration {} | Self::WorkspaceTeams { .. } => "Teams",
-            Self::Profile {} | Self::WorkspaceProfile { .. } => "Profile",
-            Self::Notifications {} | Self::WorkspaceNotifications { .. } => "Notifications",
-            Self::Help {} | Self::WorkspaceHelp { .. } => "Help",
+            Self::Settings { .. } => "General",
+            Self::WorkspaceAdministration { .. } => "Users",
+            Self::WorkspaceTeams { .. } => "Teams",
+            Self::WorkspaceProfile { .. } => "Profile",
+            Self::WorkspaceNotifications { .. } => "Notifications",
+            Self::WorkspaceHelp { .. } => "Help",
             Self::NotFound { .. } => "Page not found",
         }
     }
     pub(crate) fn is_settings(&self) -> bool {
         matches!(
             self,
-            Self::Administration {}
-                | Self::TeamsAdministration {}
-                | Self::SelectWorkspaceSettings {}
-                | Self::Settings { .. }
+            Self::Settings { .. }
                 | Self::WorkspaceAdministration { .. }
                 | Self::WorkspaceTeams { .. }
         )
@@ -121,13 +117,6 @@ impl Route {
         }
     }
 
-    pub(crate) fn retains_workspace(&self) -> bool {
-        matches!(
-            self,
-            Self::Profile {} | Self::Notifications {} | Self::Help {}
-        )
-    }
-
     pub(crate) fn in_workspace(&self, id: WorkspaceId) -> Self {
         match self {
             Self::Credentials { .. } => Self::Credentials { id },
@@ -138,18 +127,12 @@ impl Route {
             Self::ChannelsQueues { .. } => Self::ChannelsQueues { id },
             Self::WorkflowPipeline { .. } => Self::WorkflowPipeline { id },
             Self::History { .. } => Self::History { id },
-            Self::Settings { .. } | Self::SelectWorkspaceSettings {} => Self::Settings { id },
-            Self::Administration {} | Self::WorkspaceAdministration { .. } => {
-                Self::WorkspaceAdministration { id }
-            }
-            Self::TeamsAdministration {} | Self::WorkspaceTeams { .. } => {
-                Self::WorkspaceTeams { id }
-            }
-            Self::Profile {} | Self::WorkspaceProfile { .. } => Self::WorkspaceProfile { id },
-            Self::Notifications {} | Self::WorkspaceNotifications { .. } => {
-                Self::WorkspaceNotifications { id }
-            }
-            Self::Help {} | Self::WorkspaceHelp { .. } => Self::WorkspaceHelp { id },
+            Self::Settings { .. } => Self::Settings { id },
+            Self::WorkspaceAdministration { .. } => Self::WorkspaceAdministration { id },
+            Self::WorkspaceTeams { .. } => Self::WorkspaceTeams { id },
+            Self::WorkspaceProfile { .. } => Self::WorkspaceProfile { id },
+            Self::WorkspaceNotifications { .. } => Self::WorkspaceNotifications { id },
+            Self::WorkspaceHelp { .. } => Self::WorkspaceHelp { id },
             Self::NotFound { segments } => {
                 let suffix = if self.workspace_id().is_some() {
                     &segments[2..]
@@ -160,10 +143,9 @@ impl Route {
                 segments.extend_from_slice(suffix);
                 Self::NotFound { segments }
             }
-            Self::Dashboard {}
-            | Self::WorkspaceHome { .. }
-            | Self::Workspaces {}
-            | Self::NewWorkspace {} => Self::WorkspaceHome { id },
+            Self::WorkspaceHome { .. } | Self::Workspaces {} | Self::NewWorkspace {} => {
+                Self::WorkspaceHome { id }
+            }
         }
     }
 }
@@ -214,21 +196,6 @@ fn Settings(id: WorkspaceId) -> Element {
 }
 
 #[component]
-fn Profile() -> Element {
-    rsx! { UnavailablePage { route: Route::Profile {} } }
-}
-
-#[component]
-fn Notifications() -> Element {
-    rsx! { UnavailablePage { route: Route::Notifications {} } }
-}
-
-#[component]
-fn Help() -> Element {
-    rsx! { UnavailablePage { route: Route::Help {} } }
-}
-
-#[component]
 fn WorkspaceProfile(id: WorkspaceId) -> Element {
     rsx! { UnavailablePage { route: Route::WorkspaceProfile { id } } }
 }
@@ -260,16 +227,24 @@ fn NotFound(segments: Vec<String>) -> Element {
 }
 
 #[component]
-pub(crate) fn PageNotFound(id: Option<WorkspaceId>) -> Element {
-    let dashboard = id.map_or(Route::Dashboard {}, |id| Route::WorkspaceHome { id });
+pub fn PageNotFound(id: Option<WorkspaceId>) -> Element {
+    let home = id.map_or(Route::Workspaces {}, |id| Route::WorkspaceHome { id });
+
     rsx! {
-        div { class: "grid gap-2",
-            h1 { class: "text-balance text-3xl font-semibold", "Page not found" }
-            p { class: "text-sm text-muted-foreground", "Check the address or return to Dashboard." }
-            Link {
-                to: dashboard,
-                class: "w-fit rounded-sm text-sm font-medium text-primary underline",
-                "Go to Dashboard"
+        main { class: "flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-background px-6 text-center",
+            div { class: "pointer-events-none select-none -my-12 max-[495px]:[zoom:0.7]",
+                NotFoundAnimation {}
+            }
+            div { class: "relative z-10 flex flex-col items-center gap-1",
+                h1 { class: "text-xl font-semibold text-foreground", "Page not found" }
+                p { class: "text-sm text-muted-foreground",
+                    "The page you’re looking for doesn’t exist."
+                }
+                Link {
+                    to: home,
+                    class: "mt-2 cursor-pointer text-sm font-medium text-blue-600 underline underline-offset-4 transition-colors hover:text-blue-800",
+                    "Go back home"
+                }
             }
         }
     }
@@ -291,23 +266,8 @@ fn WorkspaceHome(id: WorkspaceId) -> Element {
 }
 
 #[component]
-fn Administration() -> Element {
-    rsx! { crate::workspaces::SettingsPage { people: Some(crate::workspaces::People::Users) } }
-}
-
-#[component]
 fn WorkspaceAdministration(id: WorkspaceId) -> Element {
     rsx! { crate::workspaces::SettingsPage { key: "{id}", id, people: Some(crate::workspaces::People::Users) } }
-}
-
-#[component]
-fn SelectWorkspaceSettings() -> Element {
-    rsx! { crate::workspaces::SettingsPage {} }
-}
-
-#[component]
-fn TeamsAdministration() -> Element {
-    rsx! { crate::workspaces::SettingsPage { people: Some(crate::workspaces::People::Teams) } }
 }
 
 #[component]
@@ -332,7 +292,6 @@ mod tests {
                 Route::WorkspaceTeams { id: old },
                 Route::WorkspaceTeams { id: new },
             ),
-            (Route::Help {}, Route::WorkspaceHelp { id: new }),
             (
                 Route::WorkspaceProfile { id: old },
                 Route::WorkspaceProfile { id: new },

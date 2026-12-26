@@ -8,31 +8,20 @@ use conctr_ui_dioxus::ui::{
 pub(super) type SettingsDirectory = Resource<Result<AccessDirectory, ServerFnError>>;
 
 #[component]
-pub(crate) fn SettingsPage(
-    #[props(optional)] id: Option<WorkspaceId>,
-    #[props(optional)] people: Option<People>,
-) -> Element {
+pub(crate) fn SettingsPage(id: WorkspaceId, #[props(optional)] people: Option<People>) -> Element {
     let session = use_context::<crate::sign_in::SessionState>();
     let admin = session
         .read()
         .as_ref()
         .is_some_and(|user| user.installation_admin);
-    let general = id.map_or(Route::SelectWorkspaceSettings {}, |id| Route::Settings {
-        id,
-    });
-    let users = id.map_or(Route::Administration {}, |id| {
-        Route::WorkspaceAdministration { id }
-    });
-    let teams = id.map_or(Route::TeamsAdministration {}, |id| Route::WorkspaceTeams {
-        id,
-    });
+    let general = Route::Settings { id };
+    let users = Route::WorkspaceAdministration { id };
+    let teams = Route::WorkspaceTeams { id };
     let directory = use_resource(use_reactive(
         (&id, &people, &admin),
         |(id, people, admin)| async move {
             if admin && people.is_some() {
-                if let Some(id) = id {
-                    return conctr_api_dioxus::workspace_access(id).await;
-                }
+                return conctr_api_dioxus::workspace_access(id).await;
             }
             let users = if admin {
                 conctr_api_dioxus::users().await?
@@ -82,14 +71,15 @@ pub(crate) fn SettingsPage(
                     } else {
                         Alert { variant: AlertVariant::Destructive, "Installation administrator access is required." }
                     }
-                } else if let Some(id) = id {
-                    WorkspaceSettings { key: "{id}", id, admin }
                 } else {
-                    section { class: "grid max-w-xl gap-3", aria_labelledby: "workspace-settings-heading",
-                        h1 { id: "workspace-settings-heading", class: "font-heading text-2xl font-semibold", "Choose a workspace" }
-                        picker::WorkspacePicker { current: None, on_select: move |id| { nav.push(Route::Settings { id }); } }
-                    }
+                    WorkspaceSettings { key: "{id}", id, admin }
                 }
+                // } else {
+                //     section { class: "grid max-w-xl gap-3", aria_labelledby: "workspace-settings-heading",
+                //         h1 { id: "workspace-settings-heading", class: "font-heading text-2xl font-semibold", "Choose a workspace" }
+                //         picker::WorkspacePicker { current: None, on_select: move |id| { nav.push(Route::Settings { id }); } }
+                //     }
+                // }
             }
         }
     }

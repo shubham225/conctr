@@ -15,12 +15,17 @@ use dioxus::prelude::*;
 pub(super) fn LoginForm() -> Element {
     let mut session = use_context::<SessionState>();
     let mut busy = use_signal(|| false);
+
+    // Reset password signals
     let mut recovering = use_signal(|| false);
+
+    // New password setup
     let mut setup = use_signal(|| false);
     let mut message = use_signal(|| "");
     let mut mismatch = use_signal(|| false);
     let username = use_signal(String::new);
     let mut returning_from_recovery = use_signal(|| false);
+
     if recovering() {
         return rsx! {
             super::recovery_form::RecoveryForm {
@@ -32,11 +37,13 @@ pub(super) fn LoginForm() -> Element {
             }
         };
     }
+
     let progress = if setup() {
         "Saving your password…"
     } else {
         "Signing in…"
     };
+
     rsx! {
         div { class: "grid gap-2",
             if setup() {
@@ -57,6 +64,7 @@ pub(super) fn LoginForm() -> Element {
                 p { class: "text-sm text-muted-foreground", "Sign in to your Conctr workspace." }
             }
         }
+
         form {
             class: "grid gap-4", method: "post",
             onsubmit: move |event| {
@@ -89,6 +97,7 @@ pub(super) fn LoginForm() -> Element {
                     } else {
                         login(username, password).await
                     };
+
                     match result {
                         Ok(LoginOutcome::SetPassword) => setup.set(true),
                         Ok(LoginOutcome::SignedIn) => match current_session().await {
@@ -106,12 +115,14 @@ pub(super) fn LoginForm() -> Element {
                     busy.set(false);
                 });
             },
+
             div { hidden: setup(),
                 div { class: "grid gap-4",
                     UsernameField { id: "username", username, readonly: busy() || setup() }
                     PasswordField { name: "password", label: "Password", autocomplete: "current-password", readonly: busy() || setup() }
                 }
             }
+
             if setup() {
                 fieldset {
                     class: "grid min-w-0 gap-4",
@@ -129,14 +140,18 @@ pub(super) fn LoginForm() -> Element {
                     }
                 }
             }
+
             if !message().is_empty() {
                 Alert { variant: AlertVariant::Destructive, "{message}" }
             }
+
             Button { size: ButtonSize::Lg, class: "w-full", button_type: "submit", disabled: busy(),
                 if busy() { "{progress}" } else if setup() { "Save password and sign in" } else { "Sign in" }
             }
         }
+
         span { role: "status", class: "sr-only", if busy() { "{progress}" } }
+
         if !setup() {
             Button { variant: ButtonVariant::Link, class: "px-0", disabled: busy(),
                 onclick: move |_| {

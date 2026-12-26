@@ -1,6 +1,6 @@
 //! The UI remembers only the account name and expiry. The browser or native
 //! HTTP cookie jar automatically attaches the secret cookie to API requests.
-use crate::Route;
+use crate::{Route, workspaces::WorkspaceNavigation};
 mod form;
 mod recovery_form;
 mod scenes;
@@ -28,13 +28,27 @@ pub(super) fn SessionGate() -> Element {
     let session = use_context_provider(|| Signal::new(None::<SessionInfo>));
     let ready = use_signal(|| false);
     let titlebar = use_context::<Option<Element>>();
+
+    let dark = use_signal(|| false);
+    let creating = use_signal(|| false);
+    let current = use_signal(|| None);
+    use_context_provider(|| WorkspaceNavigation {
+        current,
+        creating,
+        dark,
+    });
+
     let remaining_seconds = session.read().as_ref().map(|info| info.remaining_seconds);
+
+    // If used logged-in then render to SignedIn Element
     if let Some(remaining_seconds) = remaining_seconds {
         return rsx! { SignedIn { remaining_seconds } };
     }
+
     rsx! {
         document::Stylesheet { href: CSS }
-        document::Title { "Sign in · Conctr" }
+        document::Title { "Sign in | Conctr" }
+
         ThemeProvider { theme: Theme::Light,
             div { class: "flex min-h-svh flex-col bg-card",
                 {titlebar}
@@ -60,6 +74,7 @@ pub(super) fn SessionGate() -> Element {
 fn SessionCheck(mut ready: Signal<bool>) -> Element {
     let mut session = use_context::<SessionState>();
     let toast = use_toast();
+
     // Run after hydration so the initial response can be shared safely.
     use_effect(move || {
         spawn(async move {
@@ -130,6 +145,7 @@ fn SignedIn(remaining_seconds: u64) -> Element {
                     }
                 }
             }
+
             if Instant::now() >= deadline {
                 match current_session().await {
                     Ok(Some(info)) if info.remaining_seconds > 0 => {
