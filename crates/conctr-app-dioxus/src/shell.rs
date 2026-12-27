@@ -20,108 +20,70 @@ pub(crate) fn Shell() -> Element {
     let window_titlebar = use_context::<Option<Element>>();
     let route = use_route::<Route>();
     let navigator = use_navigator();
-    let workspace = use_context::<WorkspaceNavigation>();
+    let WorkspaceNavigation {
+        mut dark,
+        mut creating,
+        mut current,
+        ..
+    } = use_context::<WorkspaceNavigation>();
+    let session = use_context::<crate::sign_in::SessionState>();
+    let id = route.workspace_id();
 
-    let mut dark = workspace.dark;
-    let mut creating = workspace.creating;
-    let mut current = workspace.current;
-    let scoped_workspace = route.workspace_id();
-    let id = scoped_workspace;
     use_effect(use_reactive(&id, move |id| {
-        if let Some(id) = id {
-            current.set(Some(id));
+        if id.is_some() {
+            current.set(id);
         }
     }));
-    let create_route = route == Route::NewWorkspace {};
 
     let details = use_resource(use_reactive(&id, |id| async move {
-        let workspace = id?;
-        Some((workspace, conctr_api_dioxus::workspace(workspace).await))
+        let id = id?;
+        Some((id, conctr_api_dioxus::workspace(id).await))
     }));
     use_context_provider(|| details);
+
     let state = details.read();
-    let workspace = id.and_then(|id| workspace_result(&state, id));
-    let workspace_summary = workspace
-        .and_then(|result| result.as_ref().ok())
-        .map(|details| (details.workspace.name.clone(), details.workspace.color));
-    let session = use_context::<crate::sign_in::SessionState>();
+    let data = id.and_then(|id| workspace_result(&state, id));
+    let summary = data.and_then(|r| r.as_ref().ok()).map(|d| &d.workspace);
     let admin = session
         .read()
         .as_ref()
-        .is_some_and(|user| user.installation_admin);
-    let unavailable = match (&route, workspace) {
-        (_, Some(Err(ServerFnError::ServerError { code: 404, .. }))) => scoped_workspace.is_some(),
-        (Route::Credentials { .. }, Some(Ok(data))) => !can_open_credentials(&data.permissions),
-        (Route::WorkspaceAdministration { .. } | Route::WorkspaceTeams { .. }, _) => !admin,
+        .is_some_and(|u| u.installation_admin);
+
+    let missing = matches!(
+        data,
+        Some(Err(ServerFnError::ServerError { code: 404, .. }))
+    );
+
+    let forbidden = match &route {
+        Route::Credentials { .. } => {
+            matches!(data, Some(Ok(d)) if !can_open_credentials(&d.permissions))
+        }
+        Route::WorkspaceAdministration { .. } | Route::WorkspaceTeams { .. } => !admin,
         _ => false,
     };
+
+    let unavailable = missing || forbidden;
+    // Don't mount Credentials until permissions are known
+    let checking = matches!(route, Route::Credentials { .. }) && data.is_none();
+
     let page = if unavailable {
         "Page not found"
     } else {
         route.label()
     };
 
-    // TODO: Update the logic settings can be only accesed when workspace is selected, temp NotFound route added
-    let help = id.map_or(Route::NotFound { segments: vec![] }, |id| {
-        Route::WorkspaceHelp { id }
-    });
-    let dashboard = id.map_or(Route::NotFound { segments: vec![] }, |id| {
-        Route::WorkspaceHome { id }
-    });
-    let settings = id.map_or(Route::NotFound { segments: vec![] }, |id| Route::Settings {
-        id,
-    });
+    let create_route = route == Route::NewWorkspace {};
     let in_settings = route.is_settings();
 
     rsx! {
-        document::Title { "{page} · Conctr" }
+        document::Title { "{page} | Conctr" }
         document::Link { rel: "icon", href: images::FAVICON }
         ThemeProvider { theme: if dark() { Theme::Dark } else { Theme::Light },
             div { class: "cn-workspace flex h-svh flex-col overflow-x-clip bg-background text-foreground [scrollbar-color:var(--scrollbar-thumb)_var(--cn-surface)]",
                 a { class: "sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-(--cn-z-sticky) focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-primary", href: "#workspace-content", "Skip to main content" }
-                if let Some(titlebar) = window_titlebar { {titlebar} }
+                {window_titlebar}
                 SidebarProvider { class: "flex min-h-0 flex-1",
-                    Sidebar {
-                        class: "[&_.cn-sidebar-content]:[scrollbar-width:thin] [&_.cn-sidebar-group]:pt-2! [&_.cn-sidebar-group-label]:min-h-8 [&_.cn-sidebar-group-label]:py-1! pointer-coarse:[&_.cn-sidebar-group-label]:min-h-11",
-                        footer: rsx! {
-                            div { class: "grid gap-2",
-                                if id.is_some() {
-                                nav { class: "grid gap-1", aria_label: "Support and settings",
-                                    NavigationItem { to: settings, label: "Settings", active: Some(in_settings), icon: rsx! { icons::Settings {} } }
-                                    NavigationItem { to: help, icon: rsx! { icons::CircleHelp {} } }
-                                }
-
-                                // UserControl menu option, only visible when workspace is selected
-                                if let Some(workspace_id) = id {
-                                  UserControl { id: workspace_id }
-                                }
-                                }
-                            }
-                        },
-                        collapsed_header: rsx! { SidebarHeader { dark: dark(), compact: true, dashboard: dashboard.clone() } },
-                        header: rsx! { SidebarHeader { dark: dark(), dashboard: dashboard.clone() } },
-                        div { class: "pt-2",
-                            NavigationItem { to: dashboard.clone(), icon: rsx! { icons::LayoutDashboard {} } }
-                        }
-                        if let Some(id) = id {
-                        SidebarGroup { title: "Connectivity",
-                            NavigationItem { to: Route::Credentials { id }, icon: rsx! { icons::KeyRound {} } }
-                            NavigationItem { to: Route::Connections { id }, icon: rsx! { icons::Network {} } }
-                            NavigationItem { to: Route::Endpoints { id }, icon: rsx! { icons::Plug {} } }
-                        }
-                        SidebarGroup { title: "Message transformation",
-                            NavigationItem { to: Route::FieldMappings { id }, icon: rsx! { icons::GitMerge {} } }
-                            NavigationItem { to: Route::Transformers { id }, icon: rsx! { icons::Braces {} } }
-                        }
-                        SidebarGroup { title: "Channels and routing",
-                            NavigationItem { to: Route::ChannelsQueues { id }, icon: rsx! { icons::Layers {} } }
-                            NavigationItem { to: Route::WorkflowPipeline { id }, icon: rsx! { icons::Workflow {} } }
-                        }
-                        SidebarGroup { title: "Operations",
-                            NavigationItem { to: Route::History { id }, icon: rsx! { icons::History {} } }
-                        }
-                        }
-                    }
+                    WorkspaceSidebar { in_settings, dark: dark() }
                     CreateWorkspaceDialog {
                         open: creating() || create_route,
                         on_cancel: move |_| {
@@ -130,19 +92,20 @@ pub(crate) fn Shell() -> Element {
                         },
                         on_created: move |id| {
                             creating.set(false);
-                            if create_route { navigator.replace(Route::WorkspaceHome { id }); }
-                            else { navigator.push(Route::WorkspaceHome { id }); }
+                            let to = Route::WorkspaceHome { id };
+                            if create_route { navigator.replace(to); }
+                            else { navigator.push(to); }
                         },
                     }
                     div { class: "flex min-w-0 flex-1 flex-col",
                         header { class: "flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-[clamp(1rem,2.5vw,2rem)]",
                             SidebarTrigger {}
                             WorkspaceBreadcrumb { page, id, settings: in_settings,
-                                name: workspace_summary.as_ref().map(|(name, _)| name.clone()),
-                                color: workspace_summary.as_ref().map(|(_, color)| *color).unwrap_or_default(),
+                                name: summary.map(|w| w.name.clone()),
+                                color: summary.map(|w| w.color).unwrap_or_default(),
                             }
                             div { class: "ml-auto",
-                                BrandThemeToggle { compact: true, dark: dark(), on_change: move |value| dark.set(value) }
+                                BrandThemeToggle { compact: true, dark: dark(), on_change: move |v| dark.set(v) }
                             }
                         }
                         main {
@@ -151,11 +114,64 @@ pub(crate) fn Shell() -> Element {
                             class: "min-h-0 flex-1 overflow-y-auto scrollbar-gutter-stable",
                             class: if in_settings { "flex flex-col" } else { "p-[clamp(1rem,2.5vw,2rem)]" },
                             div { class: if in_settings { "flex w-full flex-1 flex-col" } else { "mx-auto w-full max-w-[100rem]" },
-                                if unavailable { PageNotFound { id } }
+                                if checking { p { role: "status", "Loading…" } }
+                                else if unavailable { PageNotFound { id } }
                                 else { Outlet::<Route> {} }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn WorkspaceSidebar(in_settings: bool, dark: bool) -> Element {
+    let id = use_route::<Route>().workspace_id();
+    let dashboard = id.map_or(Route::Workspaces {}, |id| Route::WorkspaceHome { id });
+
+    let header = |compact: bool| {
+        rsx! {
+            SidebarHeader { dark, compact, dashboard: dashboard.clone() }
+        }
+    };
+
+    rsx! {
+        Sidebar {
+            class: "[&_.cn-sidebar-content]:[scrollbar-width:thin] [&_.cn-sidebar-group]:pt-2! [&_.cn-sidebar-group-label]:min-h-8 [&_.cn-sidebar-group-label]:py-1! pointer-coarse:[&_.cn-sidebar-group-label]:min-h-11",
+            header: header(false),
+            collapsed_header: header(true),
+            footer: rsx! {
+                div { class: "grid gap-2",
+                    if let Some(id) = id {
+                        nav { class: "grid gap-1", aria_label: "Support and settings",
+                            NavigationItem { to: Route::Settings { id }, label: "Settings", active: Some(in_settings), icon: rsx! { icons::Settings {} } }
+                            NavigationItem { to: Route::WorkspaceHelp { id }, icon: rsx! { icons::CircleHelp {} } }
+                        }
+                        UserControl { id }
+                    }
+                }
+            },
+            div { class: "pt-2",
+                NavigationItem { to: dashboard.clone(), icon: rsx! { icons::LayoutDashboard {} } }
+            }
+            if let Some(id) = id {
+                SidebarGroup { title: "Connectivity",
+                    NavigationItem { to: Route::Credentials { id }, icon: rsx! { icons::KeyRound {} } }
+                    NavigationItem { to: Route::Connections { id }, icon: rsx! { icons::Network {} } }
+                    NavigationItem { to: Route::Endpoints { id }, icon: rsx! { icons::Plug {} } }
+                }
+                SidebarGroup { title: "Message transformation",
+                    NavigationItem { to: Route::FieldMappings { id }, icon: rsx! { icons::GitMerge {} } }
+                    NavigationItem { to: Route::Transformers { id }, icon: rsx! { icons::Braces {} } }
+                }
+                SidebarGroup { title: "Channels and routing",
+                    NavigationItem { to: Route::ChannelsQueues { id }, icon: rsx! { icons::Layers {} } }
+                    NavigationItem { to: Route::WorkflowPipeline { id }, icon: rsx! { icons::Workflow {} } }
+                }
+                SidebarGroup { title: "Operations",
+                    NavigationItem { to: Route::History { id }, icon: rsx! { icons::History {} } }
                 }
             }
         }
@@ -211,6 +227,7 @@ fn NavigationItem(
 #[component]
 fn SidebarHeader(dark: bool, dashboard: Route, #[props(default)] compact: bool) -> Element {
     const VERSION: &str = env!("CARGO_PKG_VERSION");
+
     let (hub, wordmark) = if dark {
         (images::HUB_DARK, images::WORDMARK_COLOR_DARK_SVG)
     } else {

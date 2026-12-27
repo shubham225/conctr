@@ -223,27 +223,39 @@ fn UnavailablePage(route: Route) -> Element {
 #[component]
 fn NotFound(segments: Vec<String>) -> Element {
     let id = (Route::NotFound { segments }).workspace_id();
-    rsx! { PageNotFound { id } }
+    rsx! {
+        document::Title { "Not Found | Conctr" }
+        PageNotFound { id, full_screen: true }
+    }
 }
 
 #[component]
-pub fn PageNotFound(id: Option<WorkspaceId>) -> Element {
+pub fn PageNotFound(id: Option<WorkspaceId>, #[props(default)] full_screen: bool) -> Element {
     let home = id.map_or(Route::Workspaces {}, |id| Route::WorkspaceHome { id });
+    // Full page takes the viewport; in the shell it takes only the space left over
+    let height = if full_screen {
+        "h-dvh"
+    } else {
+        "h-full min-h-0 flex-1"
+    };
 
     rsx! {
-        main { class: "flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-background px-6 text-center",
-            div { class: "pointer-events-none select-none -my-12 max-[495px]:[zoom:0.7]",
-                NotFoundAnimation {}
-            }
-            div { class: "relative z-10 flex flex-col items-center gap-1",
-                h1 { class: "text-xl font-semibold text-foreground", "Page not found" }
-                p { class: "text-sm text-muted-foreground",
-                    "The page you’re looking for doesn’t exist."
+        main { class: "flex w-full flex-col overflow-y-auto overflow-x-hidden bg-background px-6 text-center text-foreground {height}",
+            // m-auto centres the content without cutting off the top on short screens
+            div { class: "m-auto flex flex-col items-center py-4",
+                div { class: "pointer-events-none flex w-full select-none justify-center",
+                    NotFoundAnimation {}
                 }
-                Link {
-                    to: home,
-                    class: "mt-2 cursor-pointer text-sm font-medium text-blue-600 underline underline-offset-4 transition-colors hover:text-blue-800",
-                    "Go back home"
+                div { class: "flex flex-col items-center gap-1",
+                    h1 { class: "text-xl font-semibold text-foreground", "Page not found" }
+                    p { class: "text-sm text-muted-foreground",
+                        "The page you’re looking for doesn’t exist."
+                    }
+                    Link {
+                        to: home,
+                        class: "mt-2 cursor-pointer text-sm font-medium text-blue-600 underline underline-offset-4 transition-colors hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300",
+                        "Go back home"
+                    }
                 }
             }
         }
@@ -252,12 +264,18 @@ pub fn PageNotFound(id: Option<WorkspaceId>) -> Element {
 
 #[component]
 fn Workspaces() -> Element {
-    rsx! { crate::workspaces::WorkspaceDirectory {} }
+    rsx! {
+      document::Title { "Workspaces | Conctr" }
+      crate::workspaces::WorkspaceDirectory {}
+    }
 }
 
 #[component]
 fn NewWorkspace() -> Element {
-    rsx! { crate::workspaces::WorkspaceDirectory {} }
+    rsx! {
+      document::Title { "Workspaces | Conctr" }
+      crate::workspaces::WorkspaceDirectory {}
+    }
 }
 
 #[component]
