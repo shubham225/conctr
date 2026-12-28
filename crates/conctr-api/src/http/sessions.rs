@@ -23,13 +23,6 @@ use conctr_auth::{
 pub(super) async fn principal(
     workspace: &Installation,
     headers: &HeaderMap,
-) -> Result<(), Problem> {
-    actor(workspace, headers).await.map(drop)
-}
-
-pub(super) async fn actor(
-    workspace: &Installation,
-    headers: &HeaderMap,
 ) -> Result<SessionPrincipal, Problem> {
     let token = token(headers).ok_or(AuthError::InvalidSession)?;
     Ok(with_session(workspace, token, WorkspaceAuth::session_principal).await?)
@@ -43,6 +36,7 @@ async fn with_session<T: Send + 'static>(
 ) -> Result<T, AuthError> {
     let auth = workspace.auth()?.clone();
     let token = token.to_owned();
+
     super::run_blocking(move || operation(&auth, &token))
         .await
         .map_err(|_| AuthError::Unavailable)?
@@ -58,12 +52,14 @@ async fn login(
     }
     let workspace = workspace.auth()?.clone();
     let permit = throttle::acquire(&input.username)?;
+
     let outcome = super::run_blocking(move || {
         let _permit = permit;
         workspace.login(&input.username, &input.password)
     })
     .await
     .map_err(|_| AuthError::Unavailable)??;
+
     Ok(match outcome {
         PasswordLogin::SetPassword => {
             Json(ApiResponse::new(LoginOutcome::SetPassword)).into_response()
@@ -81,11 +77,12 @@ async fn first_password(
     State(workspace): State<Installation>,
     Json(input): Json<FirstPassword>,
 ) -> Result<Response, Problem> {
-    let workspace = workspace.auth()?.clone();
     if input.username.len() > 128 {
         return Err(AuthError::InvalidCredentials.into());
     }
+    let workspace = workspace.auth()?.clone();
     let permit = throttle::acquire(&input.username)?;
+
     let token = super::run_blocking(move || {
         let _permit = permit;
         workspace.set_password(&input.username, &input.temporary, &input.password)
@@ -97,12 +94,14 @@ async fn first_password(
         SetupError::Denied => AuthError::InvalidCredentials.into(),
         SetupError::Storage => AuthError::Unavailable.into(),
     })?;
+
     Ok((
         StatusCode::NO_CONTENT,
         [(header::SET_COOKIE, cookie(&token, SESSION_SECONDS))],
     )
         .into_response())
 }
+
 async fn current(
     State(workspace): State<Installation>,
     headers: HeaderMap,
@@ -120,8 +119,10 @@ async fn current(
     } else {
         None
     };
+
     Ok(Json(ApiResponse::new(info)))
 }
+
 async fn renew(
     State(workspace): State<Installation>,
     headers: HeaderMap,
@@ -129,6 +130,7 @@ async fn renew(
     let token = token(&headers).ok_or(AuthError::InvalidSession)?;
     let renewed = with_session(&workspace, token, WorkspaceAuth::renew_session).await?;
     let remaining_seconds = renewed.principal.remaining_seconds;
+
     Ok((
         [(
             header::SET_COOKIE,
@@ -153,6 +155,7 @@ async fn logout(
             Err(e) => return Err(e.into()),
         }
     }
+
     Ok((
         StatusCode::NO_CONTENT,
         [(header::SET_COOKIE, cookie("", 0))],
@@ -168,6 +171,7 @@ async fn forgot_password(
     if input.username.len() <= 128 {
         let workspace = workspace.auth()?.clone();
         let permit = throttle::acquire_recovery(&input.username)?;
+
         super::run_blocking(move || {
             let _permit = permit;
             if let Some(path) = workspace.request_recovery(&input.username)? {
@@ -181,11 +185,13 @@ async fn forgot_password(
                     tracing::warn!(error.kind = ?error.kind(), "auth.recovery_handoff.notice_failed");
                 }
             }
+
             Ok::<_, AuthError>(())
         })
         .await
         .map_err(|_| AuthError::Unavailable)??;
     }
+
     Ok(StatusCode::NO_CONTENT)
 }
 

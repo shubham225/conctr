@@ -1,16 +1,12 @@
-use super::{Problem, installation::Installation, sessions::principal};
+use super::{Problem, installation::Installation};
 use crate::{response::ApiResponse, system::SystemDetails};
-use axum::{Json, Router, extract::State, http::HeaderMap, routing::get};
+use axum::{Json, Router, routing::get};
 
 pub(super) fn router() -> Router<Installation> {
     Router::new().route("/details", get(details))
 }
 
-async fn details(
-    State(workspace): State<Installation>,
-    headers: HeaderMap,
-) -> Result<Json<ApiResponse<SystemDetails>>, Problem> {
-    principal(&workspace, &headers).await?;
+async fn details() -> Result<Json<ApiResponse<SystemDetails>>, Problem> {
     Ok(Json(ApiResponse::new(SystemDetails {
         version: env!("CARGO_PKG_VERSION").into(),
         os: std::env::consts::OS.into(),

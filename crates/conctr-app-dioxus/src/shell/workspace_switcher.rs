@@ -27,7 +27,7 @@ pub(super) fn WorkspaceSwitcher(
     }));
     // Workspace ids opened in this browser, newest first.
     let recent = use_resource(use_reactive(&id, |id| async move {
-        let mut eval = document::eval(
+        let eval = document::eval(
             r#"
             const id = await dioxus.recv();
             const key = 'recent-workspaces';

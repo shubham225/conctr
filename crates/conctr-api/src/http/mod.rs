@@ -7,6 +7,8 @@ mod sessions;
 mod system;
 mod throttle;
 mod workspaces;
+use std::sync::Arc;
+
 use axum::{
     Router,
     extract::{MatchedPath, Request, State},
@@ -35,17 +37,25 @@ pub fn initialize(settings: &conctr_config::WorkspaceConfig) -> Result<Router, S
 }
 
 fn routes(workspace: Installation) -> Router {
-    let routes = Router::new()
-        .nest("/auth", sessions::router())
+    let protected = Router::new()
         .nest("/system", system::router())
         .nest("/workspaces", workspaces::router())
         .nest("/directory", workspaces::directory_router())
+        .route_layer(middleware::from_fn_with_state(
+            workspace.clone(),
+            require_session,
+        ));
+
+    let routes = Router::new()
+        .nest("/auth", sessions::router())
+        .merge(protected)
         .fallback(|| async { Problem::new(Kind::Missing, "Unknown API endpoint.") })
         .layer(middleware::from_fn_with_state(
             workspace.clone(),
             handle_request,
         ))
         .with_state(workspace);
+
     Router::new().nest(&crate::api_path(""), routes)
 }
 
@@ -66,6 +76,8 @@ async fn handle_request(
         })
         .cloned()
         .unwrap_or_else(|| HeaderValue::from_str(&uuid::Uuid::new_v4().to_string()).unwrap());
+
+    // Log start of the request
     let started = std::time::Instant::now();
     let route = req.extensions().get::<MatchedPath>().cloned();
     let method = req.method().clone();
@@ -76,13 +88,18 @@ async fn handle_request(
         http.response.status_code = tracing::field::Empty,
         duration_ms = tracing::field::Empty,
     );
+
     let mut response = async move {
         let mut response = if request::allowed(req.headers(), workspace.public_origin.as_deref()) {
+            // If request is allowed then process the request
             next.run(req).await
         } else {
             Problem::new(Kind::Origin, "Request origin denied.").into_response()
         };
+
         // Normalize framework rejections without exposing parser diagnostics.
+        // This if statement executes for problem requests which do not have content-type
+        // application/problem+json
         if (response.status().is_client_error() || response.status().is_server_error())
             && !response
                 .headers()
@@ -103,6 +120,7 @@ async fn handle_request(
                 response.headers_mut().insert(header::ALLOW, allow);
             }
         }
+
         response
     }
     .instrument(span.clone())
@@ -115,9 +133,11 @@ async fn handle_request(
     let duration_ms = (started.elapsed().as_secs_f64() * 1_000_000.0).round() / 1_000.0;
     span.record("http.response.status_code", status);
     span.record("duration_ms", duration_ms);
+
     // The summary carries its own fields for log formatters.
     let request_id = id.to_str().unwrap_or_default();
     let route = route.as_ref().map_or("unmatched", MatchedPath::as_str);
+
     if response.status().is_server_error() {
         tracing::error!(request_id, http.request.method = %method, http.route = route,
             http.response.status_code = status, duration_ms, "management.request.failed");
@@ -129,7 +149,19 @@ async fn handle_request(
             http.response.status_code = status, duration_ms, "management.request.completed");
     }
     response.headers_mut().insert("x-request-id", id);
+
     response
+}
+
+// Authentication middleware
+async fn require_session(
+    State(workspace): State<Installation>,
+    mut req: Request,
+    next: Next,
+) -> Result<Response, Problem> {
+    let principal = sessions::principal(&workspace, req.headers()).await?;
+    req.extensions_mut().insert(Arc::new(principal)); // save it for the handler
+    Ok(next.run(req).await)
 }
 
 // Password hashing and file operations run off the async executor. Carry the

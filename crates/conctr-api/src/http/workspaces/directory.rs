@@ -11,14 +11,15 @@ pub(in crate::http) fn directory_router() -> Router<Installation> {
 }
 
 async fn admin(state: &Installation, headers: &HeaderMap) -> Result<SessionPrincipal, Problem> {
-    let actor = sessions::actor(state, headers).await?;
-    if actor.role != Role::Admin {
+    let principal = sessions::principal(state, headers).await?;
+
+    if principal.role != Role::Admin {
         return Err(Problem::new(
             Kind::Forbidden,
             "Installation administrator access is required.",
         ));
     }
-    Ok(actor)
+    Ok(principal)
 }
 
 fn entry(id: impl ToString, name: String) -> DirectoryEntry {
@@ -53,7 +54,7 @@ async fn create_user(
     headers: HeaderMap,
     Json(input): Json<CreateUser>,
 ) -> Result<(StatusCode, Json<ApiResponse<DirectoryEntry>>), Problem> {
-    let actor = admin(&state, &headers).await?;
+    let principal = admin(&state, &headers).await?;
     let auth = state.auth()?.clone();
     let token = super::super::request::token(&headers)
         .ok_or_else(forbidden)?
@@ -73,7 +74,7 @@ async fn create_user(
         _ => unavailable(),
     })?;
     tracing::info!(
-        actor_id = actor.account_id,
+        principal_id = principal.account_id,
         account_id = id,
         "directory.account.created"
     );
@@ -127,21 +128,21 @@ async fn member(
     Path(id): Path<Uuid>,
     Json(input): Json<TeamMembership>,
 ) -> Result<StatusCode, Problem> {
-    let actor = admin(&state, &headers).await?;
+    let principal = admin(&state, &headers).await?;
     store(&state)?
         .set_member(id, &input.account_id, input.enabled)
         .await
         .map_err(|_| unavailable())?;
-    tracing::info!(actor_id = actor.account_id, team_id = %id, account_id = input.account_id, enabled = input.enabled, "team.membership.changed");
+    tracing::info!(principal_id = principal.account_id, team_id = %id, account_id = input.account_id, enabled = input.enabled, "team.membership.changed");
     Ok(StatusCode::NO_CONTENT)
 }
 
 pub(super) async fn access(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<AccessDirectory>>, Problem> {
-    authorize(&state, &headers, id, Permission::ManageAccess).await?;
+    authorize(&state, &principal, id, Permission::ManageAccess).await?;
     let repo = store(&state)?;
     let (users, teams, user_grants, team_grants) = tokio::try_join!(
         repo.users(),
@@ -180,11 +181,11 @@ pub(super) async fn access(
 
 pub(super) async fn grant(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<GrantChange>,
 ) -> Result<StatusCode, Problem> {
-    let (actor, _) = authorize(&state, &headers, id, Permission::ManageAccess).await?;
+    let _access = authorize(&state, &principal, id, Permission::ManageAccess).await?;
     if input.enabled && input.permission.administrator_only() {
         return Err(Problem::new(
             Kind::Validation,
@@ -215,23 +216,23 @@ pub(super) async fn grant(
                 .map_err(|_| unavailable())?;
         }
     }
-    tracing::info!(actor_id = actor.account_id, workspace_id = %id, recipient_id = input.recipient_id,
+    tracing::info!(principal_id = principal.account_id, workspace_id = %id, recipient_id = input.recipient_id,
         permission = input.permission.key(), enabled = input.enabled, "workspace.access.changed");
     Ok(StatusCode::NO_CONTENT)
 }
 
 pub(super) async fn transfer(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<TransferOwnership>,
 ) -> Result<StatusCode, Problem> {
-    let (actor, access) = authorize(&state, &headers, id, Permission::Read).await?;
+    let access = authorize(&state, &principal, id, Permission::Read).await?;
     if !access.can_transfer_ownership() {
         return Err(forbidden());
     }
     if !store(&state)?
-        .transfer(id, &actor.account_id, &input.account_id)
+        .transfer(id, &principal.account_id, &input.account_id)
         .await
         .map_err(|_| unavailable())?
     {
@@ -240,6 +241,6 @@ pub(super) async fn transfer(
             "Workspace or account not found.",
         ));
     }
-    tracing::info!(actor_id = actor.account_id, workspace_id = %id, new_owner_id = input.account_id, "workspace.owner.changed");
+    tracing::info!(principal_id = principal.account_id, workspace_id = %id, new_owner_id = input.account_id, "workspace.owner.changed");
     Ok(StatusCode::NO_CONTENT)
 }

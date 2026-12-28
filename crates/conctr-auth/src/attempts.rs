@@ -9,6 +9,7 @@ use std::{
 pub struct LoginAttempts {
     attempts: VecDeque<(Instant, String)>,
 }
+
 impl LoginAttempts {
     /// Reserve one attempt using a monotonic clock.
     pub fn reserve(&mut self, now: Instant, username: &str) -> bool {
@@ -28,6 +29,7 @@ impl LoginAttempts {
         true
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

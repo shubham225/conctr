@@ -45,7 +45,7 @@ pub(crate) fn SettingsPage(id: WorkspaceId, #[props(optional)] people: Option<Pe
         .as_ref()
         .and_then(|result| result.as_ref().ok())
         .map(|data| data.users.len());
-    let nav = use_navigator();
+
     rsx! {
         div { class: "grid flex-1 grid-rows-[auto_1fr] md:grid-cols-[clamp(12rem,17vw,15.5rem)_minmax(0,1fr)] md:grid-rows-1",
             nav { aria_label: "Settings sections", class: "flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-border bg-card px-3 py-3 md:flex-col md:items-stretch md:gap-4 md:border-r md:border-b-0 md:py-5",
@@ -74,12 +74,6 @@ pub(crate) fn SettingsPage(id: WorkspaceId, #[props(optional)] people: Option<Pe
                 } else {
                     WorkspaceSettings { key: "{id}", id, admin }
                 }
-                // } else {
-                //     section { class: "grid max-w-xl gap-3", aria_labelledby: "workspace-settings-heading",
-                //         h1 { id: "workspace-settings-heading", class: "font-heading text-2xl font-semibold", "Choose a workspace" }
-                //         picker::WorkspacePicker { current: None, on_select: move |id| { nav.push(Route::Settings { id }); } }
-                //     }
-                // }
             }
         }
     }

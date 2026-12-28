@@ -1,13 +1,15 @@
 mod directory;
 mod sharing;
 
+use std::sync::Arc;
+
 use super::{Kind, Problem, credentials, installation::Installation, sessions};
 use crate::{
     response::{ApiResponse, PageMeta},
     workspaces::*,
 };
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode},
     routing::get,
@@ -53,13 +55,12 @@ fn forbidden() -> Problem {
 
 pub(super) async fn authorize(
     state: &Installation,
-    headers: &HeaderMap,
+    principal: &SessionPrincipal,
     id: WorkspaceId,
     action: Permission,
-) -> Result<(SessionPrincipal, WorkspaceAccess), Problem> {
-    let actor = sessions::actor(state, headers).await?;
+) -> Result<WorkspaceAccess, Problem> {
     let access = store(state)?
-        .access(id, &actor.account_id)
+        .access(id, &principal.account_id)
         .await
         .map_err(|_| unavailable())?
         .ok_or_else(missing)?;
@@ -69,7 +70,8 @@ pub(super) async fn authorize(
     if !access.allows(action) {
         return Err(forbidden());
     }
-    Ok((actor, access))
+
+    Ok(access)
 }
 
 fn summary((id, name, description, public, can_open, color): WorkspaceRow) -> WorkspaceSummary {
@@ -95,10 +97,9 @@ struct Filters {
 
 async fn list(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Query(filter): Query<Filters>,
 ) -> Result<Json<ApiResponse<Vec<WorkspaceSummary>>>, Problem> {
-    let actor = sessions::actor(&state, &headers).await?;
     if filter.search.chars().count() > 100 || filter.search.contains('\0') {
         return Err(Problem::new(
             Kind::Validation,
@@ -106,7 +107,7 @@ async fn list(
         ));
     }
     let rows = store(&state)?
-        .list(&actor.account_id, filter.after, filter.search.trim())
+        .list(&principal.account_id, filter.after, filter.search.trim())
         .await
         .map_err(|_| unavailable())?;
     let more = rows.len() > 50;
@@ -146,13 +147,12 @@ fn description(value: &str) -> Result<&str, Problem> {
 
 async fn create(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Json(input): Json<CreateWorkspace>,
 ) -> Result<(StatusCode, Json<ApiResponse<WorkspaceSummary>>), Problem> {
-    let actor = sessions::actor(&state, &headers).await?;
     let row = store(&state)?
         .create(
-            &actor.account_id,
+            &principal.account_id,
             name(&input.name)?,
             description(&input.description)?,
             input.public,
@@ -165,15 +165,17 @@ async fn create(
 
 async fn details(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<WorkspaceDetails>>, Problem> {
-    let (_, access) = authorize(&state, &headers, id, Permission::Read).await?;
+    let access = authorize(&state, &principal, id, Permission::Read).await?;
+
     let row = store(&state)?
         .overview(id)
         .await
         .map_err(|_| unavailable())?
         .ok_or_else(missing)?;
+
     Ok(Json(ApiResponse::new(WorkspaceDetails {
         workspace: summary(row),
         permissions: Permission::ALL
@@ -187,11 +189,12 @@ async fn details(
 
 async fn update(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<UpdateWorkspace>,
 ) -> Result<Json<ApiResponse<WorkspaceSummary>>, Problem> {
-    authorize(&state, &headers, id, Permission::Update).await?;
+    authorize(&state, &principal, id, Permission::Update).await?;
+
     let row = store(&state)?
         .update(
             id,
@@ -203,5 +206,6 @@ async fn update(
         .await
         .map_err(|_| unavailable())?
         .ok_or_else(missing)?;
+
     Ok(Json(ApiResponse::new(summary(row))))
 }

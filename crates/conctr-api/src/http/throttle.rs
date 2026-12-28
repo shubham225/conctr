@@ -39,6 +39,7 @@ fn reserve(
             "Too many sign-in attempts. Try again in a minute.",
         )
     };
+
     let permit = acquire_password_worker()?;
     {
         let mut attempts = attempts
@@ -48,5 +49,6 @@ fn reserve(
             return Err(busy());
         }
     }
+
     Ok(permit)
 }

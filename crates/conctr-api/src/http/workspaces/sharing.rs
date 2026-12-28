@@ -2,10 +2,10 @@ use super::*;
 
 pub(super) async fn list(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<CredentialShares>>, Problem> {
-    let (_, access) = authorize(&state, &headers, id, Permission::Read).await?;
+    let access = authorize(&state, &principal, id, Permission::Read).await?;
     let repo = state.credentials.as_deref().ok_or_else(unavailable)?;
     let mut result = CredentialShares {
         incoming: Vec::new(),
@@ -43,16 +43,17 @@ pub(super) async fn list(
                 .collect();
         }
     }
+
     Ok(Json(ApiResponse::new(result)))
 }
 
 pub(super) async fn change(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<CredentialShareChange>,
 ) -> Result<StatusCode, Problem> {
-    let (actor, _) = authorize(&state, &headers, id, Permission::ShareCredentials).await?;
+    let _access = authorize(&state, &principal, id, Permission::ShareCredentials).await?;
     let repo = state.credentials.as_deref().ok_or_else(unavailable)?;
     if input.enabled {
         if id == input.recipient {
@@ -62,7 +63,12 @@ pub(super) async fn change(
             ));
         }
         if !repo
-            .grant_use(id, input.credential_id, input.recipient, &actor.account_id)
+            .grant_use(
+                id,
+                input.credential_id,
+                input.recipient,
+                &principal.account_id,
+            )
             .await
             .map_err(credentials::write_problem)?
         {
@@ -76,7 +82,9 @@ pub(super) async fn change(
             .await
             .map_err(|_| unavailable())?;
     }
-    tracing::info!(actor_id = actor.account_id, workspace_id = %id, recipient_id = %input.recipient,
+
+    tracing::info!(principal_id = principal.account_id, workspace_id = %id, recipient_id = %input.recipient,
         credential_id = %input.credential_id, enabled = input.enabled, "workspace.credential_share.changed");
+
     Ok(StatusCode::NO_CONTENT)
 }

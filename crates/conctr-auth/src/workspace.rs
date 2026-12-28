@@ -124,6 +124,7 @@ impl WorkspaceAuth {
     pub fn renew_session(&self, token: &str) -> Result<RenewedSession, AuthError> {
         let authority = self.session_authority()?;
         let (token, principal) = authority.renew_session(token)?;
+
         Ok(RenewedSession {
             token,
             principal: principal.into(),

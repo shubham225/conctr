@@ -6,17 +6,20 @@ use crate::{
     },
     response::{ApiResponse, PageMeta},
 };
+use axum::Extension;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode},
     routing::{get, put},
 };
+use conctr_auth::SessionPrincipal;
 use conctr_core::{CredentialId, CredentialMaterial, CredentialSummary, credential_name};
 use conctr_core::{Permission, WorkspaceId};
 use conctr_storage::SqlCredentials;
 use serde::Deserialize;
 use std::io;
+use std::sync::Arc;
 
 #[derive(Default, Deserialize)]
 struct ListQuery {
@@ -35,11 +38,11 @@ pub(super) fn router() -> Router<Installation> {
 
 async fn repository<'a>(
     workspace: &'a Installation,
-    headers: &HeaderMap,
+    principal: &SessionPrincipal,
     id: WorkspaceId,
     permission: Permission,
 ) -> Result<&'a SqlCredentials, Problem> {
-    authorize(workspace, headers, id, permission).await?;
+    authorize(workspace, principal, id, permission).await?;
     workspace.credentials.as_deref().ok_or_else(storage_problem)
 }
 
@@ -74,13 +77,13 @@ fn validate<'a>(name: &'a str, material: Option<&CredentialMaterial>) -> Result<
 
 async fn list(
     State(workspace): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(workspace_id): Path<WorkspaceId>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<ApiResponse<Vec<CredentialSummary>>>, Problem> {
     let repository = repository(
         &workspace,
-        &headers,
+        &principal,
         workspace_id,
         Permission::ReadCredentials,
     )
@@ -102,11 +105,11 @@ async fn list(
 
 async fn catalog(
     State(state): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<ApiResponse<Vec<CredentialCatalogEntry>>>, Problem> {
-    let (_, access) = authorize(&state, &headers, id, Permission::Read).await?;
+    let access = authorize(&state, &principal, id, Permission::Read).await?;
     if ![
         Permission::ReadCredentials,
         Permission::UseCredentials,
@@ -167,13 +170,13 @@ fn validate_metadata(description: &str, identifier: &str) -> Result<(), Problem>
 
 async fn create(
     State(workspace): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(workspace_id): Path<WorkspaceId>,
     Json(input): Json<CreateCredential>,
 ) -> Result<(StatusCode, Json<ApiResponse<CredentialSummary>>), Problem> {
     let repository = repository(
         &workspace,
-        &headers,
+        &principal,
         workspace_id,
         Permission::CreateCredentials,
     )
@@ -195,13 +198,13 @@ async fn create(
 
 async fn update(
     State(workspace): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
     Json(input): Json<UpdateCredential>,
 ) -> Result<Json<ApiResponse<CredentialSummary>>, Problem> {
     let repository = repository(
         &workspace,
-        &headers,
+        &principal,
         workspace_id,
         Permission::UpdateCredentials,
     )
@@ -229,12 +232,12 @@ async fn update(
 
 async fn delete(
     State(workspace): State<Installation>,
-    headers: HeaderMap,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
 ) -> Result<StatusCode, Problem> {
     let repository = repository(
         &workspace,
-        &headers,
+        &principal,
         workspace_id,
         Permission::DeleteCredentials,
     )
