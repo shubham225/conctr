@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) async fn list(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<CredentialShares>>, Problem> {
@@ -48,7 +48,7 @@ pub(super) async fn list(
 }
 
 pub(super) async fn change(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<CredentialShareChange>,

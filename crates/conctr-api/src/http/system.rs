@@ -1,8 +1,8 @@
-use super::{Problem, installation::Installation};
+use super::{Problem, installation::ConctrState};
 use crate::{response::ApiResponse, system::SystemDetails};
 use axum::{Json, Router, routing::get};
 
-pub(super) fn router() -> Router<Installation> {
+pub(super) fn router() -> Router<ConctrState> {
     Router::new().route("/details", get(details))
 }
 

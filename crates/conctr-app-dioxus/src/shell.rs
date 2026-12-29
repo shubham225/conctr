@@ -113,8 +113,9 @@ pub(crate) fn Shell() -> Element {
                             tabindex: "-1",
                             class: "min-h-0 flex-1 overflow-y-auto scrollbar-gutter-stable",
                             class: if in_settings { "flex flex-col" } else { "p-[clamp(1rem,2.5vw,2rem)]" },
-                            div { class: if in_settings { "flex w-full flex-1 flex-col" } else { "mx-auto w-full max-w-[100rem]" },
+                            div { class: if in_settings { "flex w-full flex-1 flex-col" } else { "mx-auto w-full max-w-[100rem] h-full" },
                                 if checking { p { role: "status", "Loading…" } }
+                                // TODO: if unavailable Not Found page should have link to switch workplace
                                 else if unavailable { PageNotFound { id } }
                                 else { Outlet::<Route> {} }
                             }

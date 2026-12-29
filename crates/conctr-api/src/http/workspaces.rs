@@ -3,7 +3,7 @@ mod sharing;
 
 use std::sync::Arc;
 
-use super::{Kind, Problem, credentials, installation::Installation, sessions};
+use super::{Kind, Problem, credentials, installation::ConctrState, sessions};
 use crate::{
     response::{ApiResponse, PageMeta},
     workspaces::*,
@@ -20,7 +20,7 @@ use serde::Deserialize;
 
 pub(super) use directory::directory_router;
 
-pub(super) fn router() -> Router<Installation> {
+pub(super) fn router() -> Router<ConctrState> {
     Router::new()
         .route("/", get(list).post(create))
         .route("/{id}", get(details).patch(update))
@@ -34,7 +34,7 @@ pub(super) fn router() -> Router<Installation> {
         .nest("/{id}/credentials", credentials::router())
 }
 
-pub(super) fn store(state: &Installation) -> Result<&SqlWorkspaces, Problem> {
+pub(super) fn store(state: &ConctrState) -> Result<&SqlWorkspaces, Problem> {
     state.workspaces.as_ref().ok_or_else(unavailable)
 }
 
@@ -54,7 +54,7 @@ fn forbidden() -> Problem {
 }
 
 pub(super) async fn authorize(
-    state: &Installation,
+    state: &ConctrState,
     principal: &SessionPrincipal,
     id: WorkspaceId,
     action: Permission,
@@ -96,7 +96,7 @@ struct Filters {
 }
 
 async fn list(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Query(filter): Query<Filters>,
 ) -> Result<Json<ApiResponse<Vec<WorkspaceSummary>>>, Problem> {
@@ -106,10 +106,12 @@ async fn list(
             "Search must be at most 100 characters.",
         ));
     }
+
     let rows = store(&state)?
         .list(&principal.account_id, filter.after, filter.search.trim())
         .await
         .map_err(|_| unavailable())?;
+
     let more = rows.len() > 50;
     let mut response = ApiResponse::new(rows.into_iter().take(50).map(summary).collect::<Vec<_>>());
     response.meta.page = Some(PageMeta {
@@ -146,7 +148,7 @@ fn description(value: &str) -> Result<&str, Problem> {
 }
 
 async fn create(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Json(input): Json<CreateWorkspace>,
 ) -> Result<(StatusCode, Json<ApiResponse<WorkspaceSummary>>), Problem> {
@@ -164,7 +166,7 @@ async fn create(
 }
 
 async fn details(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<WorkspaceDetails>>, Problem> {
@@ -188,7 +190,7 @@ async fn details(
 }
 
 async fn update(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<UpdateWorkspace>,

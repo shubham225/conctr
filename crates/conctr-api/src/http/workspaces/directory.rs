@@ -2,7 +2,7 @@ use super::*;
 use conctr_auth::{Role, local_accounts::SetupError};
 use uuid::Uuid;
 
-pub(in crate::http) fn directory_router() -> Router<Installation> {
+pub(in crate::http) fn directory_router() -> Router<ConctrState> {
     Router::new()
         .route("/users", get(users).post(create_user))
         .route("/teams", get(teams).post(create_team))
@@ -10,7 +10,7 @@ pub(in crate::http) fn directory_router() -> Router<Installation> {
         .layer(DefaultBodyLimit::max(16 * 1024))
 }
 
-async fn admin(state: &Installation, headers: &HeaderMap) -> Result<SessionPrincipal, Problem> {
+async fn admin(state: &ConctrState, headers: &HeaderMap) -> Result<SessionPrincipal, Problem> {
     let principal = sessions::principal(state, headers).await?;
 
     if principal.role != Role::Admin {
@@ -39,7 +39,7 @@ fn account((id, name, installation_admin): (String, String, bool)) -> DirectoryE
 }
 
 async fn users(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Vec<DirectoryEntry>>>, Problem> {
     admin(&state, &headers).await?;
@@ -50,7 +50,7 @@ async fn users(
 }
 
 async fn create_user(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     headers: HeaderMap,
     Json(input): Json<CreateUser>,
 ) -> Result<(StatusCode, Json<ApiResponse<DirectoryEntry>>), Problem> {
@@ -85,7 +85,7 @@ async fn create_user(
 }
 
 async fn teams(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Vec<DirectoryEntry>>>, Problem> {
     admin(&state, &headers).await?;
@@ -96,7 +96,7 @@ async fn teams(
 }
 
 async fn create_team(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     headers: HeaderMap,
     Json(input): Json<CreateTeam>,
 ) -> Result<(StatusCode, Json<ApiResponse<DirectoryEntry>>), Problem> {
@@ -109,7 +109,7 @@ async fn create_team(
 }
 
 async fn members(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     headers: HeaderMap,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ApiResponse<Vec<String>>>, Problem> {
@@ -123,7 +123,7 @@ async fn members(
 }
 
 async fn member(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     headers: HeaderMap,
     Path(id): Path<Uuid>,
     Json(input): Json<TeamMembership>,
@@ -138,7 +138,7 @@ async fn member(
 }
 
 pub(super) async fn access(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<AccessDirectory>>, Problem> {
@@ -180,7 +180,7 @@ pub(super) async fn access(
 }
 
 pub(super) async fn grant(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<GrantChange>,
@@ -222,7 +222,7 @@ pub(super) async fn grant(
 }
 
 pub(super) async fn transfer(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Json(input): Json<TransferOwnership>,

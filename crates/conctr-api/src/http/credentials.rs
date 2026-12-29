@@ -1,5 +1,5 @@
 use super::workspaces::authorize;
-use super::{Kind, Problem, installation::Installation};
+use super::{Kind, Problem, installation::ConctrState};
 use crate::{
     credentials::{
         CreateCredential, CredentialCatalogEntry, CredentialRecipient, UpdateCredential,
@@ -28,7 +28,7 @@ struct ListQuery {
     search: String,
 }
 
-pub(super) fn router() -> Router<Installation> {
+pub(super) fn router() -> Router<ConctrState> {
     Router::new()
         .route("/", get(list).post(create))
         .route("/catalog", get(catalog))
@@ -37,7 +37,7 @@ pub(super) fn router() -> Router<Installation> {
 }
 
 async fn repository<'a>(
-    workspace: &'a Installation,
+    workspace: &'a ConctrState,
     principal: &SessionPrincipal,
     id: WorkspaceId,
     permission: Permission,
@@ -76,7 +76,7 @@ fn validate<'a>(name: &'a str, material: Option<&CredentialMaterial>) -> Result<
 }
 
 async fn list(
-    State(workspace): State<Installation>,
+    State(workspace): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(workspace_id): Path<WorkspaceId>,
     Query(query): Query<ListQuery>,
@@ -104,7 +104,7 @@ async fn list(
 }
 
 async fn catalog(
-    State(state): State<Installation>,
+    State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(id): Path<WorkspaceId>,
     Query(query): Query<ListQuery>,
@@ -169,7 +169,7 @@ fn validate_metadata(description: &str, identifier: &str) -> Result<(), Problem>
 }
 
 async fn create(
-    State(workspace): State<Installation>,
+    State(workspace): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(workspace_id): Path<WorkspaceId>,
     Json(input): Json<CreateCredential>,
@@ -197,7 +197,7 @@ async fn create(
 }
 
 async fn update(
-    State(workspace): State<Installation>,
+    State(workspace): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
     Json(input): Json<UpdateCredential>,
@@ -231,7 +231,7 @@ async fn update(
 }
 
 async fn delete(
-    State(workspace): State<Installation>,
+    State(workspace): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
 ) -> Result<StatusCode, Problem> {

@@ -11,7 +11,8 @@ fn main() -> Result<(), String> {
 
 #[cfg(all(feature = "desktop", not(feature = "server")))]
 fn main() -> Result<(), String> {
-    let logging = conctr_config::load_logging().map_err(|err| err.to_string())?;
+    let mut logging = conctr_config::load_logging().map_err(|err| err.to_string())?;
+    logging.directory = logging.directory.join("desktop");
     let _logging_guard = conctr_observability::init(&logging).map_err(|err| err.to_string())?;
     conctr_app_dioxus::configure_native_api()?;
 

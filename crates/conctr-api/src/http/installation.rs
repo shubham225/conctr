@@ -3,14 +3,14 @@ use conctr_config::WorkspaceConfig;
 use std::sync::Arc;
 
 #[derive(Clone, Default)]
-pub(super) struct Installation {
+pub(super) struct ConctrState {
     auth: Option<Arc<WorkspaceAuth>>,
     pub(super) workspaces: Option<conctr_storage::SqlWorkspaces>,
     pub(super) credentials: Option<Arc<conctr_storage::SqlCredentials>>,
     pub(super) public_origin: Option<String>,
 }
 
-impl Installation {
+impl ConctrState {
     pub(super) fn open(settings: &WorkspaceConfig) -> Result<Self, String> {
         let directory = LocalAccounts::handoff_directory()
             .map_err(|_| "Cannot resolve the private password handoff directory")?;
@@ -90,7 +90,7 @@ mod tests {
             panic!("a provisioned account must receive a session");
         };
         let original_cookie = format!("__Host-conctr-session={token}");
-        let router = super::super::routes(Installation {
+        let router = super::super::routes(ConctrState {
             auth: Some(Arc::new(auth)),
             workspaces: None,
             credentials: None,
@@ -149,7 +149,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let accounts =
             LocalAccounts::with_store(directory.path().into(), Box::new(TestStore(None))).unwrap();
-        let router = super::super::routes(Installation {
+        let router = super::super::routes(ConctrState {
             auth: Some(Arc::new(WorkspaceAuth::new(accounts))),
             workspaces: None,
             credentials: None,

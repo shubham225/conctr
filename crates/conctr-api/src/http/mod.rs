@@ -16,14 +16,14 @@ use axum::{
     middleware::{self, Next},
     response::{IntoResponse, Response},
 };
-use installation::Installation;
+use installation::ConctrState;
 use problem::{Kind, Problem};
 use tracing::Instrument;
 
 /// Build an unconfigured management router for contract checks without a database.
 /// Requests that require workspace storage return service unavailable.
 pub fn router() -> Router {
-    routes(Installation::default())
+    routes(ConctrState::default())
 }
 
 /// Prepare the workspace and mount management endpoints under the shared API prefix.
@@ -33,10 +33,10 @@ pub fn router() -> Router {
 /// Returns a startup error when workspace storage or accounts cannot be prepared.
 #[tracing::instrument(skip_all, level = "debug")]
 pub fn initialize(settings: &conctr_config::WorkspaceConfig) -> Result<Router, String> {
-    Ok(routes(Installation::open(settings)?))
+    Ok(routes(ConctrState::open(settings)?))
 }
 
-fn routes(workspace: Installation) -> Router {
+fn routes(workspace: ConctrState) -> Router {
     let protected = Router::new()
         .nest("/system", system::router())
         .nest("/workspaces", workspaces::router())
@@ -60,7 +60,7 @@ fn routes(workspace: Installation) -> Router {
 }
 
 async fn handle_request(
-    State(workspace): State<Installation>,
+    State(workspace): State<ConctrState>,
     req: Request,
     next: Next,
 ) -> Response {
@@ -153,9 +153,9 @@ async fn handle_request(
     response
 }
 
-// Authentication middleware
+// Authentication middleware - adds principal extension
 async fn require_session(
-    State(workspace): State<Installation>,
+    State(workspace): State<ConctrState>,
     mut req: Request,
     next: Next,
 ) -> Result<Response, Problem> {

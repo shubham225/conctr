@@ -1,6 +1,6 @@
 use super::{
     Kind, Problem,
-    installation::Installation,
+    installation::ConctrState,
     request::{cookie, token},
     throttle,
 };
@@ -21,20 +21,20 @@ use conctr_auth::{
 };
 
 pub(super) async fn principal(
-    workspace: &Installation,
+    conctr: &ConctrState,
     headers: &HeaderMap,
 ) -> Result<SessionPrincipal, Problem> {
     let token = token(headers).ok_or(AuthError::InvalidSession)?;
-    Ok(with_session(workspace, token, WorkspaceAuth::session_principal).await?)
+    Ok(with_session(conctr, token, WorkspaceAuth::session_principal).await?)
 }
 
 // Session reads can wait for a password change holding the authority write lock.
 async fn with_session<T: Send + 'static>(
-    workspace: &Installation,
+    conctr: &ConctrState,
     token: &str,
     operation: impl FnOnce(&WorkspaceAuth, &str) -> Result<T, AuthError> + Send + 'static,
 ) -> Result<T, AuthError> {
-    let auth = workspace.auth()?.clone();
+    let auth = conctr.auth()?.clone();
     let token = token.to_owned();
 
     super::run_blocking(move || operation(&auth, &token))
@@ -44,18 +44,18 @@ async fn with_session<T: Send + 'static>(
 
 #[tracing::instrument(skip_all, level = "debug")]
 async fn login(
-    State(workspace): State<Installation>,
+    State(conctr): State<ConctrState>,
     Json(input): Json<Login>,
 ) -> Result<Response, Problem> {
     if input.username.len() > 128 {
         return Err(AuthError::InvalidCredentials.into());
     }
-    let workspace = workspace.auth()?.clone();
+    let conctr_auth = conctr.auth()?.clone();
     let permit = throttle::acquire(&input.username)?;
 
     let outcome = super::run_blocking(move || {
         let _permit = permit;
-        workspace.login(&input.username, &input.password)
+        conctr_auth.login(&input.username, &input.password)
     })
     .await
     .map_err(|_| AuthError::Unavailable)??;
@@ -74,18 +74,18 @@ async fn login(
 
 #[tracing::instrument(skip_all, level = "debug")]
 async fn first_password(
-    State(workspace): State<Installation>,
+    State(conctr): State<ConctrState>,
     Json(input): Json<FirstPassword>,
 ) -> Result<Response, Problem> {
     if input.username.len() > 128 {
         return Err(AuthError::InvalidCredentials.into());
     }
-    let workspace = workspace.auth()?.clone();
+    let conctr = conctr.auth()?.clone();
     let permit = throttle::acquire(&input.username)?;
 
     let token = super::run_blocking(move || {
         let _permit = permit;
-        workspace.set_password(&input.username, &input.temporary, &input.password)
+        conctr.set_password(&input.username, &input.temporary, &input.password)
     })
     .await
     .map_err(|_| AuthError::Unavailable)?
@@ -103,11 +103,11 @@ async fn first_password(
 }
 
 async fn current(
-    State(workspace): State<Installation>,
+    State(conctr): State<ConctrState>,
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Option<SessionInfo>>>, Problem> {
     let info = if let Some(token) = token(&headers) {
-        match with_session(&workspace, token, WorkspaceAuth::session_principal).await {
+        match with_session(&conctr, token, WorkspaceAuth::session_principal).await {
             Ok(p) => Some(SessionInfo {
                 installation_admin: p.role == conctr_auth::Role::Admin,
                 username: p.username,
@@ -123,12 +123,9 @@ async fn current(
     Ok(Json(ApiResponse::new(info)))
 }
 
-async fn renew(
-    State(workspace): State<Installation>,
-    headers: HeaderMap,
-) -> Result<Response, Problem> {
+async fn renew(State(conctr): State<ConctrState>, headers: HeaderMap) -> Result<Response, Problem> {
     let token = token(&headers).ok_or(AuthError::InvalidSession)?;
-    let renewed = with_session(&workspace, token, WorkspaceAuth::renew_session).await?;
+    let renewed = with_session(&conctr, token, WorkspaceAuth::renew_session).await?;
     let remaining_seconds = renewed.principal.remaining_seconds;
 
     Ok((
@@ -146,11 +143,11 @@ async fn renew(
 }
 
 async fn logout(
-    State(workspace): State<Installation>,
+    State(conctr): State<ConctrState>,
     headers: HeaderMap,
 ) -> Result<Response, Problem> {
     if let Some(token) = token(&headers) {
-        match with_session(&workspace, token, WorkspaceAuth::logout).await {
+        match with_session(&conctr, token, WorkspaceAuth::logout).await {
             Ok(()) | Err(AuthError::InvalidSession) => {}
             Err(e) => return Err(e.into()),
         }
@@ -165,16 +162,16 @@ async fn logout(
 
 #[tracing::instrument(skip_all, level = "debug")]
 async fn forgot_password(
-    State(workspace): State<Installation>,
+    State(conctr): State<ConctrState>,
     Json(input): Json<crate::session::RecoveryRequest>,
 ) -> Result<StatusCode, Problem> {
     if input.username.len() <= 128 {
-        let workspace = workspace.auth()?.clone();
+        let conctr = conctr.auth()?.clone();
         let permit = throttle::acquire_recovery(&input.username)?;
 
         super::run_blocking(move || {
             let _permit = permit;
-            if let Some(path) = workspace.request_recovery(&input.username)? {
+            if let Some(path) = conctr.request_recovery(&input.username)? {
                 use std::io::Write;
                 // Operators need the path even when informational logs are disabled.
                 if let Err(error) = writeln!(
@@ -195,7 +192,7 @@ async fn forgot_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub(super) fn router() -> axum::Router<Installation> {
+pub(super) fn router() -> axum::Router<ConctrState> {
     use axum::routing::post;
     axum::Router::new()
         .route("/login", post(login))
