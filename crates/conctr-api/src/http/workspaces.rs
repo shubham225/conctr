@@ -3,7 +3,7 @@ mod sharing;
 
 use std::sync::Arc;
 
-use super::{Kind, Problem, credentials, installation::ConctrState, sessions};
+use super::{Kind, Problem, credentials, sessions, state::ConctrState};
 use crate::{
     response::{ApiResponse, PageMeta},
     workspaces::*,
@@ -15,7 +15,7 @@ use axum::{
     routing::get,
 };
 use conctr_auth::SessionPrincipal;
-use conctr_storage::{SqlWorkspaces, WorkspaceAccess, WorkspaceRow};
+use conctr_storage::{WorkspaceAccess, WorkspaceRow, WorkspacesRepository};
 use serde::Deserialize;
 
 pub(super) use directory::directory_router;
@@ -34,8 +34,8 @@ pub(super) fn router() -> Router<ConctrState> {
         .nest("/{id}/credentials", credentials::router())
 }
 
-pub(super) fn store(state: &ConctrState) -> Result<&SqlWorkspaces, Problem> {
-    state.workspaces.as_ref().ok_or_else(unavailable)
+pub(super) fn store(state: &ConctrState) -> Result<&WorkspacesRepository, Problem> {
+    Ok(&state.storage()?.workspaces)
 }
 
 pub(super) fn unavailable() -> Problem {

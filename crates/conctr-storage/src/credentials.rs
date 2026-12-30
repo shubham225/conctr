@@ -12,7 +12,7 @@ use seal::Seal;
 pub use sharing::ShareRow;
 
 /// PostgreSQL repository for target credentials, sharing the workspace pool.
-pub struct SqlCredentials {
+pub struct CredentialsRepository {
     db: Database,
     seal: Seal,
 }
@@ -45,7 +45,7 @@ fn summary(
     })
 }
 
-impl SqlCredentials {
+impl CredentialsRepository {
     /// Open the repository with a protected key outside PostgreSQL.
     /// An empty catalog can create its first key at the supplied path.
     pub fn open(db: Database, key: &Path) -> io::Result<Self> {

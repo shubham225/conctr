@@ -1,4 +1,4 @@
-use super::{SqlCredentials, names, storage_error, summary};
+use super::{CredentialsRepository, names, storage_error, summary};
 use conctr_core::{CredentialId, CredentialSummary, Permission, WorkspaceId};
 use std::io;
 use uuid::Uuid;
@@ -6,7 +6,7 @@ use uuid::Uuid;
 /// Credential metadata and the identities and names of its source and recipient.
 pub type ShareRow = (CredentialSummary, WorkspaceId, String, WorkspaceId, String);
 
-impl SqlCredentials {
+impl CredentialsRepository {
     /// Return share metadata relative to the given workspace.
     pub async fn shares(
         &self,

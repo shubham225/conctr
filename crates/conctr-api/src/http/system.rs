@@ -1,4 +1,4 @@
-use super::{Problem, installation::ConctrState};
+use super::{Problem, state::ConctrState};
 use crate::{response::ApiResponse, system::SystemDetails};
 use axum::{Json, Router, routing::get};
 

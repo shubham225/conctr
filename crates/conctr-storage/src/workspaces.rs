@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 /// PostgreSQL workspace and access repository.
 #[derive(Clone)]
-pub struct SqlWorkspaces(Database);
+pub struct WorkspacesRepository(Database);
 
 /// Access facts for one workspace and account.
 pub struct WorkspaceAccess {
@@ -41,7 +41,7 @@ fn unavailable(_: sqlx::Error) -> io::Error {
     io::Error::other("Cannot access workspace storage")
 }
 
-impl SqlWorkspaces {
+impl WorkspacesRepository {
     /// Use the installation database.
     pub fn new(database: Database) -> Self {
         Self(database)

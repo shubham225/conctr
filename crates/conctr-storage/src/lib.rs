@@ -6,7 +6,7 @@ pub use accounts::SqlAccounts;
 pub use database::Database;
 
 mod credentials;
-pub use credentials::{CatalogRow, ShareRow, SqlCredentials};
+pub use credentials::{CatalogRow, CredentialsRepository, ShareRow};
 
 mod workspaces;
-pub use workspaces::{SqlWorkspaces, WorkspaceAccess, WorkspaceRow};
+pub use workspaces::{WorkspacesRepository, WorkspaceAccess, WorkspaceRow};

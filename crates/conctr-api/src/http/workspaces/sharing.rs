@@ -6,7 +6,7 @@ pub(super) async fn list(
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<CredentialShares>>, Problem> {
     let access = authorize(&state, &principal, id, Permission::Read).await?;
-    let repo = state.credentials.as_deref().ok_or_else(unavailable)?;
+    let repo = state.storage()?.credentials.as_ref();
     let mut result = CredentialShares {
         incoming: Vec::new(),
         outgoing: Vec::new(),
@@ -54,7 +54,7 @@ pub(super) async fn change(
     Json(input): Json<CredentialShareChange>,
 ) -> Result<StatusCode, Problem> {
     let _access = authorize(&state, &principal, id, Permission::ShareCredentials).await?;
-    let repo = state.credentials.as_deref().ok_or_else(unavailable)?;
+    let repo = state.storage()?.credentials.as_ref();
     if input.enabled {
         if id == input.recipient {
             return Err(Problem::new(

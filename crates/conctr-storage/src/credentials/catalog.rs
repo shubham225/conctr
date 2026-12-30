@@ -1,4 +1,4 @@
-use super::{SqlCredentials, storage_error, summary};
+use super::{CredentialsRepository, storage_error, summary};
 use conctr_core::{CredentialId, CredentialSummary, Permission, WorkspaceId};
 use std::io;
 use uuid::Uuid;
@@ -15,7 +15,7 @@ pub struct CatalogRow {
     pub shared_with: Vec<(WorkspaceId, String)>,
 }
 
-impl SqlCredentials {
+impl CredentialsRepository {
     /// Search and paginate owned and shared credentials in one catalog.
     pub async fn catalog(
         &self,

@@ -54,7 +54,7 @@ fn first_login_recovery_and_restart(url: &str) {
 #[ignore = "requires DATABASE_URL for a disposable PostgreSQL instance"]
 async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
     use conctr_core::CredentialMaterial;
-    use conctr_storage::{SqlCredentials, SqlWorkspaces};
+    use conctr_storage::{CredentialsRepository, WorkspacesRepository};
 
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("credentials.key");
@@ -68,7 +68,7 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
         .first_password(&invitation, "test administrator password")
         .unwrap();
     let actor = auth.session_principal(&session).unwrap().account_id;
-    let spaces = SqlWorkspaces::new(db.clone());
+    let spaces = WorkspacesRepository::new(db.clone());
     let source = spaces
         .create(
             &actor,
@@ -93,7 +93,7 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
         .unwrap()
         .0
         .into();
-    let repository = SqlCredentials::open(db.clone(), &path).unwrap();
+    let repository = CredentialsRepository::open(db.clone(), &path).unwrap();
     let material = CredentialMaterial::Bearer {
         token: String::from("test-token-value").into(),
     };
@@ -114,8 +114,8 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
     );
     drop(repository);
 
-    assert!(SqlCredentials::open(db.clone(), &directory.path().join("wrong.key")).is_err());
-    let repository = SqlCredentials::open(db, &path).unwrap();
+    assert!(CredentialsRepository::open(db.clone(), &directory.path().join("wrong.key")).is_err());
+    let repository = CredentialsRepository::open(db, &path).unwrap();
     assert!(
         repository
             .material(consumer, source, entry.id)

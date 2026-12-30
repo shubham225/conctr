@@ -1,9 +1,9 @@
-use super::{SqlWorkspaces, unavailable};
+use super::{WorkspacesRepository, unavailable};
 use conctr_core::{Permission, WorkspaceId};
 use std::io;
 use uuid::Uuid;
 
-impl SqlWorkspaces {
+impl WorkspacesRepository {
     /// List local accounts and their installation administrator status.
     pub async fn users(&self) -> io::Result<Vec<(String, String, bool)>> {
         sqlx::query_as("SELECT id, username, role = 'admin' FROM conctr_accounts ORDER BY username")

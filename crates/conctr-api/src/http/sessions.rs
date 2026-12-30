@@ -1,7 +1,7 @@
 use super::{
     Kind, Problem,
-    installation::ConctrState,
     request::{cookie, token},
+    state::ConctrState,
     throttle,
 };
 use crate::session::{FirstPassword, Login};
@@ -50,6 +50,7 @@ async fn login(
     if input.username.len() > 128 {
         return Err(AuthError::InvalidCredentials.into());
     }
+
     let conctr_auth = conctr.auth()?.clone();
     let permit = throttle::acquire(&input.username)?;
 

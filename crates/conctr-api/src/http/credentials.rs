@@ -1,5 +1,5 @@
 use super::workspaces::authorize;
-use super::{Kind, Problem, installation::ConctrState};
+use super::{Kind, Problem, state::ConctrState};
 use crate::{
     credentials::{
         CreateCredential, CredentialCatalogEntry, CredentialRecipient, UpdateCredential,
@@ -10,13 +10,13 @@ use axum::Extension;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
-    http::{HeaderMap, StatusCode},
+    http::StatusCode,
     routing::{get, put},
 };
 use conctr_auth::SessionPrincipal;
 use conctr_core::{CredentialId, CredentialMaterial, CredentialSummary, credential_name};
 use conctr_core::{Permission, WorkspaceId};
-use conctr_storage::SqlCredentials;
+use conctr_storage::CredentialsRepository;
 use serde::Deserialize;
 use std::io;
 use std::sync::Arc;
@@ -37,13 +37,13 @@ pub(super) fn router() -> Router<ConctrState> {
 }
 
 async fn repository<'a>(
-    workspace: &'a ConctrState,
+    conctr: &'a ConctrState,
     principal: &SessionPrincipal,
     id: WorkspaceId,
     permission: Permission,
-) -> Result<&'a SqlCredentials, Problem> {
-    authorize(workspace, principal, id, permission).await?;
-    workspace.credentials.as_deref().ok_or_else(storage_problem)
+) -> Result<&'a CredentialsRepository, Problem> {
+    authorize(conctr, principal, id, permission).await?;
+    Ok(&conctr.storage()?.credentials.as_ref())
 }
 
 fn storage_problem() -> Problem {
@@ -76,13 +76,13 @@ fn validate<'a>(name: &'a str, material: Option<&CredentialMaterial>) -> Result<
 }
 
 async fn list(
-    State(workspace): State<ConctrState>,
+    State(conctr): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(workspace_id): Path<WorkspaceId>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<ApiResponse<Vec<CredentialSummary>>>, Problem> {
     let repository = repository(
-        &workspace,
+        &conctr,
         &principal,
         workspace_id,
         Permission::ReadCredentials,
@@ -126,7 +126,7 @@ async fn catalog(
     if query.search.len() > 400 {
         return Err(Problem::new(Kind::Validation, "Search is too long."));
     }
-    let repository = state.credentials.as_deref().ok_or_else(storage_problem)?;
+    let repository = state.storage()?.credentials.as_ref();
     let (items, next) = repository
         .catalog(id, query.after, query.search.trim(), |permission| {
             access.allows(permission)
@@ -169,13 +169,13 @@ fn validate_metadata(description: &str, identifier: &str) -> Result<(), Problem>
 }
 
 async fn create(
-    State(workspace): State<ConctrState>,
+    State(conctr): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path(workspace_id): Path<WorkspaceId>,
     Json(input): Json<CreateCredential>,
 ) -> Result<(StatusCode, Json<ApiResponse<CredentialSummary>>), Problem> {
     let repository = repository(
-        &workspace,
+        &conctr,
         &principal,
         workspace_id,
         Permission::CreateCredentials,
@@ -197,13 +197,13 @@ async fn create(
 }
 
 async fn update(
-    State(workspace): State<ConctrState>,
+    State(conctr): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
     Json(input): Json<UpdateCredential>,
 ) -> Result<Json<ApiResponse<CredentialSummary>>, Problem> {
     let repository = repository(
-        &workspace,
+        &conctr,
         &principal,
         workspace_id,
         Permission::UpdateCredentials,
@@ -231,12 +231,12 @@ async fn update(
 }
 
 async fn delete(
-    State(workspace): State<ConctrState>,
+    State(conctr): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Path((workspace_id, id)): Path<(WorkspaceId, CredentialId)>,
 ) -> Result<StatusCode, Problem> {
     let repository = repository(
-        &workspace,
+        &conctr,
         &principal,
         workspace_id,
         Permission::DeleteCredentials,

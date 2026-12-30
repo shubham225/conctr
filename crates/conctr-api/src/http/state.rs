@@ -1,22 +1,40 @@
 use conctr_auth::{AuthError, WorkspaceAuth, local_accounts::LocalAccounts};
 use conctr_config::WorkspaceConfig;
-use std::sync::Arc;
+use conctr_storage::{Database, SqlAccounts};
+use std::{path::Path, sync::Arc};
+
+use crate::http::{Kind, Problem};
 
 #[derive(Clone, Default)]
 pub(super) struct ConctrState {
     auth: Option<Arc<WorkspaceAuth>>,
-    pub(super) workspaces: Option<conctr_storage::SqlWorkspaces>,
-    pub(super) credentials: Option<Arc<conctr_storage::SqlCredentials>>,
+    pub(super) storage: Option<Storage>,
     pub(super) public_origin: Option<String>,
+}
+
+#[derive(Clone)]
+pub(super) struct Storage {
+    pub(super) workspaces: conctr_storage::WorkspacesRepository,
+    pub(super) credentials: Arc<conctr_storage::CredentialsRepository>,
+}
+
+impl Storage {
+    fn open(database: Database, key_path: &Path) -> Result<Self, String> {
+        let credentials = conctr_storage::CredentialsRepository::open(database.clone(), key_path)
+            .map_err(|e| format!("Cannot open the credential store. Verify the private credentials.key file and database access: {e}"))?;
+        Ok(Self {
+            workspaces: conctr_storage::WorkspacesRepository::new(database),
+            credentials: Arc::new(credentials),
+        })
+    }
 }
 
 impl ConctrState {
     pub(super) fn open(settings: &WorkspaceConfig) -> Result<Self, String> {
         let directory = LocalAccounts::handoff_directory()
             .map_err(|_| "Cannot resolve the private password handoff directory")?;
-        let database = conctr_storage::Database::connect(settings.database_url())
-            .map_err(|err| err.to_string())?;
-        let store = conctr_storage::SqlAccounts::new(database.clone());
+        let database = Database::connect(settings.database_url()).map_err(|err| err.to_string())?;
+        let store = SqlAccounts::new(database.clone());
         let credential_key = directory.join("credentials.key");
         let accounts = LocalAccounts::with_store(directory, Box::new(store))
             .map_err(|_| "Cannot prepare workspace accounts or the first-login invitation")?;
@@ -28,18 +46,24 @@ impl ConctrState {
                 path.display()
             );
         }
-        let credentials = conctr_storage::SqlCredentials::open(database.clone(), &credential_key)
-            .map_err(|_| "Cannot open the credential store. Verify the private credentials.key file and database access.")?;
+
+        let storage = Storage::open(database.clone(), &credential_key)?;
+
         Ok(Self {
             auth: Some(Arc::new(auth)),
-            workspaces: Some(conctr_storage::SqlWorkspaces::new(database)),
-            credentials: Some(Arc::new(credentials)),
+            storage: Some(storage),
             public_origin: settings.public_origin.clone(),
         })
     }
 
     pub(super) fn auth(&self) -> Result<&Arc<WorkspaceAuth>, AuthError> {
         self.auth.as_ref().ok_or(AuthError::Unavailable)
+    }
+
+    pub(super) fn storage(&self) -> Result<&Storage, Problem> {
+        self.storage
+            .as_ref()
+            .ok_or_else(|| Problem::new(Kind::Unavailable, "Storage is unavailable."))
     }
 }
 
@@ -92,8 +116,7 @@ mod tests {
         let original_cookie = format!("__Host-conctr-session={token}");
         let router = super::super::routes(ConctrState {
             auth: Some(Arc::new(auth)),
-            workspaces: None,
-            credentials: None,
+            storage: None,
             public_origin: None,
         });
         let request = |path, cookie: &str| {
@@ -151,8 +174,7 @@ mod tests {
             LocalAccounts::with_store(directory.path().into(), Box::new(TestStore(None))).unwrap();
         let router = super::super::routes(ConctrState {
             auth: Some(Arc::new(WorkspaceAuth::new(accounts))),
-            workspaces: None,
-            credentials: None,
+            storage: None,
             public_origin: None,
         });
         let request = |path| {

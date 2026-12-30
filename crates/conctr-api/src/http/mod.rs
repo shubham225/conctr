@@ -1,9 +1,9 @@
 //! Mountable management API. All routes run the same origin and correlation checks.
 mod credentials;
-mod installation;
 mod problem;
 mod request;
 mod sessions;
+mod state;
 mod system;
 mod throttle;
 mod workspaces;
@@ -16,8 +16,8 @@ use axum::{
     middleware::{self, Next},
     response::{IntoResponse, Response},
 };
-use installation::ConctrState;
 use problem::{Kind, Problem};
+use state::ConctrState;
 use tracing::Instrument;
 
 /// Build an unconfigured management router for contract checks without a database.

@@ -1,4 +1,4 @@
-use super::{SqlCredentials, storage_error};
+use super::{CredentialsRepository, storage_error};
 use conctr_core::{CredentialId, WorkspaceId};
 use sqlx::{PgConnection, Postgres, Transaction};
 use std::io;
@@ -7,7 +7,7 @@ use uuid::Uuid;
 // Owned credentials and incoming shares occupy the same workspace namespace.
 const CREDENTIAL_NAMES_LOCK: i64 = 0x434f_4e43_5452_0001;
 
-impl SqlCredentials {
+impl CredentialsRepository {
     pub(super) async fn name_transaction(&self) -> io::Result<Transaction<'_, Postgres>> {
         let mut transaction = self.db.pool.begin().await.map_err(storage_error)?;
         // Each collision check must see writes committed by the previous lock holder.
