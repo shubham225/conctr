@@ -60,11 +60,13 @@ async fn create_user(
         .ok_or_else(forbidden)?
         .to_owned();
     let username = name(&input.username)?.to_owned();
+    let avatar_url = input.avatar_url.to_owned();
+    let display_name = input.display_name.to_owned();
     let handle = username.clone();
     let permit = super::super::throttle::acquire_password_worker()?;
     let id = super::super::run_blocking(move || {
         let _permit = permit;
-        auth.create_member(&token, handle, &input.password)
+        auth.create_member(&token, handle, &input.password, avatar_url, display_name)
     })
     .await
     .map_err(|_| unavailable())?

@@ -294,8 +294,14 @@ impl Authority {
 mod tests {
     use super::*;
     fn authority() -> Authority {
-        let account =
-            Account::new("operator".into(), Role::Member, "temporary test password").unwrap();
+        let account = Account::new(
+            "operator".into(),
+            Role::Member,
+            "temporary test password",
+            None,
+            "Operator".into(),
+        )
+        .unwrap();
         Authority::from_accounts(vec![account]).unwrap()
     }
 
@@ -306,6 +312,9 @@ mod tests {
             username: "private-account-name".into(),
             role: Role::Admin,
             password_hash: "$argon2id$unsupported-fixture".into(),
+            avatar_url: None,
+            display_name: "Private Account".into(),
+            active: true,
         };
         let Err(message) = Authority::from_accounts(vec![account]) else {
             panic!("unsupported password hash must prevent session startup");

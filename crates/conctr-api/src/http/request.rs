@@ -1,5 +1,7 @@
 use axum::http::{self, HeaderMap, HeaderValue, header};
+
 const COOKIE: &str = "__Host-conctr-session";
+
 // A configured public origin always takes precedence. For an unconfigured
 // local launcher, allow loopback origins only. dx may proxy to a different
 // loopback port, so browsers' same-origin Fetch Metadata matters here.
@@ -39,6 +41,7 @@ fn origin_allowed(
                 .get("sec-fetch-site")
                 .is_some_and(|v| v == "same-origin"))
 }
+
 pub(super) fn allowed(headers: &HeaderMap, configured: Option<&str>) -> bool {
     headers
         .get("x-request-client")
@@ -50,6 +53,7 @@ pub(super) fn allowed(headers: &HeaderMap, configured: Option<&str>) -> bool {
             .get(header::ORIGIN)
             .is_none_or(|origin| origin_allowed(headers, origin, configured))
 }
+
 pub(super) fn token(headers: &HeaderMap) -> Option<&str> {
     headers
         .get_all(header::COOKIE)
@@ -60,9 +64,11 @@ pub(super) fn token(headers: &HeaderMap) -> Option<&str> {
         .find(|(name, _)| *name == COOKIE)
         .map(|(_, value)| value)
 }
+
 pub(super) fn cookie(value: &str, seconds: u64) -> String {
     format!("{COOKIE}={value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age={seconds}")
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -106,7 +106,14 @@ mod tests {
     async fn activity_renews_the_cookie_and_logout_revokes_the_session() {
         let directory = tempfile::tempdir().unwrap();
         let password = "workspace test password";
-        let account = Account::new("operator".into(), Role::Member, password).unwrap();
+        let account = Account::new(
+            "operator".into(),
+            Role::Member,
+            password,
+            None,
+            "Operator".into(),
+        )
+        .unwrap();
         let store = TestStore(Some(account));
         let accounts = LocalAccounts::with_store(directory.path().into(), Box::new(store)).unwrap();
         let auth = WorkspaceAuth::new(accounts);

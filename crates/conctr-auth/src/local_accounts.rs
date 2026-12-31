@@ -105,8 +105,16 @@ impl LocalAccounts {
         if password == temporary {
             return Err(SetupError::Invalid("Choose a different password."));
         }
-        let account =
-            Account::new("admin".into(), Role::Admin, password).map_err(SetupError::Invalid)?;
+        let account = Account::new(
+            "admin".into(),
+            Role::Admin,
+            password,
+            Some(
+                "https://api.dicebear.com/11.x/bottts/svg?seed=demo&tags=mood:positive".to_string(),
+            ),
+            "Admin".into(),
+        )
+        .map_err(SetupError::Invalid)?;
         self.store.create_first(&account)?;
         self.setup_finished
             .store(true, std::sync::atomic::Ordering::Release);

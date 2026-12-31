@@ -27,6 +27,7 @@ fn role_name(role: Role) -> &'static str {
 }
 
 async fn insert(tx: &mut Transaction<'_, Postgres>, account: &Account) -> io::Result<()> {
+    // TODO: add updated account fields to the table
     sqlx::query(
         "INSERT INTO conctr_accounts (id, username, role, password_hash) VALUES ($1, $2, $3, $4)",
     )
@@ -70,6 +71,9 @@ impl AccountStore for SqlAccounts {
                         username,
                         role,
                         password_hash,
+                        avatar_url: None,
+                        display_name: "Private Account".into(),
+                        active: true,
                     })
                 })
                 .collect()

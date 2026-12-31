@@ -141,4 +141,6 @@ pub struct TransferOwnership {
 pub struct CreateUser {
     pub username: String,
     pub password: String,
+    pub avatar_url: Option<String>,
+    pub display_name: String,
 }

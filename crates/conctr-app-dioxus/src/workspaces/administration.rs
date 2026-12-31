@@ -187,7 +187,8 @@ fn CreateAccount(
             onsubmit: move |event| {
                 event.prevent_default();
                 if busy() { return; }
-                let input = CreateUser { username: username(), password: std::mem::take(&mut *password.write()) };
+                // TODO: Add updated account fields in the frontend
+                let input = CreateUser { username: username(), password: std::mem::take(&mut *password.write()), avatar_url: None, display_name: username() };
                 busy.set(true);
                 spawn(async move {
                     match conctr_api_dioxus::create_user(input).await {

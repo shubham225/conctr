@@ -137,6 +137,8 @@ impl WorkspaceAuth {
         token: &str,
         username: String,
         password: &str,
+        avatar_url: Option<String>,
+        display_name: String,
     ) -> Result<String, SetupError> {
         if self
             .session_principal(token)
@@ -146,8 +148,10 @@ impl WorkspaceAuth {
         {
             return Err(SetupError::Denied);
         }
+
         let account =
-            crate::Account::new(username, Role::Member, password).map_err(SetupError::Invalid)?;
+            crate::Account::new(username, Role::Member, password, avatar_url, display_name)
+                .map_err(SetupError::Invalid)?;
         self.load()
             .map_err(|_| SetupError::Storage)?
             .write()
@@ -277,8 +281,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let old = "previous local password";
         let new = "new local test password";
-        let member = Account::new("member".into(), Role::Member, old).unwrap();
-        let admin = Account::new("admin".into(), Role::Admin, old).unwrap();
+        let member =
+            Account::new("member".into(), Role::Member, old, None, "Member".into()).unwrap();
+        let admin = Account::new("admin".into(), Role::Admin, old, None, "Member".into()).unwrap();
         let id = member.id.clone();
         let store = crate::store::TestStore::default();
         *store.0.lock().unwrap() = vec![member, admin];
@@ -386,7 +391,14 @@ mod tests {
 
         let dir = tempfile::tempdir().unwrap();
         let store = FlakyStore {
-            account: Account::new("admin".into(), Role::Admin, "workspace test password").unwrap(),
+            account: Account::new(
+                "admin".into(),
+                Role::Admin,
+                "workspace test password",
+                None,
+                "Member".into(),
+            )
+            .unwrap(),
             fail_load: true.into(),
         };
         let accounts =

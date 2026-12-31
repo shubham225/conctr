@@ -29,12 +29,21 @@ pub struct Account {
     pub username: String,
     pub role: Role,
     pub password_hash: String,
+    pub avatar_url: Option<String>,
+    pub display_name: String,
+    pub active: bool,
 }
 
 impl Account {
     /// Apply the same password policy and bcrypt parameters in the CLI and
     /// the first-login form. Each account gets an independent random salt.
-    pub fn new(username: String, role: Role, password: &str) -> Result<Self, &'static str> {
+    pub fn new(
+        username: String,
+        role: Role,
+        password: &str,
+        avatar_url: Option<String>,
+        display_name: String,
+    ) -> Result<Self, &'static str> {
         if username.trim().is_empty() || username.len() > 128 {
             return Err("Choose a username between 1 and 128 bytes.");
         }
@@ -44,6 +53,9 @@ impl Account {
             username,
             role,
             password_hash,
+            avatar_url,
+            display_name,
+            active: true,
         })
     }
 }
