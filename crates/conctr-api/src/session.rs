@@ -2,10 +2,20 @@
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SessionInfo {
     pub username: String,
+    pub display_name: String,
+    pub avatar_url: Option<String>,
     /// Whether to show installation administration controls.
     pub installation_admin: bool,
     /// Calculated by the server so client clock skew cannot prevent sign-in.
     pub remaining_seconds: u64,
+}
+
+/// Changes the signed-in account may make to its own profile.
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateProfile {
+    pub display_name: String,
+    pub avatar_url: Option<String>,
 }
 
 /// The first-run invitation unlocks password setup. Only a completed login

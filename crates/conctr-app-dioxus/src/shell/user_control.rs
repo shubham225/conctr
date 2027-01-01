@@ -1,7 +1,6 @@
 use crate::{Route, sign_in};
 use conctr_api_dioxus::WorkspaceId;
 use conctr_ui_dioxus::ui::{
-    avatar::*,
     button::{Button, ButtonVariant},
     dropdown_menu::*,
 };
@@ -14,16 +13,19 @@ pub(super) fn UserControl(id: WorkspaceId) -> Element {
     let username = session_info
         .as_ref()
         .map_or("", |info| info.username.as_str());
+    let display_name = session_info
+        .as_ref()
+        .map_or("", |info| info.display_name.as_str());
     let mut failure = use_signal(|| false);
     let mut signing_out = use_signal(|| false);
     rsx! {
         div { class: "@container relative",
             DropdownMenu {
                 DropdownMenuTrigger { class: "h-11 w-full justify-center gap-2 border-0 bg-transparent px-0 @min-[9rem]:justify-start @min-[9rem]:px-2",
-                    span { class: "sr-only", "User options for {username}" }
+                    span { class: "sr-only", "User options for {display_name}" }
                     UserAvatar {}
                     span { class: "hidden min-w-0 flex-1 text-left leading-tight @min-[9rem]:grid", aria_hidden: "true",
-                        span { class: "truncate text-sm font-medium", "{username}" }
+                        span { class: "truncate text-sm font-medium", "{display_name}" }
                         span { class: "truncate text-xs text-muted-foreground", "Workspace account" }
                     }
                     span { class: "hidden text-muted-foreground @min-[9rem]:block", aria_hidden: "true",
@@ -36,8 +38,8 @@ pub(super) fn UserControl(id: WorkspaceId) -> Element {
                     div { class: "flex items-center gap-2 px-2 py-2",
                         UserAvatar {}
                         div { class: "grid min-w-0 text-sm leading-tight",
-                            strong { class: "wrap-break-word font-medium", "{username}" }
-                            span { class: "text-xs text-muted-foreground", "Workspace account" }
+                            strong { class: "wrap-break-word font-medium", "{display_name}" }
+                            span { class: "text-xs text-muted-foreground", "{username}" }
                         }
                     }
                     DropdownMenuSeparator {}
@@ -83,11 +85,13 @@ pub(super) fn UserControl(id: WorkspaceId) -> Element {
 
 #[component]
 fn UserAvatar() -> Element {
+    let session = use_context::<sign_in::SessionState>();
+    let info = session.read();
+    let info = info.as_ref();
     rsx! {
-        Avatar { class: "rounded-lg",
-            AvatarFallback { class: "rounded-lg bg-secondary text-secondary-foreground",
-                span { aria_hidden: "true", icons::UserRound {} }
-            }
+        crate::profile::AccountAvatar {
+            url: info.and_then(|info| info.avatar_url.clone()),
+            name: info.map_or_else(String::new, |info| info.display_name.clone()),
         }
     }
 }

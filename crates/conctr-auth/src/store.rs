@@ -33,6 +33,19 @@ pub trait AccountStore: Send + Sync {
     fn create_member(&self, _account: &Account) -> Result<(), SetupError> {
         Err(SetupError::Storage)
     }
+    /// Change the name and picture shown for an account.
+    fn update_profile(
+        &self,
+        _account_id: &str,
+        _display_name: &str,
+        _avatar_url: Option<&str>,
+    ) -> Result<(), SetupError> {
+        Err(SetupError::Storage)
+    }
+    /// Enable or disable a member. Disabling also revokes its sessions.
+    fn set_active(&self, _account_id: &str, _active: bool) -> Result<(), SetupError> {
+        Err(SetupError::Storage)
+    }
     /// Replace the hash only while the persisted record matches the caller's copy.
     fn replace_hash(&self, previous: &Account, hash: &str) -> Result<(), SetupError>;
 }
@@ -60,10 +73,9 @@ impl AccountStore for TestStore {
     }
     fn create_session(&self, jti: &str, account: &Account, expires: u64) -> io::Result<bool> {
         let accounts = self.accounts.lock().unwrap();
-        if !accounts
-            .iter()
-            .any(|row| row.id == account.id && row.password_hash == account.password_hash)
-        {
+        if !accounts.iter().any(|row| {
+            row.id == account.id && row.password_hash == account.password_hash && row.active
+        }) {
             return Ok(false);
         }
         self.sessions
@@ -114,6 +126,36 @@ impl AccountStore for TestStore {
             return Err(SetupError::Denied);
         }
         rows.push(account.clone());
+        Ok(())
+    }
+    fn update_profile(
+        &self,
+        account_id: &str,
+        display_name: &str,
+        avatar_url: Option<&str>,
+    ) -> Result<(), SetupError> {
+        let mut rows = self.accounts.lock().unwrap();
+        let row = rows
+            .iter_mut()
+            .find(|account| account.id == account_id && account.active)
+            .ok_or(SetupError::Denied)?;
+        row.display_name = display_name.to_owned();
+        row.avatar_url = avatar_url.map(str::to_owned);
+        Ok(())
+    }
+    fn set_active(&self, account_id: &str, active: bool) -> Result<(), SetupError> {
+        let mut rows = self.accounts.lock().unwrap();
+        let row = rows
+            .iter_mut()
+            .find(|a| a.id == account_id && a.role == crate::Role::Member)
+            .ok_or(SetupError::Denied)?;
+        row.active = active;
+        if !active {
+            self.sessions
+                .lock()
+                .unwrap()
+                .retain(|_, (id, _)| id != account_id);
+        }
         Ok(())
     }
     fn replace_hash(&self, previous: &Account, hash: &str) -> Result<(), SetupError> {

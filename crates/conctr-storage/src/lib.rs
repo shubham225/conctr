@@ -9,4 +9,4 @@ mod credentials;
 pub use credentials::{CatalogRow, CredentialsRepository, ShareRow};
 
 mod workspaces;
-pub use workspaces::{WorkspacesRepository, WorkspaceAccess, WorkspaceRow};
+pub use workspaces::{UserRow, WorkspaceAccess, WorkspaceRow, WorkspacesRepository};

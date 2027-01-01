@@ -1,5 +1,6 @@
 use super::*;
-use conctr_api_dioxus::{CreateTeam, CreateUser, DirectoryEntry, RecipientKind};
+use crate::profile::{AccountAvatar, AvatarPicker};
+use conctr_api_dioxus::{AVATAR_URLS, CreateTeam, CreateUser, DirectoryEntry, RecipientKind};
 use conctr_ui_dioxus::ui::{
     avatar::{Avatar, AvatarFallback},
     dialog::ModalDialog,
@@ -38,6 +39,8 @@ pub(super) fn AdministrationPage(
     let mut membership = use_signal(|| None::<DirectoryEntry>);
     let session = use_context::<crate::sign_in::SessionState>();
     let current_user = session.read().as_ref().map(|user| user.username.clone());
+    let mut status_error = use_signal(|| None::<String>);
+    let mut changing = use_signal(|| false);
     let state = directory.read();
     let filter = search().trim().to_lowercase();
     rsx! {
@@ -67,7 +70,7 @@ pub(super) fn AdministrationPage(
         match &*state {
             Some(Ok(data)) => {
                 let entries = if teams { &data.teams } else { &data.users };
-                let filtered: Vec<_> = entries.iter().filter(|entry| entry.name.to_lowercase().contains(&filter)).collect();
+                let filtered: Vec<_> = entries.iter().filter(|entry| entry.name.to_lowercase().contains(&filter) || entry.display_name.to_lowercase().contains(&filter)).collect();
                 let total = entries.len();
                 let visible = filtered.len();
                 let total_label = if total == 1 {
@@ -82,7 +85,7 @@ pub(super) fn AdministrationPage(
                                 TableRow {
                                     TableHead { if teams { "Team" } else { "User" } }
                                     if id.is_some() { TableHead { "Workspace permissions" } }
-                                    if teams || id.is_some() { TableHead { class: "text-end!", "Actions" } }
+                                    TableHead { class: "text-end!", "Actions" }
                                 }
                             }
                             TableBody {
@@ -96,12 +99,19 @@ pub(super) fn AdministrationPage(
                                             TableRow { key: "{entry.id}",
                                                 TableCell { class: "font-medium",
                                                     div { class: "flex min-w-32 items-center gap-3",
-                                                        Avatar { class: "size-[30px]",
-                                                            AvatarFallback { class: if is_self { "bg-(--cn-primary-soft) font-semibold text-primary" } else { "bg-muted font-semibold text-muted-foreground" },
-                                                                if teams { icons::Users { class: "size-4" } } else { "{entry.name.chars().next().unwrap_or_default().to_uppercase()}" }
+                                                        if teams {
+                                                            Avatar { class: "size-[30px]",
+                                                                AvatarFallback { class: "bg-muted text-muted-foreground", icons::Users { class: "size-4" } }
                                                             }
+                                                            span { class: "wrap-anywhere", "{entry.name}" }
+                                                        } else {
+                                                            AccountAvatar { url: entry.avatar_url.clone(), name: entry.display_name.clone(), class: "size-[30px]" }
+                                                            span { class: "grid",
+                                                                span { class: "wrap-anywhere", "{entry.display_name}" }
+                                                                span { class: "wrap-anywhere text-xs font-normal text-muted-foreground", "{entry.name}" }
+                                                            }
+                                                            if !entry.active { span { class: "rounded-md bg-muted px-1.5 text-xs font-normal text-muted-foreground", "Inactive" } }
                                                         }
-                                                        span { class: "wrap-anywhere", "{entry.name}" }
                                                         if is_self { span { class: "rounded-md border border-border px-1.5 text-[11px] font-normal text-muted-foreground", "You" } }
                                                     }
                                                 }
@@ -110,9 +120,32 @@ pub(super) fn AdministrationPage(
                                                         if entry.installation_admin { span { class: "rounded-md bg-muted px-2 py-1 text-xs text-foreground", "All permissions" } } else if count == 0 { "No direct grants" } else if count == 1 { "1 permission" } else { "{count} permissions" }
                                                     }
                                                 }
-                                                if teams || id.is_some() {
-                                                    TableCell {
+                                                TableCell {
                                                         div { class: "flex flex-wrap gap-1 md:justify-end",
+                                                            if !teams && !entry.installation_admin {
+                                                                {
+                                                                    let account_id = entry.id.clone();
+                                                                    let active = entry.active;
+                                                                    rsx! {
+                                                                        Button { variant: ButtonVariant::Ghost, class: "h-8 px-2 text-primary", disabled: changing(),
+                                                                            aria_label: if active { format!("Deactivate {}", entry.name) } else { format!("Activate {}", entry.name) },
+                                                                            onclick: move |_| {
+                                                                                let account_id = account_id.clone();
+                                                                                changing.set(true);
+                                                                                status_error.set(None);
+                                                                                spawn(async move {
+                                                                                    match conctr_api_dioxus::set_user_active(&account_id, !active).await {
+                                                                                        Ok(()) => directory.restart(),
+                                                                                        Err(error) => status_error.set(Some(error.to_string())),
+                                                                                    }
+                                                                                    changing.set(false);
+                                                                                });
+                                                                            },
+                                                                            if active { "Deactivate" } else { "Activate" }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
                                                             if teams {
                                                                 Button { variant: ButtonVariant::Ghost, class: "h-8 px-2 text-primary", aria_label: "Manage members of {entry.name}",
                                                                     onclick: move |_| membership.set(Some(for_membership.clone())), "Members" }
@@ -124,7 +157,6 @@ pub(super) fn AdministrationPage(
                                                             }
                                                         }
                                                     }
-                                                }
                                             }
                                         }
                                     }
@@ -146,6 +178,7 @@ pub(super) fn AdministrationPage(
             Some(Err(error)) => rsx! { Alert { variant: AlertVariant::Destructive, "{error}" } },
             None => rsx! { p { role: "status", "Loading {title.to_lowercase()}…" } },
         }
+        if let Some(message) = status_error() { Alert { variant: AlertVariant::Destructive, "{message}" } }
         ModalDialog { id: "create-directory-entry", label: create_label, open: creating(), busy: busy(), on_cancel: move |_| creating.set(false),
             if creating() {
                 if teams {
@@ -181,14 +214,15 @@ fn CreateAccount(
 ) -> Element {
     let mut username = use_signal(String::new);
     let mut password = use_signal(String::new);
+    let mut display_name = use_signal(String::new);
+    let avatar = use_signal(|| Some(AVATAR_URLS[0].to_string()));
     let mut status = use_signal(|| None::<String>);
     rsx! {
         form { method: "post", class: "grid content-start gap-3",
             onsubmit: move |event| {
                 event.prevent_default();
                 if busy() { return; }
-                // TODO: Add updated account fields in the frontend
-                let input = CreateUser { username: username(), password: std::mem::take(&mut *password.write()), avatar_url: None, display_name: username() };
+                let input = CreateUser { username: username(), password: std::mem::take(&mut *password.write()), avatar_url: avatar(), display_name: display_name() };
                 busy.set(true);
                 spawn(async move {
                     match conctr_api_dioxus::create_user(input).await {
@@ -201,6 +235,9 @@ fn CreateAccount(
             h2 { class: "text-balance font-heading text-xl font-semibold", "Create user" }
             Label { html_for: "new-user-name", "Username" }
             Input { id: "new-user-name", value: username(), required: true, oninput: move |event: FormEvent| username.set(event.value()) }
+            Label { html_for: "new-user-display-name", "Display name" }
+            Input { id: "new-user-display-name", value: display_name(), required: true, oninput: move |event: FormEvent| display_name.set(event.value()) }
+            AvatarPicker { selected: avatar }
             Label { html_for: "new-user-password", "Initial password" }
             Input { id: "new-user-password", r#type: InputType::Password, value: password(), required: true, oninput: move |event: FormEvent| password.set(event.value()) }
             p { class: "text-pretty text-sm text-muted-foreground", "Use at least 15 characters. Deliver the password to the user privately." }

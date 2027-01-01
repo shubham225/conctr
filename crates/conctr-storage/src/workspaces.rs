@@ -1,4 +1,5 @@
 mod access;
+pub use access::UserRow;
 
 use crate::Database;
 use conctr_core::{Permission, WorkspaceColor, WorkspaceId};

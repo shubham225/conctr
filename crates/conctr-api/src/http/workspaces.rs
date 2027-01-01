@@ -125,7 +125,7 @@ async fn list(
     Ok(Json(response))
 }
 
-fn name(value: &str) -> Result<&str, Problem> {
+pub(super) fn name(value: &str) -> Result<&str, Problem> {
     let value = value.trim();
     if value.is_empty() || value.chars().count() > 100 || value.contains('\0') {
         return Err(Problem::new(
@@ -134,6 +134,16 @@ fn name(value: &str) -> Result<&str, Problem> {
         ));
     }
     Ok(value)
+}
+
+pub(super) fn avatar(url: Option<&str>) -> Result<(), Problem> {
+    if url.is_some_and(|url| !AVATAR_URLS.contains(&url)) {
+        return Err(Problem::new(
+            Kind::Validation,
+            "Choose one of the available avatars.",
+        ));
+    }
+    Ok(())
 }
 
 fn description(value: &str) -> Result<&str, Problem> {

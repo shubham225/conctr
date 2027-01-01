@@ -197,7 +197,7 @@ fn Settings(id: WorkspaceId) -> Element {
 
 #[component]
 fn WorkspaceProfile(id: WorkspaceId) -> Element {
-    rsx! { UnavailablePage { route: Route::WorkspaceProfile { id } } }
+    rsx! { crate::profile::ProfilePage { key: "{id}" } }
 }
 
 #[component]

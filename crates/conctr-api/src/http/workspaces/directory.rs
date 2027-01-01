@@ -5,6 +5,7 @@ use uuid::Uuid;
 pub(in crate::http) fn directory_router() -> Router<ConctrState> {
     Router::new()
         .route("/users", get(users).post(create_user))
+        .route("/users/{id}/active", axum::routing::put(set_active))
         .route("/teams", get(teams).post(create_team))
         .route("/teams/{id}/members", get(members).put(member))
         .layer(DefaultBodyLimit::max(16 * 1024))
@@ -25,15 +26,22 @@ async fn admin(state: &ConctrState, headers: &HeaderMap) -> Result<SessionPrinci
 fn entry(id: impl ToString, name: String) -> DirectoryEntry {
     DirectoryEntry {
         id: id.to_string(),
+        display_name: name.clone(),
         name,
+        avatar_url: None,
+        active: true,
         installation_admin: false,
     }
 }
 
-fn account((id, name, installation_admin): (String, String, bool)) -> DirectoryEntry {
+fn account(row: conctr_storage::UserRow) -> DirectoryEntry {
+    let (id, name, installation_admin, display_name, avatar_url, active) = row;
     DirectoryEntry {
         id,
         name,
+        display_name,
+        avatar_url,
+        active,
         installation_admin,
     }
 }
@@ -60,8 +68,14 @@ async fn create_user(
         .ok_or_else(forbidden)?
         .to_owned();
     let username = name(&input.username)?.to_owned();
-    let avatar_url = input.avatar_url.to_owned();
-    let display_name = input.display_name.to_owned();
+    super::avatar(input.avatar_url.as_deref())?;
+    let avatar_url = input.avatar_url.clone();
+    let display_name = super::name(&input.display_name)?.to_owned();
+    let created = DirectoryEntry {
+        display_name: display_name.clone(),
+        avatar_url: avatar_url.clone(),
+        ..entry("", username.clone())
+    };
     let handle = username.clone();
     let permit = super::super::throttle::acquire_password_worker()?;
     let id = super::super::run_blocking(move || {
@@ -82,8 +96,36 @@ async fn create_user(
     );
     Ok((
         StatusCode::CREATED,
-        Json(ApiResponse::new(entry(id, username))),
+        Json(ApiResponse::new(DirectoryEntry { id, ..created })),
     ))
+}
+
+async fn set_active(
+    State(state): State<ConctrState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(input): Json<SetUserActive>,
+) -> Result<StatusCode, Problem> {
+    let principal = admin(&state, &headers).await?;
+    let auth = state.auth()?.clone();
+    let token = super::super::request::token(&headers)
+        .ok_or_else(forbidden)?
+        .to_owned();
+    let account_id = id.clone();
+    super::super::run_blocking(move || auth.set_active(&token, &account_id, input.active))
+        .await
+        .map_err(|_| unavailable())?
+        .map_err(|error| match error {
+            SetupError::Denied => forbidden(),
+            _ => unavailable(),
+        })?;
+    tracing::info!(
+        principal_id = principal.account_id,
+        account_id = id,
+        active = input.active,
+        "directory.account.status_changed"
+    );
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn teams(

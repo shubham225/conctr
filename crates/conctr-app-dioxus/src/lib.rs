@@ -1,6 +1,7 @@
 //! Shared product UI and routing for Conctr launchers.
 mod credentials;
 mod dashboard;
+mod profile;
 mod routes;
 mod shell;
 mod sign_in;

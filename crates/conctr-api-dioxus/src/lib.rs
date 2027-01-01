@@ -5,7 +5,7 @@ use conctr_api::{
     session::{FirstPassword, Login},
 };
 pub use conctr_api::{
-    session::{LoginOutcome, SessionInfo},
+    session::{LoginOutcome, SessionInfo, UpdateProfile},
     system::SystemDetails,
 };
 use dioxus::{
@@ -90,6 +90,10 @@ pub async fn current_session() -> Result<Option<SessionInfo>, ServerFnError> {
 /// Renew the current cookie-backed session after application activity.
 pub async fn renew_session() -> Result<SessionInfo, ServerFnError> {
     data("/auth/session/renew", ()).await
+}
+/// Change the signed-in account's display name and picture.
+pub async fn update_profile(input: UpdateProfile) -> Result<(), ServerFnError> {
+    post("/auth/profile", input).await.map(drop)
 }
 /// Revoke the active session and clear its cookie.
 pub async fn logout() -> Result<(), ServerFnError> {

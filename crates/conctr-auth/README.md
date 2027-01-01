@@ -22,7 +22,8 @@ moving or restoring an installation, since it signs every existing session.
 Custom `AccountStore` implementations must implement the session operations in
 addition to account provisioning and password replacement. Password replacement
 must revoke sessions for that account in the same transaction when the backend
-supports transactions.
+supports transactions. They must also persist profile updates and member
+activation. Deactivating an account must revoke its sessions.
 
 ## Provision a local account
 

@@ -37,6 +37,10 @@ administrators can change **General** settings and manage workspace grants in
 read-only. Open **Members** on a team to search or remove current members.
 **Add members** opens a searchable, paginated picker with page selection and a
 selected-only filter. Select users across pages and submit them together.
+The Users directory shows each account's display name and selected avatar.
+Installation administrators can activate or deactivate member accounts. The
+Profile page lets a signed-in user update their display name and choose one of
+the available DiceBear avatars.
 Other users can view General settings.
 The shared sign-in screen protects direct navigation to product pages.
 See [account setup and API security](../conctr-api-dioxus/README.md).
@@ -50,7 +54,7 @@ See [account setup and API security](../conctr-api-dioxus/README.md).
 | Message transformation | Field mappings and Transformers under `/workspaces/{id}` |
 | Channels and routing | Queues and Pipelines under `/workspaces/{id}` |
 | Operations | Run history under `/workspaces/{id}/runs` |
-| Account and support | Profile, Notifications and Help under `/workspaces/{id}` when a workspace is selected. Global routes `/profile`, `/notifications` and `/help` remain available. |
+| Account and support | Profile (`/workspaces/{id}/profile`), Notifications and Help under `/workspaces/{id}` when a workspace is selected. |
 
 Workspace settings manage visibility, direct user and team grants, and ownership transfer.
 Open **Connectivity → Credentials** at `/workspaces/{id}/credentials`. The

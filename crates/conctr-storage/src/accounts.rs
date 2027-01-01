@@ -26,34 +26,53 @@ fn role_name(role: Role) -> &'static str {
     }
 }
 
-type AccountRow = (String, String, String, String);
+#[derive(sqlx::FromRow)]
+struct AccountRow {
+    id: String,
+    username: String,
+    role: String,
+    password_hash: String,
+    avatar_url: Option<String>,
+    display_name: String,
+    active: bool,
+}
 
-fn to_account((id, username, role, password_hash): AccountRow) -> io::Result<Account> {
-    let role = match role.as_str() {
+fn to_account(row: AccountRow) -> io::Result<Account> {
+    let role = match row.role.as_str() {
         "admin" => Role::Admin,
         "member" => Role::Member,
         _ => return Err(io::Error::other("Invalid stored account role")),
     };
     Ok(Account {
-        id,
-        username,
+        id: row.id,
+        username: row.username,
         role,
-        password_hash,
-        avatar_url: None,
-        display_name: "Private Account".into(),
-        active: true,
+        password_hash: row.password_hash,
+        avatar_url: row.avatar_url,
+        display_name: row.display_name,
+        active: row.active,
     })
 }
 
+#[derive(sqlx::FromRow)]
+struct SessionRow {
+    #[sqlx(flatten)]
+    account: AccountRow,
+    expires_at: i64,
+}
+
 async fn insert(tx: &mut Transaction<'_, Postgres>, account: &Account) -> io::Result<()> {
-    // TODO: add updated account fields to the table
     sqlx::query(
-        "INSERT INTO conctr_accounts (id, username, role, password_hash) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO conctr_accounts (id, username, role, password_hash, avatar_url, display_name, active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(&account.id)
     .bind(&account.username)
     .bind(role_name(account.role))
     .bind(&account.password_hash)
+    .bind(&account.avatar_url)
+    .bind(&account.display_name)
+    .bind(account.active)
     .execute(&mut **tx)
     .await
     .map_err(unavailable)?;
@@ -73,7 +92,8 @@ impl AccountStore for SqlAccounts {
     fn find_by_username(&self, username: &str) -> io::Result<Option<Account>> {
         wait(async {
             sqlx::query_as::<_, AccountRow>(
-                "SELECT id, username, role, password_hash FROM conctr_accounts WHERE username = $1",
+                "SELECT id, username, role, password_hash, avatar_url, display_name, active
+                 FROM conctr_accounts WHERE username = $1",
             )
             .bind(username)
             .fetch_optional(&self.db.pool)
@@ -96,7 +116,7 @@ impl AccountStore for SqlAccounts {
             let inserted = sqlx::query(
                 "INSERT INTO conctr_sessions (id, account_id, expires_at)
                  SELECT $1, id, $2 FROM conctr_accounts
-                 WHERE id = $3 AND password_hash = $4 FOR SHARE",
+                 WHERE id = $3 AND password_hash = $4 AND active FOR SHARE",
             )
             .bind(jti)
             .bind(expires as i64)
@@ -118,10 +138,11 @@ impl AccountStore for SqlAccounts {
         now: u64,
     ) -> io::Result<Option<(Account, u64)>> {
         wait(async {
-            let row = sqlx::query_as::<_, (String, String, String, String, i64)>(
-                "SELECT a.id, a.username, a.role, a.password_hash, s.expires_at
+            let row = sqlx::query_as::<_, SessionRow>(
+                "SELECT a.id, a.username, a.role, a.password_hash, a.avatar_url,
+                        a.display_name, a.active, s.expires_at
                  FROM conctr_sessions s JOIN conctr_accounts a ON a.id = s.account_id
-                 WHERE s.id = $1 AND a.id = $2 AND s.expires_at > $3",
+                 WHERE s.id = $1 AND a.id = $2 AND s.expires_at > $3 AND a.active",
             )
             .bind(jti)
             .bind(account_id)
@@ -129,10 +150,8 @@ impl AccountStore for SqlAccounts {
             .fetch_optional(&self.db.pool)
             .await
             .map_err(unavailable)?;
-            row.map(|(id, username, role, hash, expires)| {
-                Ok((to_account((id, username, role, hash))?, expires as u64))
-            })
-            .transpose()
+            row.map(|row| Ok((to_account(row.account)?, row.expires_at as u64)))
+                .transpose()
         })
     }
 
@@ -176,6 +195,60 @@ impl AccountStore for SqlAccounts {
             Ok(claimed)
         })?;
         if claimed {
+            Ok(())
+        } else {
+            Err(SetupError::Denied)
+        }
+    }
+
+    fn update_profile(
+        &self,
+        account_id: &str,
+        display_name: &str,
+        avatar_url: Option<&str>,
+    ) -> Result<(), SetupError> {
+        let changed = wait(async {
+            sqlx::query(
+                "UPDATE conctr_accounts SET display_name = $1, avatar_url = $2 WHERE id = $3 AND active",
+            )
+            .bind(display_name)
+            .bind(avatar_url)
+            .bind(account_id)
+            .execute(&self.db.pool)
+            .await
+            .map(|result| result.rows_affected())
+            .map_err(unavailable)
+        })?;
+        if changed == 1 {
+            Ok(())
+        } else {
+            Err(SetupError::Denied)
+        }
+    }
+
+    fn set_active(&self, account_id: &str, active: bool) -> Result<(), SetupError> {
+        let changed = wait(async {
+            let mut tx = self.db.pool.begin().await.map_err(unavailable)?;
+            let changed = sqlx::query(
+                "UPDATE conctr_accounts SET active = $1 WHERE id = $2 AND role = 'member'",
+            )
+            .bind(active)
+            .bind(account_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(unavailable)?
+            .rows_affected();
+            if changed == 1 && !active {
+                sqlx::query("DELETE FROM conctr_sessions WHERE account_id = $1")
+                    .bind(account_id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(unavailable)?;
+            }
+            tx.commit().await.map_err(unavailable)?;
+            Ok(changed)
+        })?;
+        if changed == 1 {
             Ok(())
         } else {
             Err(SetupError::Denied)

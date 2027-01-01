@@ -1,5 +1,5 @@
 use crate::{
-    AuthError, Authority, Principal, Role,
+    AuthError, Authority, Role,
     account_provisioner::{AccountProvisioner, SetupError},
 };
 use std::{
@@ -20,21 +20,14 @@ pub struct SessionPrincipal {
     pub account_id: String,
     /// Current account name.
     pub username: String,
+    /// Name shown in the product.
+    pub display_name: String,
+    /// Chosen profile picture.
+    pub avatar_url: Option<String>,
     /// Current workspace role.
     pub role: Role,
     /// Time until the session expires, in seconds.
     pub remaining_seconds: u64,
-}
-
-impl From<Principal<'_>> for SessionPrincipal {
-    fn from(principal: Principal<'_>) -> Self {
-        Self {
-            account_id: principal.account_id.to_owned(),
-            username: principal.username.to_owned(),
-            role: principal.role,
-            remaining_seconds: principal.remaining_seconds,
-        }
-    }
 }
 
 /// A renewed session and its replacement token.
@@ -142,6 +135,44 @@ impl WorkspaceAuth {
             .create_member(self.store(), account)
     }
 
+    /// Change the signed-in account's own display name and picture.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an invalid session or unavailable storage.
+    pub fn update_profile(
+        &self,
+        token: &str,
+        display_name: &str,
+        avatar_url: Option<&str>,
+    ) -> Result<(), SetupError> {
+        let principal = self
+            .session_principal(token)
+            .map_err(|_| SetupError::Denied)?;
+        self.store()
+            .update_profile(&principal.account_id, display_name, avatar_url)
+    }
+
+    /// Enable or disable a member using an administrator session.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error unless the caller is an administrator and the target a member.
+    pub fn set_active(
+        &self,
+        token: &str,
+        account_id: &str,
+        active: bool,
+    ) -> Result<(), SetupError> {
+        let principal = self
+            .session_principal(token)
+            .map_err(|_| SetupError::Denied)?;
+        if principal.role != Role::Admin {
+            return Err(SetupError::Denied);
+        }
+        self.store().set_active(account_id, active)
+    }
+
     /// Revoke an issued session without accessing the account store.
     ///
     /// # Errors
@@ -199,7 +230,7 @@ impl WorkspaceAuth {
             .store()
             .find_by_username(username)
             .map_err(|_| AuthError::Unavailable)?
-            .is_some()
+            .is_some_and(|account| account.active)
         {
             return recovery
                 .issue(&self.provisioner.directory, username)
@@ -370,5 +401,65 @@ mod tests {
             workspace.login("admin", password),
             Ok(PasswordLogin::Session(_))
         ));
+    }
+
+    #[test]
+    fn profile_updates_are_visible_to_existing_sessions() {
+        use crate::{Account, Role};
+        let password = "a long account profile password";
+        let store = crate::store::TestStore::default();
+        store.accounts.lock().unwrap().push(
+            Account::new(
+                "member".into(),
+                Role::Member,
+                password,
+                None,
+                "Member".into(),
+            )
+            .unwrap(),
+        );
+        let directory = tempfile::tempdir().unwrap();
+        let auth = WorkspaceAuth::new(
+            AccountProvisioner::with_store(directory.path().into(), Box::new(store)).unwrap(),
+        );
+        let PasswordLogin::Session(token) = auth.login("member", password).unwrap() else {
+            panic!("expected a session");
+        };
+
+        auth.update_profile(
+            &token,
+            "Ravi K",
+            Some("https://api.dicebear.com/11.x/bottts/svg?seed=Ravi&tags=mood:positive"),
+        )
+        .unwrap();
+
+        let principal = auth.session_principal(&token).unwrap();
+        assert_eq!(principal.display_name, "Ravi K");
+        assert_eq!(
+            principal.avatar_url.as_deref(),
+            Some("https://api.dicebear.com/11.x/bottts/svg?seed=Ravi&tags=mood:positive")
+        );
+    }
+
+    #[test]
+    fn deactivated_members_lose_access_until_reactivated() {
+        use crate::{Account, Role};
+        let password = "a long member password";
+        let member = Account::new("m".into(), Role::Member, password, None, "M".into()).unwrap();
+        let id = member.id.clone();
+        let store = crate::store::TestStore::default();
+        store.accounts.lock().unwrap().push(member);
+        let dir = tempfile::tempdir().unwrap();
+        let provisioner =
+            AccountProvisioner::with_store(dir.path().into(), Box::new(store.clone())).unwrap();
+        let auth = WorkspaceAuth::new(provisioner);
+        let PasswordLogin::Session(token) = auth.login("m", password).unwrap() else {
+            panic!("expected a session");
+        };
+        crate::AccountStore::set_active(&store, &id, false).unwrap();
+        assert!(auth.session_principal(&token).is_err());
+        assert!(auth.login("m", password).is_err());
+        crate::AccountStore::set_active(&store, &id, true).unwrap();
+        assert!(auth.login("m", password).is_ok());
     }
 }

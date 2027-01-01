@@ -5,7 +5,6 @@ mod attempts;
 mod authority;
 pub mod account_provisioner;
 
-pub(crate) use account::Principal;
 pub use account::{Account, Role};
 pub use attempts::LoginAttempts;
 pub(crate) use authority::Authority;

@@ -164,3 +164,39 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
             .is_none()
     );
 }
+
+#[sqlx::test(migrations = false)]
+#[ignore = "requires DATABASE_URL for a disposable PostgreSQL instance"]
+async fn postgres_profile_and_active_state_persist(pool: PgPool) {
+    profile_and_active_state(pool.connect_options().to_url_lossy().as_str())
+}
+
+fn profile_and_active_state(url: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let auth = workspace(url, dir.path());
+    let setup = fs::read_to_string(auth.initialize().unwrap().unwrap()).unwrap();
+    let password = "original test password";
+    let admin = auth.first_password(&setup, password).unwrap();
+
+    let id = auth
+        .create_member(&admin, "ravi".into(), password, None, "Ravi K".into())
+        .unwrap();
+    let Ok(PasswordLogin::Session(member)) = auth.login("ravi", password) else {
+        panic!("member cannot sign in");
+    };
+    auth.update_profile(&member, "Ravi", Some("https://example.test/a.svg"))
+        .unwrap();
+    let principal = auth.session_principal(&member).unwrap();
+    assert_eq!(principal.display_name, "Ravi");
+    assert_eq!(
+        principal.avatar_url.as_deref(),
+        Some("https://example.test/a.svg")
+    );
+
+    assert!(auth.set_active(&member, &id, false).is_err());
+    auth.set_active(&admin, &id, false).unwrap();
+    assert!(auth.session_principal(&member).is_err());
+    assert!(auth.login("ravi", password).is_err());
+    auth.set_active(&admin, &id, true).unwrap();
+    assert!(auth.login("ravi", password).is_ok());
+}

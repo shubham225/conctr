@@ -12,14 +12,6 @@ pub enum Role {
     Admin,
 }
 
-/// Values an application may use after a successful session check.
-pub(crate) struct Principal<'a> {
-    pub account_id: &'a str,
-    pub username: &'a str,
-    pub role: Role,
-    pub remaining_seconds: u64,
-}
-
 /// Provisioned account. Keeping the local ID independent of the login name lets
 /// future identity providers map their verified (issuer, subject) to the same ID.
 #[derive(Clone, Serialize, Deserialize)]

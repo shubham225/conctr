@@ -134,6 +134,17 @@ pub async fn create_user(input: CreateUser) -> Result<DirectoryEntry, ServerFnEr
     data("/directory/users", input).await
 }
 
+/// Enable or disable a member account.
+pub async fn set_user_active(id: &str, active: bool) -> Result<(), ServerFnError> {
+    write(
+        http::Method::PUT,
+        &format!("/directory/users/{id}/active"),
+        SetUserActive { active },
+    )
+    .await
+    .map(drop)
+}
+
 /// List installation teams.
 pub async fn teams() -> Result<Vec<DirectoryEntry>, ServerFnError> {
     Ok(get("/directory/teams").await?.data)

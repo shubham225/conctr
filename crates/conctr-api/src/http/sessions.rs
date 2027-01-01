@@ -112,6 +112,8 @@ async fn current(
             Ok(p) => Some(SessionInfo {
                 installation_admin: p.role == conctr_auth::Role::Admin,
                 username: p.username,
+                display_name: p.display_name,
+                avatar_url: p.avatar_url,
                 remaining_seconds: p.remaining_seconds,
             }),
             Err(AuthError::InvalidSession) => None,
@@ -137,6 +139,8 @@ async fn renew(State(conctr): State<ConctrState>, headers: HeaderMap) -> Result<
         Json(ApiResponse::new(SessionInfo {
             installation_admin: renewed.principal.role == conctr_auth::Role::Admin,
             username: renewed.principal.username,
+            display_name: renewed.principal.display_name,
+            avatar_url: renewed.principal.avatar_url,
             remaining_seconds,
         })),
     )
@@ -193,6 +197,29 @@ async fn forgot_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
+async fn profile(
+    State(conctr): State<ConctrState>,
+    headers: HeaderMap,
+    Json(input): Json<crate::session::UpdateProfile>,
+) -> Result<StatusCode, Problem> {
+    let token = token(&headers).ok_or(AuthError::InvalidSession)?.to_owned();
+    let display_name = super::workspaces::name(&input.display_name)?.to_owned();
+    super::workspaces::avatar(input.avatar_url.as_deref())?;
+    let auth = conctr.auth()?.clone();
+
+    super::run_blocking(move || {
+        auth.update_profile(&token, &display_name, input.avatar_url.as_deref())
+    })
+    .await
+    .map_err(|_| AuthError::Unavailable)?
+    .map_err(|error| match error {
+        SetupError::Denied => AuthError::InvalidSession,
+        _ => AuthError::Unavailable,
+    })?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub(super) fn router() -> axum::Router<ConctrState> {
     use axum::routing::post;
     axum::Router::new()
@@ -202,4 +229,5 @@ pub(super) fn router() -> axum::Router<ConctrState> {
         .route("/session", post(current))
         .route("/session/renew", post(renew))
         .route("/logout", post(logout))
+        .route("/profile", post(profile))
 }

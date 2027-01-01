@@ -89,7 +89,7 @@ impl Authority {
         validate_password_hash(encoded)?;
         let matches = verify_password(encoded, password)?;
         match account {
-            Some(account) if matches => self.issue_session(store, &account),
+            Some(account) if matches && account.active => self.issue_session(store, &account),
             _ => Err(AuthError::InvalidCredentials),
         }
     }
@@ -144,7 +144,7 @@ impl Authority {
             .find_session(&claims.jti, &claims.sub, now)
             .map_err(unavailable)?
             .ok_or(AuthError::InvalidSession)?;
-        if claims.exp <= now || claims.exp > expires {
+        if !account.active || claims.exp <= now || claims.exp > expires {
             return Err(AuthError::InvalidSession);
         }
         Ok((claims, account, expires))
@@ -159,6 +159,8 @@ impl Authority {
         Ok(crate::SessionPrincipal {
             account_id: account.id,
             username: account.username,
+            display_name: account.display_name,
+            avatar_url: account.avatar_url,
             role: account.role,
             remaining_seconds: claims.exp.saturating_sub(get_current_timestamp()),
         })
@@ -184,6 +186,8 @@ impl Authority {
             crate::SessionPrincipal {
                 account_id: account.id,
                 username: account.username,
+                display_name: account.display_name,
+                avatar_url: account.avatar_url,
                 role: account.role,
                 remaining_seconds: claims.exp - now,
             },
@@ -215,6 +219,7 @@ impl Authority {
     ) -> Result<String, SetupError> {
         let mut account = store
             .find_by_username(username)?
+            .filter(|account| account.active)
             .ok_or(SetupError::Denied)?;
         store.replace_hash(&account, &hash)?;
         account.password_hash = hash;

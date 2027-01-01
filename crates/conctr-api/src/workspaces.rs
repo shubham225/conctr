@@ -2,7 +2,11 @@
 use crate::credentials::{CredentialId, CredentialSummary};
 use serde::{Deserialize, Serialize};
 
-pub use conctr_core::{Permission, WorkspaceColor, WorkspaceId};
+pub use conctr_core::{AVATAR_URLS, Permission, WorkspaceColor, WorkspaceId};
+
+fn active_by_default() -> bool {
+    true
+}
 
 /// Visible workspace metadata. Public discovery can return entries the caller cannot open.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -56,6 +60,14 @@ pub struct UpdateWorkspace {
 pub struct DirectoryEntry {
     pub id: String,
     pub name: String,
+    /// Name shown in the product. Teams use their name.
+    #[serde(default)]
+    pub display_name: String,
+    #[serde(default)]
+    pub avatar_url: Option<String>,
+    /// Inactive accounts cannot sign in.
+    #[serde(default = "active_by_default")]
+    pub active: bool,
     /// Whether this account has full installation administrator access.
     #[serde(default)]
     pub installation_admin: bool,
@@ -143,4 +155,11 @@ pub struct CreateUser {
     pub password: String,
     pub avatar_url: Option<String>,
     pub display_name: String,
+}
+
+/// Enable or disable a member account.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetUserActive {
+    pub active: bool,
 }
