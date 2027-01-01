@@ -1,5 +1,5 @@
 use super::*;
-use conctr_auth::{Role, local_accounts::SetupError};
+use conctr_auth::{Role, account_provisioner::SetupError};
 use uuid::Uuid;
 
 pub(in crate::http) fn directory_router() -> Router<ConctrState> {

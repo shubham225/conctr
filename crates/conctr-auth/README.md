@@ -12,6 +12,18 @@ flowchart LR
     Handler[Session handler] --> Auth[WorkspaceAuth] --> Store[AccountStore]
 ```
 
+`WorkspaceAuth` reads one account by username for login and resolves each
+session against its account store. Store implementations persist session IDs,
+expiry and revocation alongside account records. The SQL backend applies the
+session table migration automatically. The signing key lives in the private
+handoff directory as `session.key`; keep that file with the database when
+moving or restoring an installation, since it signs every existing session.
+
+Custom `AccountStore` implementations must implement the session operations in
+addition to account provisioning and password replacement. Password replacement
+must revoke sessions for that account in the same transaction when the backend
+supports transactions.
+
 ## Provision a local account
 
 Follow the [accounts and permissions guide](../conctr-api-dioxus/README.md#accounts-and-permissions)

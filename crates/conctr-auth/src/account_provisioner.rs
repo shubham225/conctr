@@ -1,5 +1,6 @@
 //! First-run provisioning for a single-workspace installation.
 use crate::{Account, Role};
+use rand::{RngCore, rngs::OsRng};
 use std::{
     fs,
     io::{self, Write},
@@ -10,14 +11,14 @@ use tempfile::NamedTempFile;
 use uuid::Uuid;
 
 /// Private operator handoffs for an installation backed by an account store.
-pub struct LocalAccounts {
+pub struct AccountProvisioner {
     pub(crate) directory: PathBuf,
     pub(crate) store: Box<dyn crate::AccountStore>,
     invitation: Option<PathBuf>,
     setup_finished: std::sync::atomic::AtomicBool,
 }
 
-impl LocalAccounts {
+impl AccountProvisioner {
     /// Resolve the OS user's private Conctr handoff directory.
     pub fn handoff_directory() -> io::Result<PathBuf> {
         dirs::config_dir()
@@ -58,6 +59,22 @@ impl LocalAccounts {
             setup_finished: false.into(),
             store,
         })
+    }
+
+    pub(crate) fn load_signing_key(directory: &Path) -> io::Result<[u8; 32]> {
+        let path = directory.join("session.key");
+        if !path.try_exists()? {
+            let mut key = [0u8; 32];
+            OsRng.try_fill_bytes(&mut key).map_err(io::Error::other)?;
+            match publish(&path, &key) {
+                Ok(()) => {}
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e),
+            }
+        }
+        fs::read(&path)?
+            .try_into() // fails unless exactly 32 bytes
+            .map_err(|_| io::Error::other("session.key must be 32 bytes"))
     }
 
     /// Return the handoff path only while the store accepts initial provisioning.
@@ -177,17 +194,42 @@ pub(crate) fn publish(path: &Path, bytes: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AccountStore, Authority, store::TestStore};
+    use crate::{PasswordLogin, WorkspaceAuth, store::TestStore};
+
+    #[test]
+    fn signing_key_is_private_and_stable_across_restarts() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = AccountProvisioner::load_signing_key(dir.path()).unwrap();
+        let restarted = AccountProvisioner::load_signing_key(dir.path()).unwrap();
+        assert_eq!(first, restarted);
+        assert_eq!(
+            fs::metadata(dir.path().join("session.key")).unwrap().len(),
+            32
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(dir.path().join("session.key"))
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o077,
+                0
+            );
+        }
+    }
 
     #[test]
     fn separate_directories_get_independent_private_invitations() {
         let dir = tempfile::tempdir().unwrap();
         let nested = dir.path().join("workspace config");
         let first =
-            LocalAccounts::with_store(nested.join("operators"), Box::<TestStore>::default())
+            AccountProvisioner::with_store(nested.join("operators"), Box::<TestStore>::default())
                 .unwrap();
         let second =
-            LocalAccounts::with_store(nested.join("members"), Box::<TestStore>::default()).unwrap();
+            AccountProvisioner::with_store(nested.join("members"), Box::<TestStore>::default())
+                .unwrap();
         let code = fs::read_to_string(first.invitation().unwrap().unwrap()).unwrap();
         assert!(first.accepts_invitation("admin", &code).unwrap());
         assert!(!second.accepts_invitation("admin", &code).unwrap());
@@ -201,7 +243,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = TestStore::default();
         let open = || {
-            LocalAccounts::with_store(dir.path().to_path_buf(), Box::new(store.clone())).unwrap()
+            AccountProvisioner::with_store(dir.path().to_path_buf(), Box::new(store.clone()))
+                .unwrap()
         };
         let accounts = open();
         let path = accounts.invitation().unwrap().unwrap();
@@ -229,8 +272,11 @@ mod tests {
         ));
         let permanent = open();
         assert!(permanent.invitation().unwrap().is_none());
-        let auth = Authority::from_accounts(store.load().unwrap()).unwrap();
-        assert!(auth.password_login("admin", "a new admin password").is_ok());
-        assert!(auth.password_login("admin", &secret).is_err());
+        let auth = WorkspaceAuth::new(permanent);
+        assert!(matches!(
+            auth.login("admin", "a new admin password"),
+            Ok(PasswordLogin::Session(_))
+        ));
+        assert!(auth.login("admin", &secret).is_err());
     }
 }

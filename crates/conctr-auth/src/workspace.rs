@@ -1,16 +1,16 @@
 use crate::{
     AuthError, Authority, Principal, Role,
-    local_accounts::{LocalAccounts, SetupError},
+    account_provisioner::{AccountProvisioner, SetupError},
 };
 use std::{
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock, RwLock, RwLockReadGuard},
+    sync::{Mutex, OnceLock},
 };
 
 /// Local password authentication and the session authority for one workspace.
 pub struct WorkspaceAuth {
-    accounts: LocalAccounts,
-    authority: OnceLock<RwLock<Authority>>,
+    provisioner: AccountProvisioner,
+    authority: OnceLock<Authority>,
     recovery: Mutex<crate::recovery::Recovery>,
 }
 
@@ -53,9 +53,9 @@ pub enum PasswordLogin {
 
 impl WorkspaceAuth {
     /// Bind this service to a previously opened account store.
-    pub fn new(accounts: LocalAccounts) -> Self {
+    pub fn new(provisioner: AccountProvisioner) -> Self {
         Self {
-            accounts,
+            provisioner,
             authority: OnceLock::new(),
             recovery: Mutex::default(),
         }
@@ -64,7 +64,7 @@ impl WorkspaceAuth {
     /// Prepare sessions or return the invitation path for the operator.
     pub fn initialize(&self) -> Result<Option<&Path>, String> {
         let invitation = self
-            .accounts
+            .provisioner
             .invitation()
             .map_err(|_| "Cannot read the admin setup file.")?;
         if invitation.is_none() {
@@ -73,47 +73,37 @@ impl WorkspaceAuth {
         Ok(invitation)
     }
 
-    fn load(&self) -> Result<&RwLock<Authority>, String> {
+    fn load(&self) -> Result<&Authority, String> {
         if let Some(authority) = self.authority.get() {
             return Ok(authority);
         }
         // Publish one authority even if concurrent callers load the account store.
         // Failed loads leave the slot empty so the next request can retry.
-        let authority = load_authority(self.accounts.store.as_ref())?;
-        Ok(self.authority.get_or_init(|| RwLock::new(authority)))
+        let signing_key = AccountProvisioner::load_signing_key(&self.provisioner.directory)
+            .map_err(|_| "Cannot load the session signing key.")?;
+        Ok(self.authority.get_or_init(|| Authority::new(signing_key)))
     }
 
     // Pending setup must never cache missing account records.
-    fn authority(&self) -> Result<RwLockReadGuard<'_, Authority>, AuthError> {
+    fn authority(&self) -> Result<&Authority, AuthError> {
         if self
-            .accounts
+            .provisioner
             .invitation()
             .map_err(|_| AuthError::Unavailable)?
             .is_some()
         {
             return Err(AuthError::InvalidSession);
         }
-        self.load()
-            .map_err(|_| AuthError::Unavailable)?
-            .read()
-            .map_err(|_| AuthError::Unavailable)
+        self.load().map_err(|_| AuthError::Unavailable)
     }
 
-    fn session_authority(&self) -> Result<RwLockReadGuard<'_, Authority>, AuthError> {
-        self.authority
-            .get()
-            .ok_or(AuthError::InvalidSession)?
-            .read()
-            .map_err(|_| AuthError::Unavailable)
-    }
-
-    /// Read an issued session without accessing the account store.
+    /// Read an issued session from the configured account store.
     ///
     /// # Errors
     ///
     /// Returns an error for an invalid session or unavailable authority.
     pub fn session_principal(&self, token: &str) -> Result<SessionPrincipal, AuthError> {
-        self.session_authority()?.principal(token).map(Into::into)
+        self.authority()?.principal(self.store(), token)
     }
 
     /// Renew an unexpired session after application activity.
@@ -122,13 +112,8 @@ impl WorkspaceAuth {
     ///
     /// Returns an error for an invalid session or unavailable authority.
     pub fn renew_session(&self, token: &str) -> Result<RenewedSession, AuthError> {
-        let authority = self.session_authority()?;
-        let (token, principal) = authority.renew_session(token)?;
-
-        Ok(RenewedSession {
-            token,
-            principal: principal.into(),
-        })
+        let (token, principal) = self.authority()?.renew_session(self.store(), token)?;
+        Ok(RenewedSession { token, principal })
     }
 
     /// Provision a member using an active installation administrator session.
@@ -154,9 +139,7 @@ impl WorkspaceAuth {
                 .map_err(SetupError::Invalid)?;
         self.load()
             .map_err(|_| SetupError::Storage)?
-            .write()
-            .map_err(|_| SetupError::Storage)?
-            .create_member(self.accounts.store.as_ref(), account)
+            .create_member(self.store(), account)
     }
 
     /// Revoke an issued session without accessing the account store.
@@ -165,18 +148,18 @@ impl WorkspaceAuth {
     ///
     /// Returns an error for an invalid session or unavailable authority.
     pub fn logout(&self, token: &str) -> Result<(), AuthError> {
-        self.session_authority()?.logout(token)
+        self.authority()?.logout(self.store(), token)
     }
 
     /// Validate an invitation or sign in with a provisioned account.
     pub fn login(&self, username: &str, password: &str) -> Result<PasswordLogin, AuthError> {
         if self
-            .accounts
+            .provisioner
             .invitation()
             .map_err(|_| AuthError::Unavailable)?
             .is_some()
         {
-            return match self.accounts.accepts_invitation(username, password) {
+            return match self.provisioner.accepts_invitation(username, password) {
                 Ok(true) => Ok(PasswordLogin::SetPassword),
                 Ok(false) => Err(AuthError::InvalidCredentials),
                 Err(_) => Err(AuthError::Unavailable),
@@ -191,7 +174,7 @@ impl WorkspaceAuth {
             return Ok(PasswordLogin::SetPassword);
         }
         self.authority()?
-            .password_login(username, password)
+            .password_login(self.store(), username, password)
             .map(PasswordLogin::Session)
     }
 
@@ -204,7 +187,7 @@ impl WorkspaceAuth {
     /// Returns an error if the account store or private handoff is unavailable.
     pub fn request_recovery(&self, username: &str) -> Result<Option<PathBuf>, AuthError> {
         if self
-            .accounts
+            .provisioner
             .invitation()
             .map_err(|_| AuthError::Unavailable)?
             .is_some()
@@ -212,9 +195,14 @@ impl WorkspaceAuth {
             return Ok(None);
         }
         let mut recovery = self.recovery.lock().map_err(|_| AuthError::Unavailable)?;
-        if self.authority()?.account(username).is_some() {
+        if self
+            .store()
+            .find_by_username(username)
+            .map_err(|_| AuthError::Unavailable)?
+            .is_some()
+        {
             return recovery
-                .issue(&self.accounts.directory, username)
+                .issue(&self.provisioner.directory, username)
                 .map_err(|_| AuthError::Unavailable);
         }
         Ok(None)
@@ -226,7 +214,7 @@ impl WorkspaceAuth {
         temporary: &str,
         password: &str,
     ) -> Result<String, SetupError> {
-        if self.accounts.invitation()?.is_some() && username == "admin" {
+        if self.provisioner.invitation()?.is_some() && username == "admin" {
             return self.first_password(temporary, password);
         }
         let mut recovery = self.recovery.lock().map_err(|_| SetupError::Storage)?;
@@ -239,22 +227,19 @@ impl WorkspaceAuth {
         // Keep the recovery invitation reserved while hashing. Other sessions
         // can still use the authority until the replacement is ready to write.
         let hash = crate::account::hash_password(password).map_err(SetupError::Invalid)?;
-        let mut authority = self
+        let token = self
             .load()
             .map_err(|_| SetupError::Storage)?
-            .write()
-            .map_err(|_| SetupError::Storage)?;
-        let token =
-            authority.replace_password_hash(self.accounts.store.as_ref(), username, hash)?;
+            .replace_password_hash(self.store(), username, hash)?;
         recovery.consume(username);
         Ok(token)
     }
 
     /// Redeem the installation invitation and issue the administrator's first session.
     pub fn first_password(&self, temporary: &str, password: &str) -> Result<String, SetupError> {
-        self.accounts.complete(temporary, password)?;
+        self.provisioner.complete(temporary, password)?;
         self.authority()
-            .and_then(|authority| authority.password_login("admin", password))
+            .and_then(|authority| authority.password_login(self.store(), "admin", password))
             .map_err(|e| match e {
                 AuthError::InvalidCredentials => SetupError::Denied,
                 _ => SetupError::Storage,
@@ -262,13 +247,10 @@ impl WorkspaceAuth {
     }
 }
 
-// These diagnostics stay in the server terminal. Account contents (including
-// password hashes) must never be interpolated into configuration errors.
-fn load_authority(store: &dyn crate::AccountStore) -> Result<Authority, String> {
-    let accounts = store
-        .load()
-        .map_err(|_| "Cannot read provisioned accounts. Check the configured account store.")?;
-    Authority::from_accounts(accounts).map_err(str::to_owned)
+impl WorkspaceAuth {
+    fn store(&self) -> &dyn crate::AccountStore {
+        self.provisioner.store.as_ref()
+    }
 }
 
 #[cfg(test)]
@@ -286,36 +268,35 @@ mod tests {
         let admin = Account::new("admin".into(), Role::Admin, old, None, "Member".into()).unwrap();
         let id = member.id.clone();
         let store = crate::store::TestStore::default();
-        *store.0.lock().unwrap() = vec![member, admin];
+        *store.accounts.lock().unwrap() = vec![member, admin];
         let open = || {
             WorkspaceAuth::new(
-                LocalAccounts::with_store(dir.path().to_path_buf(), Box::new(store.clone()))
+                AccountProvisioner::with_store(dir.path().to_path_buf(), Box::new(store.clone()))
                     .unwrap(),
             )
         };
         let workspace = open();
+        workspace.initialize().unwrap();
         workspace.request_recovery("missing").unwrap();
-        assert_eq!(dir.path().read_dir().unwrap().count(), 0);
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1); // session.key
         workspace.request_recovery("member").unwrap();
         workspace.request_recovery("member").unwrap();
-        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+        assert_eq!(dir.path().read_dir().unwrap().count(), 2);
         let file = dir
             .path()
             .read_dir()
             .unwrap()
-            .next()
-            .unwrap()
-            .unwrap()
-            .path();
+            .map(|entry| entry.unwrap().path())
+            .find(|path| !path.ends_with("session.key"))
+            .unwrap();
         let handoff: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
         let temp = handoff["temporary_password"].as_str().unwrap();
         let login = |name| {
-            workspace
-                .authority()
-                .unwrap()
-                .password_login(name, old)
-                .unwrap()
+            let PasswordLogin::Session(token) = workspace.login(name, old).unwrap() else {
+                panic!("expected a session");
+            };
+            token
         };
         let member_session = login("member");
         let admin_session = login("admin");
@@ -332,17 +313,15 @@ mod tests {
             Err(SetupError::Invalid(_))
         ));
         let session = workspace.set_password("member", temp, new).unwrap();
-        let auth = workspace.authority().unwrap();
-        assert!(auth.principal(&admin_session).is_ok());
-        assert!(auth.principal(&member_session).is_err());
-        assert!(auth.principal(&session).unwrap().role == Role::Member);
-        drop(auth);
+        assert!(workspace.session_principal(&admin_session).is_ok());
+        assert!(workspace.session_principal(&member_session).is_err());
+        assert!(workspace.session_principal(&session).unwrap().role == Role::Member);
         assert!(!file.exists());
         assert!(matches!(
             workspace.set_password("member", temp, new),
             Err(SetupError::Denied)
         ));
-        let stored = crate::AccountStore::load(&store).unwrap();
+        let stored = store.accounts.lock().unwrap().clone();
         assert_eq!(stored[0].id, id);
         assert!(stored[0].password_hash.starts_with("$2b$12$"));
         assert!(matches!(
@@ -353,65 +332,13 @@ mod tests {
             open().login("member", new),
             Ok(PasswordLogin::Session(_))
         ));
-    }
-
-    #[test]
-    fn a_failed_account_load_can_be_retried() {
-        use crate::{Account, AccountStore, Role};
-        use std::{
-            io,
-            sync::atomic::{AtomicBool, Ordering},
-        };
-
-        struct FlakyStore {
-            account: Account,
-            fail_load: AtomicBool,
-        }
-
-        impl AccountStore for FlakyStore {
-            fn provisioned(&self) -> io::Result<bool> {
-                Ok(true)
-            }
-
-            fn load(&self) -> io::Result<Vec<Account>> {
-                if self.fail_load.swap(false, Ordering::Relaxed) {
-                    return Err(io::Error::other("temporary storage failure"));
-                }
-                Ok(vec![self.account.clone()])
-            }
-
-            fn create_first(&self, _: &Account) -> Result<(), SetupError> {
-                Err(SetupError::Denied)
-            }
-
-            fn replace_hash(&self, _: &Account, _: &str) -> Result<(), SetupError> {
-                Err(SetupError::Storage)
-            }
-        }
-
-        let dir = tempfile::tempdir().unwrap();
-        let store = FlakyStore {
-            account: Account::new(
-                "admin".into(),
-                Role::Admin,
-                "workspace test password",
-                None,
-                "Member".into(),
-            )
-            .unwrap(),
-            fail_load: true.into(),
-        };
-        let accounts =
-            LocalAccounts::with_store(dir.path().to_path_buf(), Box::new(store)).unwrap();
-        let workspace = WorkspaceAuth::new(accounts);
-        assert!(workspace.initialize().is_err());
-        assert!(workspace.initialize().unwrap().is_none());
+        assert!(open().session_principal(&session).is_ok());
     }
 
     #[test]
     fn pending_setup_can_become_an_active_session_without_restarting() {
         let dir = tempfile::tempdir().unwrap();
-        let accounts = LocalAccounts::with_store(
+        let accounts = AccountProvisioner::with_store(
             dir.path().to_path_buf(),
             Box::<crate::store::TestStore>::default(),
         )
@@ -432,12 +359,7 @@ mod tests {
         let token = workspace.first_password(&temporary, password).unwrap();
         assert!(workspace.initialize().unwrap().is_none());
         assert_eq!(
-            workspace
-                .authority()
-                .unwrap()
-                .principal(&token)
-                .unwrap()
-                .username,
+            workspace.session_principal(&token).unwrap().username,
             "admin"
         );
         assert!(matches!(

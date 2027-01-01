@@ -90,7 +90,8 @@ async fn management_contract_child() {
     }
     let config = conctr_config::load_server().unwrap();
     let router = conctr_api::http::initialize(&config.workspace).unwrap();
-    let handoffs = conctr_auth::local_accounts::LocalAccounts::handoff_directory().unwrap();
+    let handoffs =
+        conctr_auth::account_provisioner::AccountProvisioner::handoff_directory().unwrap();
     let secret = std::fs::read_to_string(handoffs.join("initial-admin-password")).unwrap();
     let password = "contract test permanent password";
     let (status, _, body) = call(&router, "auth/session", "{}".into(), "").await;

@@ -1,12 +1,14 @@
 //! SQLx gives each test its own database on the PostgreSQL test server.
-use conctr_auth::{AuthError, PasswordLogin, WorkspaceAuth, local_accounts::LocalAccounts};
+use conctr_auth::{
+    AuthError, PasswordLogin, WorkspaceAuth, account_provisioner::AccountProvisioner,
+};
 use conctr_storage::{Database, SqlAccounts};
 use sqlx::{ConnectOptions, PgPool};
 use std::{fs, path::Path};
 
 fn workspace(url: &str, directory: &Path) -> WorkspaceAuth {
     let store = SqlAccounts::new(Database::connect(url).unwrap());
-    WorkspaceAuth::new(LocalAccounts::with_store(directory.into(), Box::new(store)).unwrap())
+    WorkspaceAuth::new(AccountProvisioner::with_store(directory.into(), Box::new(store)).unwrap())
 }
 
 #[sqlx::test(migrations = false)]
@@ -23,6 +25,9 @@ fn first_login_recovery_and_restart(url: &str) {
     let new = "different test password";
     let session = auth.first_password(&setup, old).unwrap();
     assert!(auth.first_password(&setup, new).is_err());
+    drop(auth);
+    let auth = workspace(url, dir.path());
+    assert!(auth.session_principal(&session).is_ok());
     auth.request_recovery("admin").unwrap();
     let handoff = fs::read_dir(dir.path())
         .unwrap()

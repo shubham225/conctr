@@ -3,7 +3,7 @@
 mod account;
 mod attempts;
 mod authority;
-pub mod local_accounts;
+pub mod account_provisioner;
 
 pub(crate) use account::Principal;
 pub use account::{Account, Role};

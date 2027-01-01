@@ -1,4 +1,4 @@
-use conctr_auth::{AuthError, WorkspaceAuth, local_accounts::LocalAccounts};
+use conctr_auth::{AuthError, WorkspaceAuth, account_provisioner::AccountProvisioner};
 use conctr_config::WorkspaceConfig;
 use conctr_storage::{Database, SqlAccounts};
 use std::{path::Path, sync::Arc};
@@ -31,12 +31,12 @@ impl Storage {
 
 impl ConctrState {
     pub(super) fn open(settings: &WorkspaceConfig) -> Result<Self, String> {
-        let directory = LocalAccounts::handoff_directory()
+        let directory = AccountProvisioner::handoff_directory()
             .map_err(|_| "Cannot resolve the private password handoff directory")?;
         let database = Database::connect(settings.database_url()).map_err(|err| err.to_string())?;
         let store = SqlAccounts::new(database.clone());
         let credential_key = directory.join("credentials.key");
-        let accounts = LocalAccounts::with_store(directory, Box::new(store))
+        let accounts = AccountProvisioner::with_store(directory, Box::new(store))
             .map_err(|_| "Cannot prepare workspace accounts or the first-login invitation")?;
         let auth = WorkspaceAuth::new(accounts);
         if let Some(path) = auth.initialize()? {
@@ -74,23 +74,57 @@ mod tests {
         body::{Body, to_bytes},
         http::{Request, StatusCode, header},
     };
-    use conctr_auth::{Account, AccountStore, PasswordLogin, Role, local_accounts::SetupError};
-    use std::io;
+    use conctr_auth::{
+        Account, AccountStore, PasswordLogin, Role, account_provisioner::SetupError,
+    };
+    use std::{collections::HashMap, io, sync::Mutex};
     use tower::ServiceExt;
 
-    struct TestStore(Option<Account>);
+    struct TestStore(Option<Account>, Mutex<HashMap<String, u64>>);
 
     impl AccountStore for TestStore {
         fn provisioned(&self) -> io::Result<bool> {
             Ok(self.0.is_some())
         }
 
-        fn load(&self) -> io::Result<Vec<Account>> {
-            Ok(vec![
-                self.0
-                    .clone()
-                    .expect("pending workspace must not load accounts"),
-            ])
+        fn find_by_username(&self, username: &str) -> io::Result<Option<Account>> {
+            Ok(self
+                .0
+                .clone()
+                .filter(|account| account.username == username))
+        }
+
+        fn create_session(&self, jti: &str, _: &Account, expires: u64) -> io::Result<bool> {
+            self.1.lock().unwrap().insert(jti.into(), expires);
+            Ok(true)
+        }
+
+        fn find_session(
+            &self,
+            jti: &str,
+            account_id: &str,
+            now: u64,
+        ) -> io::Result<Option<(Account, u64)>> {
+            let expires = self.1.lock().unwrap().get(jti).copied();
+            Ok(self
+                .0
+                .clone()
+                .filter(|account| account.id == account_id)
+                .zip(expires.filter(|expires| *expires > now)))
+        }
+
+        fn renew_session(&self, jti: &str, expires: u64, now: u64) -> io::Result<bool> {
+            let mut sessions = self.1.lock().unwrap();
+            let Some(current) = sessions.get_mut(jti).filter(|current| **current > now) else {
+                return Ok(false);
+            };
+            *current = (*current).max(expires);
+            Ok(true)
+        }
+
+        fn delete_session(&self, jti: &str) -> io::Result<()> {
+            self.1.lock().unwrap().remove(jti);
+            Ok(())
         }
 
         fn create_first(&self, _: &Account) -> Result<(), SetupError> {
@@ -114,8 +148,9 @@ mod tests {
             "Operator".into(),
         )
         .unwrap();
-        let store = TestStore(Some(account));
-        let accounts = LocalAccounts::with_store(directory.path().into(), Box::new(store)).unwrap();
+        let store = TestStore(Some(account), Mutex::default());
+        let accounts =
+            AccountProvisioner::with_store(directory.path().into(), Box::new(store)).unwrap();
         let auth = WorkspaceAuth::new(accounts);
         let PasswordLogin::Session(token) = auth.login("operator", password).unwrap() else {
             panic!("a provisioned account must receive a session");
@@ -177,8 +212,11 @@ mod tests {
     #[tokio::test]
     async fn pending_workspace_accepts_session_lookup_and_logout_with_stale_cookie() {
         let directory = tempfile::tempdir().unwrap();
-        let accounts =
-            LocalAccounts::with_store(directory.path().into(), Box::new(TestStore(None))).unwrap();
+        let accounts = AccountProvisioner::with_store(
+            directory.path().into(),
+            Box::new(TestStore(None, Mutex::default())),
+        )
+        .unwrap();
         let router = super::super::routes(ConctrState {
             auth: Some(Arc::new(WorkspaceAuth::new(accounts))),
             storage: None,

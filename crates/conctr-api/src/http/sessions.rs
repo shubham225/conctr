@@ -17,7 +17,7 @@ use axum::{
 };
 use conctr_auth::{
     AuthError, PasswordLogin, SESSION_SECONDS, SessionPrincipal, WorkspaceAuth,
-    local_accounts::SetupError,
+    account_provisioner::SetupError,
 };
 
 pub(super) async fn principal(
