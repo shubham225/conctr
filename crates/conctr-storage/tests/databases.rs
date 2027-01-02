@@ -31,10 +31,9 @@ fn first_login_recovery_and_restart(url: &str) {
     auth.request_recovery("admin").unwrap();
     let handoff = fs::read_dir(dir.path())
         .unwrap()
-        .next()
-        .unwrap()
-        .unwrap()
-        .path();
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.file_name().is_some_and(|name| name != "session.key"))
+        .unwrap();
     let data: serde_json::Value = serde_json::from_slice(&fs::read(handoff).unwrap()).unwrap();
     auth.set_password("admin", data["temporary_password"].as_str().unwrap(), new)
         .unwrap();
@@ -74,36 +73,53 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
         .unwrap();
     let actor = auth.session_principal(&session).unwrap().account_id;
     let spaces = WorkspacesRepository::new(db.clone());
-    let source = spaces
-        .create(
-            &actor,
-            "ERP-CRM",
-            "",
-            false,
-            conctr_core::WorkspaceColor::Indigo,
-        )
-        .await
-        .unwrap()
-        .0
-        .into();
-    let consumer = spaces
-        .create(
-            &actor,
-            "ERP-SYSX",
-            "",
-            false,
-            conctr_core::WorkspaceColor::Teal,
-        )
-        .await
-        .unwrap()
-        .0
-        .into();
+    let source = conctr_core::workspaces::create(
+        &spaces,
+        &actor,
+        conctr_core::NewWorkspace {
+            name: "ERP-CRM".into(),
+            description: String::new(),
+            public: false,
+            color: conctr_core::WorkspaceColor::Indigo,
+        },
+    )
+    .await
+    .unwrap()
+    .id;
+    let consumer = conctr_core::workspaces::create(
+        &spaces,
+        &actor,
+        conctr_core::NewWorkspace {
+            name: "ERP-SYSX".into(),
+            description: String::new(),
+            public: false,
+            color: conctr_core::WorkspaceColor::Teal,
+        },
+    )
+    .await
+    .unwrap()
+    .id;
     let repository = CredentialsRepository::open(db.clone(), &path).unwrap();
     let material = CredentialMaterial::Bearer {
         token: String::from("test-token-value").into(),
     };
     let entry = repository
-        .create(source, "Invoice target", "", "", &material)
+        .create(&actor, source, "Invoice target", "", "", &material)
+        .await
+        .unwrap();
+    repository
+        .update(&actor, source, entry.id, "Invoice target", None, None, None)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        repository
+            .grant_use(source, entry.id, consumer, &actor)
+            .await
+            .unwrap()
+    );
+    repository
+        .revoke_use(source, entry.id, consumer)
         .await
         .unwrap();
     let ciphertext: Vec<u8> =
@@ -168,7 +184,18 @@ async fn postgres_credentials_are_encrypted_and_resolvable(pool: PgPool) {
 #[sqlx::test(migrations = false)]
 #[ignore = "requires DATABASE_URL for a disposable PostgreSQL instance"]
 async fn postgres_profile_and_active_state_persist(pool: PgPool) {
-    profile_and_active_state(pool.connect_options().to_url_lossy().as_str())
+    profile_and_active_state(pool.connect_options().to_url_lossy().as_str());
+
+    // The administrator who created and toggled the member is recorded on its row.
+    let recorded: bool = sqlx::query_scalar(
+        "SELECT m.created_by = a.id AND m.modified_by = a.id
+         FROM conctr_accounts m JOIN conctr_accounts a ON a.role = 'admin'
+         WHERE m.role = 'member'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(recorded);
 }
 
 fn profile_and_active_state(url: &str) {
@@ -184,6 +211,7 @@ fn profile_and_active_state(url: &str) {
     let Ok(PasswordLogin::Session(member)) = auth.login("ravi", password) else {
         panic!("member cannot sign in");
     };
+    auth.renew_session(&member).unwrap();
     auth.update_profile(&member, "Ravi", Some("https://example.test/a.svg"))
         .unwrap();
     let principal = auth.session_principal(&member).unwrap();
@@ -199,4 +227,81 @@ fn profile_and_active_state(url: &str) {
     assert!(auth.login("ravi", password).is_err());
     auth.set_active(&admin, &id, true).unwrap();
     assert!(auth.login("ravi", password).is_ok());
+}
+
+#[sqlx::test(migrations = false)]
+#[ignore = "requires DATABASE_URL for a disposable PostgreSQL instance"]
+async fn postgres_team_and_workspace_services_record_audit(pool: PgPool) {
+    use conctr_core::{NewWorkspace, ServiceError, TeamInput, WorkspaceChanges, teams, workspaces};
+    let url = pool.connect_options().to_url_lossy().to_string();
+    let database = tokio::task::spawn_blocking(move || Database::connect(&url).unwrap())
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO conctr_accounts (id, username, role, password_hash, created_by, created_on, modified_by, modified_on) VALUES ('a', 'admin', 'admin', 'x', 'a', now(), 'a', now())")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let repo = conctr_storage::WorkspacesRepository::new(database);
+    let input = |name: &str| TeamInput {
+        name: name.into(),
+        description: "Builds things".into(),
+    };
+    let team = teams::create(&repo, "a", input("Core")).await.unwrap();
+    assert_eq!(team.audit.created_by.as_deref(), Some("a"));
+    assert!(matches!(
+        teams::create(&repo, "a", input("Core")).await,
+        Err(ServiceError::Conflict(_))
+    ));
+    let renamed = teams::update(&repo, "a", team.id, input("Platform"))
+        .await
+        .unwrap();
+    assert_eq!(renamed.name, "Platform");
+    assert_eq!(renamed.audit.created_on, team.audit.created_on);
+    assert_eq!(renamed.audit.modified_by.as_deref(), Some("a"));
+
+    let new = NewWorkspace {
+        name: "Acme".into(),
+        description: String::new(),
+        public: true,
+        color: Default::default(),
+    };
+    let workspace = workspaces::create(&repo, "a", new).await.unwrap();
+    assert_eq!(workspace.owner, "a");
+    assert_eq!(
+        workspaces::list(&repo, "a", None, "ac")
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    let changes = WorkspaceChanges {
+        name: Some("Acme Labs".into()),
+        ..Default::default()
+    };
+    let updated = workspaces::update(&repo, "a", workspace.id, changes)
+        .await
+        .unwrap();
+    assert_eq!(updated.name, "Acme Labs");
+
+    // Every remaining write path must supply the audit columns.
+    sqlx::query("INSERT INTO conctr_accounts (id, username, role, password_hash, created_by, created_on, modified_by, modified_on) VALUES ('m', 'member', 'member', 'x', 'a', now(), 'a', now())")
+        .execute(&pool)
+        .await
+        .unwrap();
+    repo.set_member("a", team.id, "m", true).await.unwrap();
+    let read = conctr_core::Permission::Read;
+    assert!(
+        repo.set_user_grant("a", workspace.id, "m", read, true)
+            .await
+            .unwrap()
+    );
+    repo.set_team_grant("a", workspace.id, team.id, read, true)
+        .await
+        .unwrap();
+    assert!(repo.transfer(workspace.id, "a", "m").await.unwrap());
+
+    workspaces::delete(&repo, workspace.id).await.unwrap();
+    teams::delete(&repo, team.id).await.unwrap();
+    assert!(teams::list(&repo).await.unwrap().is_empty());
 }

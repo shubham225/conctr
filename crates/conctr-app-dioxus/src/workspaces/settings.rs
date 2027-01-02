@@ -175,6 +175,7 @@ fn WorkspaceMetadata(
                         WorkspaceMark { name: name(), color: selected_color }
                         WorkspaceColorOptions { prefix: "settings-workspace", selection: color, disabled: !editable || busy() }
                     }
+                    p { class: "text-sm text-muted-foreground", "Owner: {data.workspace.owner_name}" }
                     div { class: "grid gap-2",
                         Label { html_for: "workspace-name", "Name" }
                         Input { id: "workspace-name", value: name(), readonly: !editable, disabled: busy(), required: true,

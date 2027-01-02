@@ -185,6 +185,7 @@ async fn create(
     let name = validate(&input.name, Some(&input.material))?;
     let entry = repository
         .create(
+            &principal.account_id,
             workspace_id,
             name,
             &input.description,
@@ -217,6 +218,7 @@ async fn update(
     let name = validate(&input.name, material)?;
     let entry = repository
         .update(
+            &principal.account_id,
             workspace_id,
             id,
             name,

@@ -118,7 +118,7 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
     if alphabetical() {
         matching.sort_by_cached_key(|entry| entry.credential.name.to_lowercase());
     } else {
-        matching.sort_by_key(|entry| std::cmp::Reverse(entry.credential.updated_at));
+        matching.sort_by_key(|entry| std::cmp::Reverse(entry.credential.modified_on));
     }
     let total = matching.len();
     let last_page = total.saturating_sub(1) / size();
@@ -295,7 +295,7 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                                                             TableCell { class: "max-w-52 wrap-anywhere font-mono text-xs", "{identifier(&entry.credential)}" }
                                                             TableCell { SharingLabel { item: (*entry).clone(), workspace } }
                                                             TableCell { span { title: "Connection usage is not tracked yet", "—" } }
-                                                            TableCell { class: "text-muted-foreground", "{elapsed(entry.credential.updated_at)}" }
+                                                            TableCell { class: "text-muted-foreground", "{elapsed(entry.credential.modified_on)}" }
                                                             TableCell { class: "text-end",
                                                                 RecordActions { name: entry.credential.name.clone(), edit: owned(entry) && can_update, delete: owned(entry) && can_delete,
                                                                     on_action: { let recipients = original_recipients(Some(entry)); move |action| {
@@ -332,7 +332,7 @@ pub(crate) fn CredentialCatalog(workspace: WorkspaceId, permissions: Vec<Permiss
                                                     dt { class: "text-muted-foreground", "Secret" } dd { HiddenSecret {} }
                                                 }
                                                 div { class: "flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground",
-                                                    SharingLabel { item: (*entry).clone(), workspace } span { "{elapsed(entry.credential.updated_at)}" }
+                                                    SharingLabel { item: (*entry).clone(), workspace } span { "{elapsed(entry.credential.modified_on)}" }
                                                 }
                                             }
                                         }
@@ -622,8 +622,8 @@ fn CredentialDetails(
                     dl { class: "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm [&_dt]:text-muted-foreground [&_dd]:wrap-anywhere",
                         dt { "Description" } dd { if item.credential.description.is_empty() { "None" } else { "{item.credential.description}" } }
                         dt { "Owner" } dd { "{item.source_name}" }
-                        dt { "Created" } dd { "{elapsed(item.credential.created_at)}" }
-                        dt { "Updated" } dd { "{elapsed(item.credential.updated_at)}" }
+                        dt { "Created" } dd { "{elapsed(item.credential.created_on)}" }
+                        dt { "Updated" } dd { "{elapsed(item.credential.modified_on)}" }
                     }
                 }
                 section { class: "grid gap-3 border-b border-border pb-5",

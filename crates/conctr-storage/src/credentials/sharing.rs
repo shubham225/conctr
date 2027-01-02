@@ -14,7 +14,7 @@ impl CredentialsRepository {
         incoming: bool,
     ) -> io::Result<Vec<ShareRow>> {
         let rows = sqlx::query_as::<_, (super::SummaryRow, Uuid, String, Uuid, String)>(
-            "SELECT ROW(c.id, c.name, c.kind, c.description, c.identifier, c.created_at, c.updated_at), source.id, source.name, recipient.id, recipient.name
+            "SELECT ROW(c.id, c.name, c.kind, c.description, c.identifier, floor(extract(epoch FROM c.created_on))::bigint, floor(extract(epoch FROM c.modified_on))::bigint), source.id, source.name, recipient.id, recipient.name
              FROM conctr_credential_shares s
              JOIN conctr_credentials c ON c.id = s.credential_id AND c.workspace_id = s.source_id
              JOIN conctr_workspaces source ON source.id = s.source_id
@@ -71,10 +71,11 @@ impl CredentialsRepository {
         if !already_shared {
             names::check_name(&mut transaction, recipient, &name, Some(id), false).await?;
             sqlx::query(
-                "INSERT INTO conctr_credential_shares (source_id, credential_id, recipient_id, granted_by)
-                 VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
+                "INSERT INTO conctr_credential_shares (source_id, credential_id, recipient_id, granted_by,
+                     created_by, created_on, modified_by, modified_on)
+                 VALUES ($1, $2, $3, $4, $4, to_timestamp($5::bigint), $4, to_timestamp($5::bigint)) ON CONFLICT DO NOTHING",
             )
-            .bind(Uuid::from(source)).bind(Uuid::from(id)).bind(Uuid::from(recipient)).bind(actor)
+            .bind(Uuid::from(source)).bind(Uuid::from(id)).bind(Uuid::from(recipient)).bind(actor).bind(crate::now())
             .execute(&mut *transaction).await.map_err(storage_error)?;
         }
         transaction.commit().await.map_err(storage_error)?;

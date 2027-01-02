@@ -177,8 +177,8 @@ async fn credential_contract(router: &axum::Router, cookie: &str) {
         assert_eq!(body["data"].as_object().unwrap().len(), 7);
         assert_eq!(body["data"]["description"], "Invoice import");
         assert_eq!(body["data"]["identifier"], "Production");
-        assert!(body["data"]["created_at"].is_i64());
-        assert!(body["data"]["updated_at"].is_i64());
+        assert!(body["data"]["created_on"].is_i64());
+        assert!(body["data"]["modified_on"].is_i64());
         assert!(!body.to_string().contains("fixture-secret"));
         let id = body["data"]["id"].as_str().unwrap();
         let path = format!("{list}/{id}");

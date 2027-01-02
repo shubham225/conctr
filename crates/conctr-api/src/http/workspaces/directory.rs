@@ -1,5 +1,6 @@
 use super::*;
 use conctr_auth::{Role, account_provisioner::SetupError};
+use conctr_core::{Team, TeamInput, teams};
 use uuid::Uuid;
 
 pub(in crate::http) fn directory_router() -> Router<ConctrState> {
@@ -7,6 +8,10 @@ pub(in crate::http) fn directory_router() -> Router<ConctrState> {
         .route("/users", get(users).post(create_user))
         .route("/users/{id}/active", axum::routing::put(set_active))
         .route("/teams", get(teams).post(create_team))
+        .route(
+            "/teams/{id}",
+            axum::routing::put(update_team).delete(delete_team),
+        )
         .route("/teams/{id}/members", get(members).put(member))
         .layer(DefaultBodyLimit::max(16 * 1024))
 }
@@ -27,6 +32,8 @@ fn entry(id: impl ToString, name: String) -> DirectoryEntry {
     DirectoryEntry {
         id: id.to_string(),
         display_name: name.clone(),
+        description: String::new(),
+        members: Vec::new(),
         name,
         avatar_url: None,
         active: true,
@@ -40,6 +47,8 @@ fn account(row: conctr_storage::UserRow) -> DirectoryEntry {
         id,
         name,
         display_name,
+        description: String::new(),
+        members: Vec::new(),
         avatar_url,
         active,
         installation_admin,
@@ -128,14 +137,22 @@ async fn set_active(
     Ok(StatusCode::NO_CONTENT)
 }
 
+fn team_entry(team: Team) -> DirectoryEntry {
+    DirectoryEntry {
+        description: team.description,
+        members: team.members,
+        ..entry(team.id, team.name)
+    }
+}
+
 async fn teams(
     State(state): State<ConctrState>,
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Vec<DirectoryEntry>>>, Problem> {
     admin(&state, &headers).await?;
-    let rows = store(&state)?.teams().await.map_err(|_| unavailable())?;
+    let teams = teams::list(store(&state)?).await?;
     Ok(Json(ApiResponse::new(
-        rows.into_iter().map(|(id, name)| entry(id, name)).collect(),
+        teams.into_iter().map(team_entry).collect(),
     )))
 }
 
@@ -144,12 +161,42 @@ async fn create_team(
     headers: HeaderMap,
     Json(input): Json<CreateTeam>,
 ) -> Result<(StatusCode, Json<ApiResponse<DirectoryEntry>>), Problem> {
-    admin(&state, &headers).await?;
-    let (id, name) = store(&state)?
-        .create_team(name(&input.name)?)
-        .await
-        .map_err(|_| unavailable())?;
-    Ok((StatusCode::CREATED, Json(ApiResponse::new(entry(id, name)))))
+    let principal = admin(&state, &headers).await?;
+    let input = TeamInput {
+        name: input.name,
+        description: input.description,
+    };
+    let team = teams::create(store(&state)?, &principal.account_id, input).await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(ApiResponse::new(team_entry(team))),
+    ))
+}
+
+async fn update_team(
+    State(state): State<ConctrState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(input): Json<CreateTeam>,
+) -> Result<Json<ApiResponse<DirectoryEntry>>, Problem> {
+    let principal = admin(&state, &headers).await?;
+    let input = TeamInput {
+        name: input.name,
+        description: input.description,
+    };
+    let team = teams::update(store(&state)?, &principal.account_id, id, input).await?;
+    Ok(Json(ApiResponse::new(team_entry(team))))
+}
+
+async fn delete_team(
+    State(state): State<ConctrState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, Problem> {
+    let principal = admin(&state, &headers).await?;
+    teams::delete(store(&state)?, id).await?;
+    tracing::info!(principal_id = principal.account_id, team_id = %id, "team.deleted");
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn members(
@@ -174,7 +221,7 @@ async fn member(
 ) -> Result<StatusCode, Problem> {
     let principal = admin(&state, &headers).await?;
     store(&state)?
-        .set_member(id, &input.account_id, input.enabled)
+        .set_member(&principal.account_id, id, &input.account_id, input.enabled)
         .await
         .map_err(|_| unavailable())?;
     tracing::info!(principal_id = principal.account_id, team_id = %id, account_id = input.account_id, enabled = input.enabled, "team.membership.changed");
@@ -190,7 +237,7 @@ pub(super) async fn access(
     let repo = store(&state)?;
     let (users, teams, user_grants, team_grants) = tokio::try_join!(
         repo.users(),
-        repo.teams(),
+        async { teams::list(repo).await.map_err(std::io::Error::other) },
         repo.user_grants(id),
         repo.team_grants(id)
     )
@@ -215,10 +262,7 @@ pub(super) async fn access(
         .collect();
     Ok(Json(ApiResponse::new(AccessDirectory {
         users: users.into_iter().map(account).collect(),
-        teams: teams
-            .into_iter()
-            .map(|(id, name)| entry(id, name))
-            .collect(),
+        teams: teams.into_iter().map(team_entry).collect(),
         grants,
     })))
 }
@@ -240,7 +284,13 @@ pub(super) async fn grant(
     match input.recipient {
         RecipientKind::User => {
             let editable = repo
-                .set_user_grant(id, &input.recipient_id, input.permission, input.enabled)
+                .set_user_grant(
+                    &principal.account_id,
+                    id,
+                    &input.recipient_id,
+                    input.permission,
+                    input.enabled,
+                )
                 .await
                 .map_err(|_| unavailable())?;
             if !editable {
@@ -255,9 +305,15 @@ pub(super) async fn grant(
                 .recipient_id
                 .parse()
                 .map_err(|_| Problem::new(Kind::Validation, "Invalid team identifier."))?;
-            repo.set_team_grant(id, team, input.permission, input.enabled)
-                .await
-                .map_err(|_| unavailable())?;
+            repo.set_team_grant(
+                &principal.account_id,
+                id,
+                team,
+                input.permission,
+                input.enabled,
+            )
+            .await
+            .map_err(|_| unavailable())?;
         }
     }
     tracing::info!(principal_id = principal.account_id, workspace_id = %id, recipient_id = input.recipient_id,

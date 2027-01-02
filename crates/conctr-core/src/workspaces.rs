@@ -1,6 +1,12 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+mod service;
+pub use service::{
+    NewWorkspace, Workspace, WorkspaceChanges, WorkspaceRepository, create, delete, get, list,
+    update,
+};
+
 /// Stable identifier for an integration workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]

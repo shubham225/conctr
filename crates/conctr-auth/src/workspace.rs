@@ -118,21 +118,21 @@ impl WorkspaceAuth {
         avatar_url: Option<String>,
         display_name: String,
     ) -> Result<String, SetupError> {
-        if self
+        let principal = self
             .session_principal(token)
-            .map_err(|_| SetupError::Denied)?
-            .role
-            != Role::Admin
-        {
+            .map_err(|_| SetupError::Denied)?;
+        if principal.role != Role::Admin {
             return Err(SetupError::Denied);
         }
 
         let account =
             crate::Account::new(username, Role::Member, password, avatar_url, display_name)
                 .map_err(SetupError::Invalid)?;
-        self.load()
-            .map_err(|_| SetupError::Storage)?
-            .create_member(self.store(), account)
+        self.load().map_err(|_| SetupError::Storage)?.create_member(
+            self.store(),
+            &principal.account_id,
+            account,
+        )
     }
 
     /// Change the signed-in account's own display name and picture.
@@ -170,7 +170,8 @@ impl WorkspaceAuth {
         if principal.role != Role::Admin {
             return Err(SetupError::Denied);
         }
-        self.store().set_active(account_id, active)
+        self.store()
+            .set_active(&principal.account_id, account_id, active)
     }
 
     /// Revoke an issued session without accessing the account store.
@@ -456,10 +457,10 @@ mod tests {
         let PasswordLogin::Session(token) = auth.login("m", password).unwrap() else {
             panic!("expected a session");
         };
-        crate::AccountStore::set_active(&store, &id, false).unwrap();
+        crate::AccountStore::set_active(&store, "admin", &id, false).unwrap();
         assert!(auth.session_principal(&token).is_err());
         assert!(auth.login("m", password).is_err());
-        crate::AccountStore::set_active(&store, &id, true).unwrap();
+        crate::AccountStore::set_active(&store, "admin", &id, true).unwrap();
         assert!(auth.login("m", password).is_ok());
     }
 }

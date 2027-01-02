@@ -1,12 +1,7 @@
 use super::*;
-use crate::profile::{AccountAvatar, AvatarPicker};
+use crate::profile::{AccountAvatar, AvatarPicker, TeamAvatars};
 use conctr_api_dioxus::{AVATAR_URLS, CreateTeam, CreateUser, DirectoryEntry, RecipientKind};
-use conctr_ui_dioxus::ui::{
-    avatar::{Avatar, AvatarFallback},
-    dialog::ModalDialog,
-    input::InputType,
-    table::*,
-};
+use conctr_ui_dioxus::ui::{dialog::ModalDialog, input::InputType, table::*};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum People {
@@ -37,6 +32,8 @@ pub(super) fn AdministrationPage(
     let mut creating = use_signal(|| false);
     let mut editing = use_signal(|| None::<DirectoryEntry>);
     let mut membership = use_signal(|| None::<DirectoryEntry>);
+    let mut renaming = use_signal(|| None::<DirectoryEntry>);
+    let mut deleting = use_signal(|| None::<DirectoryEntry>);
     let session = use_context::<crate::sign_in::SessionState>();
     let current_user = session.read().as_ref().map(|user| user.username.clone());
     let mut status_error = use_signal(|| None::<String>);
@@ -100,10 +97,11 @@ pub(super) fn AdministrationPage(
                                                 TableCell { class: "font-medium",
                                                     div { class: "flex min-w-32 items-center gap-3",
                                                         if teams {
-                                                            Avatar { class: "size-[30px]",
-                                                                AvatarFallback { class: "bg-muted text-muted-foreground", icons::Users { class: "size-4" } }
+                                                            TeamAvatars { members: entry.members.clone() }
+                                                            span { class: "grid",
+                                                                span { class: "wrap-anywhere", "{entry.name}" }
+                                                                if !entry.description.is_empty() { span { class: "wrap-anywhere text-xs font-normal text-muted-foreground", "{entry.description}" } }
                                                             }
-                                                            span { class: "wrap-anywhere", "{entry.name}" }
                                                         } else {
                                                             AccountAvatar { url: entry.avatar_url.clone(), name: entry.display_name.clone(), class: "size-[30px]" }
                                                             span { class: "grid",
@@ -149,6 +147,16 @@ pub(super) fn AdministrationPage(
                                                             if teams {
                                                                 Button { variant: ButtonVariant::Ghost, class: "h-8 px-2 text-primary", aria_label: "Manage members of {entry.name}",
                                                                     onclick: move |_| membership.set(Some(for_membership.clone())), "Members" }
+                                                                {
+                                                                    let for_rename = entry.clone();
+                                                                    let for_delete = entry.clone();
+                                                                    rsx! {
+                                                                        Button { variant: ButtonVariant::Ghost, class: "h-8 px-2 text-primary", aria_label: "Edit {entry.name}",
+                                                                            onclick: move |_| renaming.set(Some(for_rename.clone())), "Edit" }
+                                                                        Button { variant: ButtonVariant::Ghost, class: "h-8 px-2 text-destructive", aria_label: "Delete {entry.name}",
+                                                                            onclick: move |_| deleting.set(Some(for_delete.clone())), "Delete" }
+                                                                    }
+                                                                }
                                                             }
                                                             if id.is_some() {
                                                                 Button { variant: ButtonVariant::Ghost, class: "h-8 gap-1 px-2 text-primary",
@@ -182,9 +190,41 @@ pub(super) fn AdministrationPage(
         ModalDialog { id: "create-directory-entry", label: create_label, open: creating(), busy: busy(), on_cancel: move |_| creating.set(false),
             if creating() {
                 if teams {
-                    NewTeam { busy, on_saved: move |_| { creating.set(false); directory.restart(); }, on_cancel: move |_| creating.set(false) }
+                    TeamForm { busy, on_saved: move |_| { creating.set(false); directory.restart(); }, on_cancel: move |_| creating.set(false) }
                 } else {
                     CreateAccount { busy, on_saved: move |_| { creating.set(false); directory.restart(); }, on_cancel: move |_| creating.set(false) }
+                }
+            }
+        }
+        ModalDialog { id: "edit-team", label: "Edit team", open: renaming.read().is_some(), busy: busy(), on_cancel: move |_| renaming.set(None),
+            if let Some(team) = renaming() {
+                TeamForm { key: "{team.id}", team, busy, on_saved: move |_| { renaming.set(None); directory.restart(); }, on_cancel: move |_| renaming.set(None) }
+            }
+        }
+        ModalDialog { id: "delete-team", label: "Delete team", open: deleting.read().is_some(), busy: changing(), on_cancel: move |_| deleting.set(None),
+            if let Some(team) = deleting() {
+                div { class: "grid gap-3",
+                    h2 { class: "font-heading text-xl font-semibold", "Delete {team.name}?" }
+                    p { class: "text-sm text-muted-foreground", "Its members lose the workspace permissions this team gave them." }
+                    div { class: "flex justify-end gap-2",
+                        Button { variant: ButtonVariant::Outline, disabled: changing(), onclick: move |_| deleting.set(None), "Cancel" }
+                        Button { variant: ButtonVariant::Destructive, disabled: changing(),
+                            onclick: move |_| {
+                                let id = team.id.clone();
+                                changing.set(true);
+                                status_error.set(None);
+                                spawn(async move {
+                                    match conctr_api_dioxus::delete_team(&id).await {
+                                        Ok(()) => directory.restart(),
+                                        Err(error) => status_error.set(Some(error.to_string())),
+                                    }
+                                    deleting.set(None);
+                                    changing.set(false);
+                                });
+                            },
+                            "Delete team"
+                        }
+                    }
                 }
             }
         }
@@ -251,35 +291,52 @@ fn CreateAccount(
 }
 
 #[component]
-fn NewTeam(
+fn TeamForm(
+    #[props(optional)] team: Option<DirectoryEntry>,
     mut busy: Signal<bool>,
     on_saved: EventHandler<()>,
     on_cancel: EventHandler<()>,
 ) -> Element {
-    let mut name = use_signal(String::new);
+    let id = team.as_ref().map(|team| team.id.clone());
+    let editing = id.is_some();
+    let mut name = use_signal(|| {
+        team.as_ref()
+            .map_or_else(String::new, |team| team.name.clone())
+    });
+    let mut description = use_signal(|| {
+        team.as_ref()
+            .map_or_else(String::new, |team| team.description.clone())
+    });
     let mut status = use_signal(|| None::<String>);
     rsx! {
         form { method: "post", class: "grid content-start gap-3",
             onsubmit: move |event| {
                 event.prevent_default();
                 if busy() { return; }
-                let input = CreateTeam { name: name() };
+                let input = CreateTeam { name: name(), description: description() };
+                let id = id.clone();
                 busy.set(true);
                 spawn(async move {
-                    match conctr_api_dioxus::create_team(input).await {
-                        Ok(_) => { busy.set(false); on_saved.call(()); }
+                    let result = match id {
+                        Some(id) => conctr_api_dioxus::update_team(&id, input).await,
+                        None => conctr_api_dioxus::create_team(input).await.map(drop),
+                    };
+                    match result {
+                        Ok(()) => { busy.set(false); on_saved.call(()); }
                         Err(error) => status.set(Some(error.to_string())),
                     }
                     busy.set(false);
                 });
             },
-            h2 { class: "text-balance font-heading text-xl font-semibold", "Create team" }
-            Label { html_for: "new-team-name", "Name" }
-            Input { id: "new-team-name", value: name(), required: true, oninput: move |event: FormEvent| name.set(event.value()) }
+            h2 { class: "text-balance font-heading text-xl font-semibold", if editing { "Edit team" } else { "Create team" } }
+            Label { html_for: "team-name", "Name" }
+            Input { id: "team-name", value: name(), required: true, oninput: move |event: FormEvent| name.set(event.value()) }
+            Label { html_for: "team-description", "Description (optional)" }
+            Input { id: "team-description", value: description(), oninput: move |event: FormEvent| description.set(event.value()) }
             if let Some(message) = status() { p { role: "status", "{message}" } }
             div { class: "flex justify-end gap-2",
                 Button { button_type: "button", variant: ButtonVariant::Outline, disabled: busy(), onclick: move |_| on_cancel.call(()), "Cancel" }
-                Button { button_type: "submit", disabled: busy(), "Create team" }
+                Button { button_type: "submit", disabled: busy(), if editing { "Save team" } else { "Create team" } }
             }
         }
     }

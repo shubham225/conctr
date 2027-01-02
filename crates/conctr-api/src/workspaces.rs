@@ -2,7 +2,7 @@
 use crate::credentials::{CredentialId, CredentialSummary};
 use serde::{Deserialize, Serialize};
 
-pub use conctr_core::{AVATAR_URLS, Permission, WorkspaceColor, WorkspaceId};
+pub use conctr_core::{AVATAR_URLS, MemberPreview, Permission, WorkspaceColor, WorkspaceId};
 
 fn active_by_default() -> bool {
     true
@@ -16,6 +16,11 @@ pub struct WorkspaceSummary {
     pub description: String,
     pub public: bool,
     pub can_open: bool,
+    /// Owner's account ID.
+    #[serde(default)]
+    pub owner: String,
+    #[serde(default)]
+    pub owner_name: String,
     /// Accent color for the workspace avatar.
     #[serde(default)]
     pub color: WorkspaceColor,
@@ -63,6 +68,12 @@ pub struct DirectoryEntry {
     /// Name shown in the product. Teams use their name.
     #[serde(default)]
     pub display_name: String,
+    /// Team description; empty for accounts.
+    #[serde(default)]
+    pub description: String,
+    /// Random members of a team, for its combined picture.
+    #[serde(default)]
+    pub members: Vec<MemberPreview>,
     #[serde(default)]
     pub avatar_url: Option<String>,
     /// Inactive accounts cannot sign in.
@@ -125,11 +136,13 @@ pub struct CredentialShares {
     pub outgoing: Vec<CredentialShare>,
 }
 
-/// Team creation request.
+/// Team fields, for both creation and update.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreateTeam {
     pub name: String,
+    #[serde(default)]
+    pub description: String,
 }
 
 /// Change membership of one local account in a team.

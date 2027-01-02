@@ -155,6 +155,20 @@ pub async fn create_team(input: CreateTeam) -> Result<DirectoryEntry, ServerFnEr
     data("/directory/teams", input).await
 }
 
+/// Replace a team's name and description.
+pub async fn update_team(id: &str, input: CreateTeam) -> Result<(), ServerFnError> {
+    write(http::Method::PUT, &format!("/directory/teams/{id}"), input)
+        .await
+        .map(drop)
+}
+
+/// Delete a team, its memberships and its grants.
+pub async fn delete_team(id: &str) -> Result<(), ServerFnError> {
+    write(http::Method::DELETE, &format!("/directory/teams/{id}"), ())
+        .await
+        .map(drop)
+}
+
 /// List account IDs in a team.
 pub async fn team_members(team: &str) -> Result<Vec<String>, ServerFnError> {
     Ok(get(&format!("/directory/teams/{team}/members")).await?.data)

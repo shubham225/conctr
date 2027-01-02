@@ -18,27 +18,6 @@ impl WorkspacesRepository {
         .map_err(unavailable)
     }
 
-    /// List installation teams.
-    pub async fn teams(&self) -> io::Result<Vec<(Uuid, String)>> {
-        sqlx::query_as("SELECT id, name FROM conctr_teams ORDER BY name")
-            .fetch_all(&self.0.pool)
-            .await
-            .map_err(unavailable)
-    }
-
-    /// Create a team once for the given name.
-    pub async fn create_team(&self, name: &str) -> io::Result<(Uuid, String)> {
-        sqlx::query_as(
-            "INSERT INTO conctr_teams (id, name) VALUES ($1, $2)
-            ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id, name",
-        )
-        .bind(Uuid::now_v7())
-        .bind(name)
-        .fetch_one(&self.0.pool)
-        .await
-        .map_err(unavailable)
-    }
-
     /// List account IDs in a team.
     pub async fn team_members(&self, team: Uuid) -> io::Result<Vec<String>> {
         sqlx::query_scalar(
@@ -51,15 +30,24 @@ impl WorkspacesRepository {
     }
 
     /// Add or remove a member from an installation team.
-    pub async fn set_member(&self, team: Uuid, account: &str, enabled: bool) -> io::Result<()> {
+    pub async fn set_member(
+        &self,
+        actor: &str,
+        team: Uuid,
+        account: &str,
+        enabled: bool,
+    ) -> io::Result<()> {
         let statement = if enabled {
-            "INSERT INTO conctr_team_members VALUES ($1, $2) ON CONFLICT DO NOTHING"
+            "INSERT INTO conctr_team_members (team_id, account_id, created_by, created_on, modified_by, modified_on)
+             VALUES ($1, $2, $3, to_timestamp($4::bigint), $3, to_timestamp($4::bigint)) ON CONFLICT DO NOTHING"
         } else {
             "DELETE FROM conctr_team_members WHERE team_id = $1 AND account_id = $2"
         };
-        sqlx::query(statement)
-            .bind(team)
-            .bind(account)
+        let mut query = sqlx::query(statement).bind(team).bind(account);
+        if enabled {
+            query = query.bind(actor).bind(crate::now());
+        }
+        query
             .execute(&self.0.pool)
             .await
             .map(drop)
@@ -86,6 +74,7 @@ impl WorkspacesRepository {
     /// Change a direct grant for a member account, returning whether it is editable.
     pub async fn set_user_grant(
         &self,
+        actor: &str,
         workspace: WorkspaceId,
         account: &str,
         permission: Permission,
@@ -95,7 +84,8 @@ impl WorkspacesRepository {
             "WITH target AS (SELECT id FROM conctr_accounts WHERE id = $2 AND role <> 'admin'),
              changed AS (
                 INSERT INTO conctr_workspace_user_grants
-                SELECT $1, id, $3 FROM target ON CONFLICT DO NOTHING
+                    (workspace_id, account_id, permission, created_by, created_on, modified_by, modified_on)
+                SELECT $1, id, $3, $4, to_timestamp($5::bigint), $4, to_timestamp($5::bigint) FROM target ON CONFLICT DO NOTHING
              )
              SELECT EXISTS(SELECT 1 FROM target)"
         } else {
@@ -106,32 +96,39 @@ impl WorkspacesRepository {
              )
              SELECT EXISTS(SELECT 1 FROM target)"
         };
-        sqlx::query_scalar(statement)
+        let mut query = sqlx::query_scalar(statement)
             .bind(Uuid::from(workspace))
             .bind(account)
-            .bind(permission.key())
-            .fetch_one(&self.0.pool)
-            .await
-            .map_err(unavailable)
+            .bind(permission.key());
+        if enabled {
+            query = query.bind(actor).bind(crate::now());
+        }
+        query.fetch_one(&self.0.pool).await.map_err(unavailable)
     }
 
     /// Add or remove a grant inherited by members of a team.
     pub async fn set_team_grant(
         &self,
+        actor: &str,
         workspace: WorkspaceId,
         team: Uuid,
         permission: Permission,
         enabled: bool,
     ) -> io::Result<()> {
         let statement = if enabled {
-            "INSERT INTO conctr_workspace_team_grants VALUES ($1, $2, $3) ON CONFLICT DO NOTHING"
+            "INSERT INTO conctr_workspace_team_grants (workspace_id, team_id, permission, created_by, created_on, modified_by, modified_on)
+             VALUES ($1, $2, $3, $4, to_timestamp($5::bigint), $4, to_timestamp($5::bigint)) ON CONFLICT DO NOTHING"
         } else {
             "DELETE FROM conctr_workspace_team_grants WHERE workspace_id = $1 AND team_id = $2 AND permission = $3"
         };
-        sqlx::query(statement)
+        let mut query = sqlx::query(statement)
             .bind(Uuid::from(workspace))
             .bind(team)
-            .bind(permission.key())
+            .bind(permission.key());
+        if enabled {
+            query = query.bind(actor).bind(crate::now());
+        }
+        query
             .execute(&self.0.pool)
             .await
             .map(drop)
@@ -146,13 +143,14 @@ impl WorkspacesRepository {
         owner: &str,
     ) -> io::Result<bool> {
         sqlx::query(
-            "UPDATE conctr_workspaces SET owner_id = $3 WHERE id = $1
+            "UPDATE conctr_workspaces SET owner_id = $3, modified_by = $2, modified_on = to_timestamp($4::bigint) WHERE id = $1
             AND EXISTS (SELECT 1 FROM conctr_accounts WHERE id = $2 AND role = 'admin')
             AND EXISTS (SELECT 1 FROM conctr_accounts WHERE id = $3)",
         )
         .bind(Uuid::from(workspace))
         .bind(actor)
         .bind(owner)
+        .bind(crate::now())
         .execute(&self.0.pool)
         .await
         .map(|result| result.rows_affected() == 1)

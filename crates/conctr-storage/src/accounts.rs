@@ -61,10 +61,15 @@ struct SessionRow {
     expires_at: i64,
 }
 
-async fn insert(tx: &mut Transaction<'_, Postgres>, account: &Account) -> io::Result<()> {
+async fn insert(
+    tx: &mut Transaction<'_, Postgres>,
+    account: &Account,
+    actor: &str,
+) -> io::Result<()> {
     sqlx::query(
-        "INSERT INTO conctr_accounts (id, username, role, password_hash, avatar_url, display_name, active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        "INSERT INTO conctr_accounts (id, username, role, password_hash, avatar_url, display_name, active,
+             created_by, created_on, modified_by, modified_on)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, to_timestamp($9::bigint), $8, to_timestamp($9::bigint))",
     )
     .bind(&account.id)
     .bind(&account.username)
@@ -73,6 +78,8 @@ async fn insert(tx: &mut Transaction<'_, Postgres>, account: &Account) -> io::Re
     .bind(&account.avatar_url)
     .bind(&account.display_name)
     .bind(account.active)
+    .bind(actor)
+    .bind(crate::now())
     .execute(&mut **tx)
     .await
     .map_err(unavailable)?;
@@ -107,21 +114,20 @@ impl AccountStore for SqlAccounts {
     fn create_session(&self, jti: &str, account: &Account, expires: u64) -> io::Result<bool> {
         wait(async {
             let mut tx = self.db.pool.begin().await.map_err(unavailable)?;
-            sqlx::query(
-                "DELETE FROM conctr_sessions WHERE expires_at <= floor(extract(epoch FROM now()))",
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(unavailable)?;
+            sqlx::query("DELETE FROM conctr_sessions WHERE expires_at <= now()")
+                .execute(&mut *tx)
+                .await
+                .map_err(unavailable)?;
             let inserted = sqlx::query(
-                "INSERT INTO conctr_sessions (id, account_id, expires_at)
-                 SELECT $1, id, $2 FROM conctr_accounts
+                "INSERT INTO conctr_sessions (id, account_id, expires_at, created_by, created_on, modified_by, modified_on)
+                 SELECT $1, id, to_timestamp($2::bigint), id, to_timestamp($5::bigint), id, to_timestamp($5::bigint) FROM conctr_accounts
                  WHERE id = $3 AND password_hash = $4 AND active FOR SHARE",
             )
             .bind(jti)
             .bind(expires as i64)
             .bind(&account.id)
             .bind(&account.password_hash)
+            .bind(crate::now())
             .execute(&mut *tx)
             .await
             .map_err(unavailable)?
@@ -140,9 +146,10 @@ impl AccountStore for SqlAccounts {
         wait(async {
             let row = sqlx::query_as::<_, SessionRow>(
                 "SELECT a.id, a.username, a.role, a.password_hash, a.avatar_url,
-                        a.display_name, a.active, s.expires_at
+                        a.display_name, a.active,
+                        floor(extract(epoch FROM s.expires_at))::bigint AS expires_at
                  FROM conctr_sessions s JOIN conctr_accounts a ON a.id = s.account_id
-                 WHERE s.id = $1 AND a.id = $2 AND s.expires_at > $3 AND a.active",
+                 WHERE s.id = $1 AND a.id = $2 AND s.expires_at > to_timestamp($3::bigint) AND a.active",
             )
             .bind(jti)
             .bind(account_id)
@@ -157,8 +164,10 @@ impl AccountStore for SqlAccounts {
 
     fn renew_session(&self, jti: &str, expires: u64, now: u64) -> io::Result<bool> {
         wait(async {
-            sqlx::query("UPDATE conctr_sessions SET expires_at = GREATEST(expires_at, $1) WHERE id = $2 AND expires_at > $3")
-                .bind(expires as i64).bind(jti).bind(now as i64)
+            sqlx::query("UPDATE conctr_sessions SET expires_at = GREATEST(expires_at, to_timestamp($1::bigint)),
+                     modified_by = account_id, modified_on = to_timestamp($4::bigint)
+                 WHERE id = $2 AND expires_at > to_timestamp($3::bigint)")
+                .bind(expires as i64).bind(jti).bind(now as i64).bind(crate::now())
                 .execute(&self.db.pool).await.map(|result| result.rows_affected() == 1).map_err(unavailable)
         })
     }
@@ -174,10 +183,10 @@ impl AccountStore for SqlAccounts {
         })
     }
 
-    fn create_member(&self, account: &Account) -> Result<(), SetupError> {
+    fn create_member(&self, actor: &str, account: &Account) -> Result<(), SetupError> {
         wait(async {
             let mut tx = self.db.pool.begin().await.map_err(unavailable)?;
-            insert(&mut tx, account).await?;
+            insert(&mut tx, account, actor).await?;
             tx.commit().await.map_err(unavailable)
         })?;
         Ok(())
@@ -186,10 +195,20 @@ impl AccountStore for SqlAccounts {
     fn create_first(&self, account: &Account) -> Result<(), SetupError> {
         let claimed = wait(async {
             let mut tx = self.db.pool.begin().await.map_err(unavailable)?;
-            let claimed = sqlx::query("UPDATE conctr_auth_installation SET provisioned = true WHERE singleton AND NOT provisioned")
-                .execute(&mut *tx).await.map_err(unavailable)?.rows_affected() == 1;
+            let claimed = sqlx::query(
+                "UPDATE conctr_auth_installation SET provisioned = true,
+                     modified_by = $1, modified_on = to_timestamp($2::bigint)
+                 WHERE singleton AND NOT provisioned",
+            )
+            .bind(&account.id)
+            .bind(crate::now())
+            .execute(&mut *tx)
+            .await
+            .map_err(unavailable)?
+            .rows_affected()
+                == 1;
             if claimed {
-                insert(&mut tx, account).await?;
+                insert(&mut tx, account, &account.id).await?;
             }
             tx.commit().await.map_err(unavailable)?;
             Ok(claimed)
@@ -209,11 +228,14 @@ impl AccountStore for SqlAccounts {
     ) -> Result<(), SetupError> {
         let changed = wait(async {
             sqlx::query(
-                "UPDATE conctr_accounts SET display_name = $1, avatar_url = $2 WHERE id = $3 AND active",
+                "UPDATE conctr_accounts SET display_name = $1, avatar_url = $2, modified_by = $3,
+                     modified_on = to_timestamp($4::bigint)
+                 WHERE id = $3 AND active",
             )
             .bind(display_name)
             .bind(avatar_url)
             .bind(account_id)
+            .bind(crate::now())
             .execute(&self.db.pool)
             .await
             .map(|result| result.rows_affected())
@@ -226,14 +248,18 @@ impl AccountStore for SqlAccounts {
         }
     }
 
-    fn set_active(&self, account_id: &str, active: bool) -> Result<(), SetupError> {
+    fn set_active(&self, actor: &str, account_id: &str, active: bool) -> Result<(), SetupError> {
         let changed = wait(async {
             let mut tx = self.db.pool.begin().await.map_err(unavailable)?;
             let changed = sqlx::query(
-                "UPDATE conctr_accounts SET active = $1 WHERE id = $2 AND role = 'member'",
+                "UPDATE conctr_accounts SET active = $1, modified_by = $3,
+                     modified_on = to_timestamp($4::bigint)
+                 WHERE id = $2 AND role = 'member'",
             )
             .bind(active)
             .bind(account_id)
+            .bind(actor)
+            .bind(crate::now())
             .execute(&mut *tx)
             .await
             .map_err(unavailable)?
@@ -259,16 +285,20 @@ impl AccountStore for SqlAccounts {
         let changed = wait(async {
             let mut tx = self.db.pool.begin().await.map_err(unavailable)?;
             let changed = sqlx::query(
-                "UPDATE conctr_accounts SET password_hash = $1 WHERE id = $2 AND username = $3 AND role = $4 AND password_hash = $5",
+                "UPDATE conctr_accounts SET password_hash = $1, modified_by = $2,
+                     modified_on = to_timestamp($6::bigint)
+                 WHERE id = $2 AND username = $3 AND role = $4 AND password_hash = $5",
             )
-                .bind(hash)
-                .bind(&previous.id)
-                .bind(&previous.username)
-                .bind(role_name(previous.role))
-                .bind(&previous.password_hash)
-                .execute(&mut *tx)
-                .await
-                .map_err(unavailable)?.rows_affected();
+            .bind(hash)
+            .bind(&previous.id)
+            .bind(&previous.username)
+            .bind(role_name(previous.role))
+            .bind(&previous.password_hash)
+            .bind(crate::now())
+            .execute(&mut *tx)
+            .await
+            .map_err(unavailable)?
+            .rows_affected();
             if changed == 1 {
                 sqlx::query("DELETE FROM conctr_sessions WHERE account_id = $1")
                     .bind(&previous.id)

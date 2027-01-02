@@ -15,6 +15,7 @@ pub(super) enum Kind {
     Forbidden,
     Missing,
     CredentialNameConflict,
+    Conflict,
     Method,
     Validation,
     RateLimited,
@@ -41,6 +42,7 @@ impl Kind {
                 "CREDENTIAL_NAME_CONFLICT",
                 "Credential name already in use",
             ),
+            Self::Conflict => (S::CONFLICT, "CONFLICT", "Conflict"),
             Self::Missing => (S::NOT_FOUND, "NOT_FOUND", "Resource not found"),
             Self::Method => (
                 S::METHOD_NOT_ALLOWED,
@@ -128,5 +130,18 @@ impl IntoResponse for Problem {
                 .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
         }
         response
+    }
+}
+
+impl From<conctr_core::ServiceError> for Problem {
+    fn from(error: conctr_core::ServiceError) -> Self {
+        use conctr_core::ServiceError as E;
+        let (kind, detail) = match error {
+            E::Invalid(detail) => (Kind::Validation, detail),
+            E::Conflict(detail) => (Kind::Conflict, detail),
+            E::NotFound => (Kind::Missing, "Record not found."),
+            E::Unavailable => (Kind::Unavailable, "Storage is unavailable."),
+        };
+        Problem::new(kind, detail)
     }
 }

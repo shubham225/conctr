@@ -7,6 +7,7 @@ use conctr_ui_dioxus::ui::{
     label::Label,
 };
 use dioxus::prelude::*;
+use icons;
 
 /// A profile picture on a rounded tile, or the name's initial when none is set.
 #[component]
@@ -109,6 +110,21 @@ pub(crate) fn ProfilePage() -> Element {
             if let Some(message) = status() { p { role: "status", class: "text-sm", "{message}" } }
             div { class: "flex justify-end",
                 Button { button_type: "submit", disabled: busy(), "Save profile" }
+            }
+        }
+    }
+}
+
+/// A team's picture: up to three of its members overlapped.
+#[component]
+pub(crate) fn TeamAvatars(members: Vec<conctr_api_dioxus::MemberPreview>) -> Element {
+    rsx! {
+        div { class: "flex shrink-0 -space-x-2", aria_hidden: "true",
+            if members.is_empty() {
+                Avatar { class: "size-8", AvatarFallback { icons::Users { class: "size-4" } } }
+            }
+            for (index, member) in members.into_iter().enumerate() {
+                AccountAvatar { key: "{index}", url: member.avatar_url, name: member.display_name, class: "isolate size-9 rounded-full after:rounded-full ring-2 ring-card [&_img]:p-[16%]" }
             }
         }
     }

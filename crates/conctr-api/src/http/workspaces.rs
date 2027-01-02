@@ -15,7 +15,8 @@ use axum::{
     routing::get,
 };
 use conctr_auth::SessionPrincipal;
-use conctr_storage::{WorkspaceAccess, WorkspaceRow, WorkspacesRepository};
+use conctr_core::{NewWorkspace, Workspace, WorkspaceChanges, workspaces};
+use conctr_storage::{WorkspaceAccess, WorkspacesRepository};
 use serde::Deserialize;
 
 pub(super) use directory::directory_router;
@@ -23,7 +24,7 @@ pub(super) use directory::directory_router;
 pub(super) fn router() -> Router<ConctrState> {
     Router::new()
         .route("/", get(list).post(create))
-        .route("/{id}", get(details).patch(update))
+        .route("/{id}", get(details).patch(update).delete(remove))
         .route("/{id}/access", get(directory::access).put(directory::grant))
         .route("/{id}/owner", axum::routing::put(directory::transfer))
         .route(
@@ -74,17 +75,16 @@ pub(super) async fn authorize(
     Ok(access)
 }
 
-fn summary((id, name, description, public, can_open, color): WorkspaceRow) -> WorkspaceSummary {
+fn summary(item: Workspace) -> WorkspaceSummary {
     WorkspaceSummary {
-        id: id.into(),
-        name,
-        description,
-        public,
-        can_open,
-        color: WorkspaceColor::ALL
-            .into_iter()
-            .find(|choice| choice.key() == color)
-            .unwrap_or_default(),
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        public: item.public,
+        can_open: item.can_open,
+        owner: item.owner,
+        owner_name: item.owner_name,
+        color: item.color,
     }
 }
 
@@ -100,17 +100,13 @@ async fn list(
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Query(filter): Query<Filters>,
 ) -> Result<Json<ApiResponse<Vec<WorkspaceSummary>>>, Problem> {
-    if filter.search.chars().count() > 100 || filter.search.contains('\0') {
-        return Err(Problem::new(
-            Kind::Validation,
-            "Search must be at most 100 characters.",
-        ));
-    }
-
-    let rows = store(&state)?
-        .list(&principal.account_id, filter.after, filter.search.trim())
-        .await
-        .map_err(|_| unavailable())?;
+    let rows = workspaces::list(
+        store(&state)?,
+        &principal.account_id,
+        filter.after,
+        &filter.search,
+    )
+    .await?;
 
     let more = rows.len() > 50;
     let mut response = ApiResponse::new(rows.into_iter().take(50).map(summary).collect::<Vec<_>>());
@@ -146,33 +142,19 @@ pub(super) fn avatar(url: Option<&str>) -> Result<(), Problem> {
     Ok(())
 }
 
-fn description(value: &str) -> Result<&str, Problem> {
-    let value = value.trim();
-    if value.chars().count() > 500 || value.contains('\0') {
-        return Err(Problem::new(
-            Kind::Validation,
-            "Enter a description of at most 500 characters.",
-        ));
-    }
-    Ok(value)
-}
-
 async fn create(
     State(state): State<ConctrState>,
     Extension(principal): Extension<Arc<SessionPrincipal>>,
     Json(input): Json<CreateWorkspace>,
 ) -> Result<(StatusCode, Json<ApiResponse<WorkspaceSummary>>), Problem> {
-    let row = store(&state)?
-        .create(
-            &principal.account_id,
-            name(&input.name)?,
-            description(&input.description)?,
-            input.public,
-            input.color,
-        )
-        .await
-        .map_err(|_| unavailable())?;
-    Ok((StatusCode::CREATED, Json(ApiResponse::new(summary(row)))))
+    let input = NewWorkspace {
+        name: input.name,
+        description: input.description,
+        public: input.public,
+        color: input.color,
+    };
+    let item = workspaces::create(store(&state)?, &principal.account_id, input).await?;
+    Ok((StatusCode::CREATED, Json(ApiResponse::new(summary(item)))))
 }
 
 async fn details(
@@ -181,15 +163,10 @@ async fn details(
     Path(id): Path<WorkspaceId>,
 ) -> Result<Json<ApiResponse<WorkspaceDetails>>, Problem> {
     let access = authorize(&state, &principal, id, Permission::Read).await?;
-
-    let row = store(&state)?
-        .overview(id)
-        .await
-        .map_err(|_| unavailable())?
-        .ok_or_else(missing)?;
+    let item = workspaces::get(store(&state)?, &principal.account_id, id).await?;
 
     Ok(Json(ApiResponse::new(WorkspaceDetails {
-        workspace: summary(row),
+        workspace: summary(item),
         permissions: Permission::ALL
             .iter()
             .copied()
@@ -206,18 +183,24 @@ async fn update(
     Json(input): Json<UpdateWorkspace>,
 ) -> Result<Json<ApiResponse<WorkspaceSummary>>, Problem> {
     authorize(&state, &principal, id, Permission::Update).await?;
+    let changes = WorkspaceChanges {
+        name: input.name,
+        description: input.description,
+        public: input.public,
+        color: input.color,
+    };
+    let item = workspaces::update(store(&state)?, &principal.account_id, id, changes).await?;
+    Ok(Json(ApiResponse::new(summary(item))))
+}
 
-    let row = store(&state)?
-        .update(
-            id,
-            input.name.as_deref().map(name).transpose()?,
-            input.description.as_deref().map(description).transpose()?,
-            input.public,
-            input.color,
-        )
-        .await
-        .map_err(|_| unavailable())?
-        .ok_or_else(missing)?;
-
-    Ok(Json(ApiResponse::new(summary(row))))
+async fn remove(
+    State(state): State<ConctrState>,
+    Extension(principal): Extension<Arc<SessionPrincipal>>,
+    Path(id): Path<WorkspaceId>,
+) -> Result<StatusCode, Problem> {
+    // Update is reserved for installation administrators.
+    authorize(&state, &principal, id, Permission::Update).await?;
+    workspaces::delete(store(&state)?, id).await?;
+    tracing::info!(principal_id = principal.account_id, workspace_id = %id, "workspace.deleted");
+    Ok(StatusCode::NO_CONTENT)
 }

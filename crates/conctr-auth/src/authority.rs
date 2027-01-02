@@ -202,12 +202,13 @@ impl Authority {
     pub(crate) fn create_member(
         &self,
         store: &dyn AccountStore,
+        actor: &str,
         account: Account,
     ) -> Result<String, SetupError> {
         if store.find_by_username(&account.username)?.is_some() {
             return Err(SetupError::Invalid("Choose an unused username."));
         }
-        store.create_member(&account)?;
+        store.create_member(actor, &account)?;
         Ok(account.id)
     }
 

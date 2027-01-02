@@ -30,7 +30,7 @@ pub trait AccountStore: Send + Sync {
     /// Atomically provision the first account if the store is still fresh.
     fn create_first(&self, account: &Account) -> Result<(), SetupError>;
     /// Persist a new local account after installation setup.
-    fn create_member(&self, _account: &Account) -> Result<(), SetupError> {
+    fn create_member(&self, _actor: &str, _account: &Account) -> Result<(), SetupError> {
         Err(SetupError::Storage)
     }
     /// Change the name and picture shown for an account.
@@ -43,7 +43,7 @@ pub trait AccountStore: Send + Sync {
         Err(SetupError::Storage)
     }
     /// Enable or disable a member. Disabling also revokes its sessions.
-    fn set_active(&self, _account_id: &str, _active: bool) -> Result<(), SetupError> {
+    fn set_active(&self, _actor: &str, _account_id: &str, _active: bool) -> Result<(), SetupError> {
         Err(SetupError::Storage)
     }
     /// Replace the hash only while the persisted record matches the caller's copy.
@@ -143,7 +143,7 @@ impl AccountStore for TestStore {
         row.avatar_url = avatar_url.map(str::to_owned);
         Ok(())
     }
-    fn set_active(&self, account_id: &str, active: bool) -> Result<(), SetupError> {
+    fn set_active(&self, _: &str, account_id: &str, active: bool) -> Result<(), SetupError> {
         let mut rows = self.accounts.lock().unwrap();
         let row = rows
             .iter_mut()

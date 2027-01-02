@@ -94,9 +94,9 @@ pub struct CredentialSummary {
     #[serde(default)]
     pub identifier: String,
     /// Creation and last modification times in Unix seconds, when recorded.
-    pub created_at: Option<i64>,
+    pub created_on: Option<i64>,
     /// Last modification time in Unix seconds.
-    pub updated_at: Option<i64>,
+    pub modified_on: Option<i64>,
     /// Configured authentication method.
     pub kind: CredentialKind,
 }

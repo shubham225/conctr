@@ -26,7 +26,9 @@ impl CredentialsRepository {
     ) -> io::Result<(Vec<CatalogRow>, Option<CredentialId>)> {
         let rows = sqlx::query_as::<_, (super::SummaryRow, Uuid, String, Vec<Uuid>, Vec<String>)>(
             "WITH visible AS (
-                SELECT c.id, c.name, c.kind, c.workspace_id, c.description, c.identifier, c.created_at, c.updated_at
+                SELECT c.id, c.name, c.kind, c.workspace_id, c.description, c.identifier,
+                    floor(extract(epoch FROM c.created_on))::bigint AS created_on,
+                    floor(extract(epoch FROM c.modified_on))::bigint AS modified_on
                 FROM conctr_credentials c
                 WHERE ($2::uuid IS NULL OR c.id < $2) AND strpos(lower(c.name), lower($3)) > 0
                 AND (
@@ -40,7 +42,7 @@ impl CredentialsRepository {
                 )
                 ORDER BY c.id DESC LIMIT 51
              )
-             SELECT ROW(c.id, c.name, c.kind, c.description, c.identifier, c.created_at, c.updated_at), source.id, source.name,
+             SELECT ROW(c.id, c.name, c.kind, c.description, c.identifier, c.created_on, c.modified_on), source.id, source.name,
                     COALESCE(recipients.ids, ARRAY[]::uuid[]), COALESCE(recipients.names, ARRAY[]::text[])
              FROM visible c
              JOIN conctr_workspaces source ON source.id = c.workspace_id

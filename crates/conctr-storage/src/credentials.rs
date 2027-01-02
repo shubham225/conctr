@@ -32,15 +32,15 @@ fn storage_error(_: sqlx::Error) -> io::Error {
 }
 
 fn summary(
-    (id, name, kind, description, identifier, created_at, updated_at): SummaryRow,
+    (id, name, kind, description, identifier, created_on, modified_on): SummaryRow,
 ) -> io::Result<CredentialSummary> {
     Ok(CredentialSummary {
         id: id.into(),
         name,
         description,
         identifier,
-        created_at,
-        updated_at,
+        created_on,
+        modified_on,
         kind: kind.parse().map_err(io::Error::other)?,
     })
 }
@@ -78,7 +78,9 @@ impl CredentialsRepository {
         search: &str,
     ) -> io::Result<(Vec<CredentialSummary>, Option<CredentialId>)> {
         let rows = sqlx::query_as::<_, SummaryRow>(
-            "SELECT id, name, kind, description, identifier, created_at, updated_at FROM conctr_credentials
+            "SELECT id, name, kind, description, identifier,
+                floor(extract(epoch FROM created_on))::bigint, floor(extract(epoch FROM modified_on))::bigint
+             FROM conctr_credentials
              WHERE ($1::uuid IS NULL OR id < $1) AND workspace_id = $3 AND ($2 = '' OR strpos(lower(name), lower($2)) > 0)
              ORDER BY id DESC LIMIT 51",
         )
@@ -101,6 +103,7 @@ impl CredentialsRepository {
     /// Create a catalog entry and encrypt its authentication material.
     pub async fn create(
         &self,
+        actor: &str,
         workspace: WorkspaceId,
         name: &str,
         description: &str,
@@ -114,14 +117,17 @@ impl CredentialsRepository {
         let mut transaction = self.name_transaction().await?;
         names::check_name(&mut transaction, workspace, name, None, false).await?;
         let row = sqlx::query_as::<_, SummaryRow>(
-            "INSERT INTO conctr_credentials (id, name, kind, sealed_material, workspace_id, description, identifier)
-             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, kind, description, identifier, created_at, updated_at",
+            "INSERT INTO conctr_credentials (id, name, kind, sealed_material, workspace_id, description, identifier,
+                 created_by, created_on, modified_by, modified_on)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, to_timestamp($9::bigint), $8, to_timestamp($9::bigint))
+             RETURNING id, name, kind, description, identifier, floor(extract(epoch FROM created_on))::bigint, floor(extract(epoch FROM modified_on))::bigint",
         )
         .bind(id)
         .bind(name)
         .bind(material.kind().as_str())
         .bind(sealed)
         .bind(Uuid::from(workspace)).bind(description).bind(identifier)
+        .bind(actor).bind(crate::now())
         .fetch_one(&mut *transaction)
         .await
         .map_err(storage_error)?;
@@ -132,6 +138,7 @@ impl CredentialsRepository {
     /// Rename an entry and optionally replace its authentication material atomically.
     pub async fn update(
         &self,
+        actor: &str,
         workspace: WorkspaceId,
         id: CredentialId,
         name: &str,
@@ -168,10 +175,12 @@ impl CredentialsRepository {
         let row = sqlx::query_as::<_, SummaryRow>(
             "UPDATE conctr_credentials SET name = $2, kind = COALESCE($3, kind),
              description = COALESCE($6, description), identifier = COALESCE($7, CASE WHEN $4::bytea IS NULL THEN identifier ELSE '' END),
-             updated_at = floor(extract(epoch FROM now()))::bigint, sealed_material = COALESCE($4, sealed_material) WHERE id = $1 AND workspace_id = $5 RETURNING id, name, kind, description, identifier, created_at, updated_at",
+             sealed_material = COALESCE($4, sealed_material),
+             modified_by = $8, modified_on = to_timestamp($9::bigint) WHERE id = $1 AND workspace_id = $5 RETURNING id, name, kind, description, identifier, floor(extract(epoch FROM created_on))::bigint, floor(extract(epoch FROM modified_on))::bigint",
         )
         .bind(Uuid::from(id)).bind(name).bind(kind).bind(sealed)
         .bind(Uuid::from(workspace)).bind(description).bind(identifier)
+        .bind(actor).bind(crate::now())
         .fetch_optional(&mut *transaction).await.map_err(storage_error)?;
         transaction.commit().await.map_err(storage_error)?;
         row.map(summary).transpose()
